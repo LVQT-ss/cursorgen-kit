@@ -1,0 +1,507 @@
+# Business Logic Flows - Backend
+
+> Chi tiết các luồng nghiệp vụ chính.
+
+---
+
+## 📋 Overview
+
+| Flow | Giao hàng | Đặc điểm |
+|------|-----------|----------|
+| Mua tài khoản | Auto (nếu có stock) | Chờ tối đa 7 ngày |
+| Nạp tiền game | Manual (Excel sync) | Cần thông tin acc game |
+| Mua skin CS2 | Manual (Steam trade) | Cần trade link |
+
+---
+
+## 🎮 FLOW 1: Mua Tài Khoản Game
+
+### Sequence
+
+```
+User → Add to Cart → Checkout → Payment → [Wait for stock] → Auto Delivery
+                                              ↓
+                                    7 days timeout → Cancel + Refund to Wallet
+```
+
+### Code Flow
+
+```typescript
+// 1. User checkout
+async createOrder(userId: string, dto: CreateOrderDto) {
+  return this.prisma.$transaction(async (tx) => {
+    // ⚠️ KHÔNG check stock - cho phép order dù hết hàng
+    
+    // Validate prices từ Redis
+    for (const item of dto.items) {
+      const cachedPrice = await this.redis.get(`product:${item.productId}:price`);
+      if (cachedPrice && Number(cachedPrice) !== item.unitPrice) {
+        throw new BadRequestException('Price has changed');
+      }
+    }
+    
+    // Create order (PENDING)
+    const order = await tx.order.create({...});
+    
+    // Create payment
+    const payment = await tx.payment.create({...});
+    
+    // Get checkout URL
+    const checkoutUrl = await this.paymentService.createPaymentLink(...);
+    
+    return { order, checkoutUrl };
+  });
+}
+
+// 2. Payment webhook
+async handlePaymentSuccess(payment: Payment) {
+  await this.prisma.$transaction(async (tx) => {
+    // Update payment status
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { status: 'SUCCESS', paidAt: new Date() },
+    });
+    
+    // Update order status to PAID
+    await tx.order.update({
+      where: { id: payment.orderId },
+      data: { status: 'PAID', paidAt: new Date() },
+    });
+    
+    // Try auto-delivery immediately
+    await this.orderDeliveryService.tryDeliver(payment.orderId);
+    
+    // For PayPal: Mark as Shipped IMMEDIATELY
+    if (payment.method === 'PAYPAL') {
+      await this.paypalService.markAsShipped(payment.paypalOrderId, order.orderNumber);
+      await this.createDeliveryLog(payment);
+    }
+  });
+}
+
+// 3. Auto-delivery (Cron: mỗi 1 giờ)
+@Cron('0 * * * *')
+async autoDeliverPendingOrders() {
+  const pendingOrders = await this.prisma.order.findMany({
+    where: { status: 'PAID', completedAt: null },
+    orderBy: { paidAt: 'asc' }, // FIFO
+    include: {
+      items: {
+        include: {
+          product: {
+            include: { accounts: { where: { status: 'AVAILABLE' } } },
+          },
+        },
+      },
+    },
+    take: 100,
+  });
+  
+  for (const order of pendingOrders) {
+    const canDeliver = order.items.every(
+      item => item.product.accounts.length >= item.quantity
+    );
+    
+    if (canDeliver) {
+      await this.deliverOrder(order);
+    }
+  }
+}
+
+// 4. Deliver order
+async deliverOrder(order: Order) {
+  await this.prisma.$transaction(async (tx) => {
+    for (const item of order.items) {
+      // Get accounts (FIFO by createdAt)
+      const accounts = await tx.productAccount.findMany({
+        where: { productId: item.productId, status: 'AVAILABLE' },
+        take: item.quantity,
+        orderBy: { createdAt: 'asc' },
+      });
+      
+      // Decrypt credentials
+      const deliveredData = accounts.map(acc => ({
+        username: this.crypto.decrypt(acc.username),
+        password: this.crypto.decrypt(acc.password),
+        extraInfo: acc.extraInfo ? this.crypto.decrypt(acc.extraInfo) : null,
+      }));
+      
+      // Update accounts status
+      await tx.productAccount.updateMany({
+        where: { id: { in: accounts.map(a => a.id) } },
+        data: { status: 'SOLD', soldAt: new Date(), orderId: order.id },
+      });
+      
+      // Update order item
+      await tx.orderItem.update({
+        where: { id: item.id },
+        data: { deliveredData },
+      });
+    }
+    
+    // Complete order
+    await tx.order.update({
+      where: { id: order.id },
+      data: { status: 'COMPLETED', completedAt: new Date() },
+    });
+  });
+  
+  // Notify user
+  await this.notificationService.send({
+    userId: order.userId,
+    type: 'ORDER',
+    titleVi: 'Đơn hàng hoàn thành',
+    titleEn: 'Order completed',
+    messageVi: `Đơn hàng ${order.orderNumber} đã được giao.`,
+    messageEn: `Order ${order.orderNumber} has been delivered.`,
+  });
+}
+
+// 5. Auto-cancel expired orders (Cron: mỗi 1 giờ)
+@Cron('0 * * * *')
+async autoCancelExpiredOrders() {
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  
+  const expiredOrders = await this.prisma.order.findMany({
+    where: {
+      status: 'PAID',
+      completedAt: null,
+      paidAt: { lt: sevenDaysAgo },
+    },
+  });
+  
+  for (const order of expiredOrders) {
+    await this.prisma.$transaction(async (tx) => {
+      // Cancel order
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date(),
+          adminNote: 'Auto-cancelled: Quá 7 ngày không có hàng',
+        },
+      });
+      
+      // Refund to wallet
+      await this.walletService.refund(order.userId, order.total, order.id);
+    });
+    
+    // Notify user
+    await this.notificationService.send({
+      userId: order.userId,
+      type: 'ORDER',
+      titleVi: 'Đơn hàng đã hủy',
+      titleEn: 'Order cancelled',
+      messageVi: `Đơn ${order.orderNumber} đã hủy. Tiền đã hoàn vào ví.`,
+      messageEn: `Order ${order.orderNumber} cancelled. Refunded to wallet.`,
+    });
+  }
+}
+
+// 6. Admin import accounts → Trigger delivery
+async importAccounts(productId: string, accounts: AccountDto[]) {
+  // Encrypt and save accounts
+  await this.prisma.productAccount.createMany({
+    data: accounts.map(acc => ({
+      productId,
+      username: this.crypto.encrypt(acc.username),
+      password: this.crypto.encrypt(acc.password),
+      extraInfo: acc.extraInfo ? this.crypto.encrypt(acc.extraInfo) : null,
+      status: 'AVAILABLE',
+    })),
+  });
+  
+  // Update stock count
+  await this.prisma.product.update({
+    where: { id: productId },
+    data: { stockCount: { increment: accounts.length } },
+  });
+  
+  // Trigger auto-delivery immediately
+  await this.autoDeliverPendingOrders();
+}
+```
+
+---
+
+## 💰 FLOW 2: Nạp Tiền Game (Excel Sync)
+
+### Sequence
+
+```
+User → Fill Form → Payment → Push to Excel → Manual Process → Pull from Excel → Complete
+```
+
+### Code Flow
+
+```typescript
+// 1. Create request
+async createTopupRequest(userId: string, dto: CreateTopupDto) {
+  // Encrypt game credentials
+  const request = await this.prisma.topupRequest.create({
+    data: {
+      requestNumber: this.generateNumber('TP'),
+      userId,
+      serviceId: dto.serviceId,
+      gameUsername: this.crypto.encrypt(dto.gameUsername),
+      gamePassword: this.crypto.encrypt(dto.gamePassword),
+      gameServer: dto.gameServer,
+      topupAmount: dto.topupAmount,
+      price: dto.price,
+      status: 'PENDING',
+    },
+  });
+  
+  // Create payment
+  const payment = await this.paymentService.create({...});
+  
+  return { request, checkoutUrl: payment.checkoutUrl };
+}
+
+// 2. After payment success
+async handleTopupPaymentSuccess(payment: Payment) {
+  const request = await this.prisma.topupRequest.update({
+    where: { id: payment.topupRequestId },
+    data: { status: 'PROCESSING' },
+  });
+  
+  // Push to Excel immediately
+  await this.excelSyncService.pushToExcel('TOPUP', [request]);
+}
+
+// 3. Manual process by staff (outside system)
+// Staff sees in Excel, processes, marks as done
+
+// 4. Pull from Excel (can be cron or manual trigger)
+async pullTopupUpdates() {
+  const completedRows = await this.sheetsService.getCompletedRows('TOPUP');
+  
+  for (const row of completedRows) {
+    await this.prisma.topupRequest.update({
+      where: { requestNumber: row.requestNumber },
+      data: { status: 'COMPLETED', processedAt: new Date() },
+    });
+    
+    // Notify user
+    await this.notificationService.send({...});
+  }
+}
+```
+
+---
+
+## 💎 FLOW 3: Mua Skin CS2 (Steam Trade)
+
+### Sequence
+
+```
+User → Provide Trade Link → Payment → Push to Excel → Steam Trade → Complete
+```
+
+### Code Flow
+
+```typescript
+// 1. Create trade request
+async createSkinTradeRequest(userId: string, dto: CreateTradeDto) {
+  // Mark skin as unavailable
+  await this.prisma.cs2Skin.update({
+    where: { id: dto.skinId },
+    data: { isAvailable: false },
+  });
+  
+  // Create request
+  const request = await this.prisma.skinTradeRequest.create({
+    data: {
+      requestNumber: this.generateNumber('SK'),
+      userId,
+      skinId: dto.skinId,
+      steamTradeLink: this.crypto.encrypt(dto.steamTradeLink),
+      price: dto.price,
+      status: 'PENDING',
+    },
+  });
+  
+  return { request, checkoutUrl };
+}
+
+// 2. After payment
+async handleSkinPaymentSuccess(payment: Payment) {
+  await this.prisma.skinTradeRequest.update({
+    where: { id: payment.skinRequestId },
+    data: { status: 'WAITING_TRADE' },
+  });
+  
+  // Push to Excel
+  await this.excelSyncService.pushToExcel('SKIN', [request]);
+}
+
+// 3. Manual Steam trade, then mark complete
+```
+
+---
+
+## 🛡️ FLOW 4: PayPal Anti-Dispute
+
+### Checklist
+
+1. ✅ Product name "sạch" (không có từ "nạp tiền", "deposit")
+2. ✅ TOS checkbox bắt buộc trước thanh toán
+3. ✅ Mark as "Shipped" NGAY SAU khi payment success
+4. ✅ Lưu delivery log với IP, User-Agent, timestamp
+
+### Code
+
+```typescript
+// Checkout: Require TOS acceptance
+async createPayPalOrder(dto: CreatePayPalOrderDto) {
+  if (!dto.tosAccepted) {
+    throw new BadRequestException('TOS acceptance required');
+  }
+  
+  // Save TOS acceptance timestamp
+  await this.prisma.deliveryLog.create({
+    data: {
+      paymentId: dto.paymentId,
+      tosAccepted: true,
+      tosAcceptedAt: new Date(),
+      userIp: dto.userIp,
+      userAgent: dto.userAgent,
+    },
+  });
+  
+  // Create PayPal order with "clean" name
+  return this.paypalClient.createOrder({
+    intent: 'CAPTURE',
+    purchase_units: [{
+      description: 'Premium Digital Gaming Content', // ✅ Clean name
+      amount: { currency_code: 'USD', value: dto.amount },
+    }],
+  });
+}
+
+// After capture: Mark as Shipped
+async captureAndFulfill(paypalOrderId: string) {
+  const capture = await this.paypalClient.captureOrder(paypalOrderId);
+  
+  // IMMEDIATELY mark as shipped
+  await this.paypalClient.addTracking({
+    capture_id: capture.id,
+    tracking_number: order.orderNumber,
+    carrier: 'OTHER',
+    notify_payer: true,
+  });
+  
+  // Update delivery log
+  await this.prisma.deliveryLog.update({
+    where: { paymentId },
+    data: {
+      paypalShipped: true,
+      paypalShippedAt: new Date(),
+      paypalTrackingId: order.orderNumber,
+    },
+  });
+}
+```
+
+---
+
+## 💰 FLOW 5: Wallet & Withdraw
+
+### Withdraw Rules
+
+- Chỉ được rút **50%** số dư ví
+- Cần **Admin duyệt** mới được chuyển tiền
+
+### Code
+
+```typescript
+// Create withdraw request
+async createWithdrawRequest(userId: string, dto: WithdrawDto) {
+  const user = await this.prisma.user.findUnique({ where: { id: userId } });
+  const maxWithdrawable = user.walletBalance.mul(0.5);
+  
+  if (dto.amount > maxWithdrawable) {
+    throw new BadRequestException(`Chỉ được rút tối đa ${maxWithdrawable}`);
+  }
+  
+  return this.prisma.withdrawRequest.create({
+    data: {
+      requestNumber: this.generateNumber('WD'),
+      userId,
+      amount: dto.amount,
+      bankName: dto.bankName,
+      bankAccount: dto.bankAccount,
+      bankHolder: dto.bankHolder,
+      status: 'PENDING',
+    },
+  });
+}
+
+// Admin approve
+async approveWithdraw(requestId: string, adminId: string) {
+  return this.prisma.$transaction(async (tx) => {
+    const request = await tx.withdrawRequest.findUnique({
+      where: { id: requestId },
+      include: { user: true },
+    });
+    
+    // Deduct from wallet
+    const newBalance = request.user.walletBalance.minus(request.amount);
+    await tx.user.update({
+      where: { id: request.userId },
+      data: { walletBalance: newBalance },
+    });
+    
+    // Create transaction log
+    await tx.walletTransaction.create({
+      data: {
+        userId: request.userId,
+        type: 'WITHDRAW',
+        amount: request.amount.negated(),
+        balanceBefore: request.user.walletBalance,
+        balanceAfter: newBalance,
+        withdrawId: requestId,
+      },
+    });
+    
+    // Update request
+    await tx.withdrawRequest.update({
+      where: { id: requestId },
+      data: {
+        status: 'APPROVED',
+        processedBy: adminId,
+        processedAt: new Date(),
+      },
+    });
+  });
+  
+  // Notify user
+  await this.notificationService.send({...});
+}
+```
+
+---
+
+## ⏰ Cron Jobs Summary
+
+| Job | Schedule | Description |
+|-----|----------|-------------|
+| `autoDeliverPendingOrders` | `0 * * * *` (hourly) | Giao hàng cho PAID orders |
+| `autoCancelExpiredOrders` | `0 * * * *` (hourly) | Hủy orders > 7 ngày |
+| `pullExcelUpdates` | `*/5 * * * *` (5 mins) | Pull topup/skin status |
+| `cleanExpiredRefreshTokens` | `0 0 * * *` (daily) | Xóa tokens hết hạn |
+
+---
+
+## 🔐 Redis Cache Keys
+
+| Key | TTL | Description |
+|-----|-----|-------------|
+| `product:{id}:price` | 12h | Price verification |
+| `category:all` | 12h | Categories list |
+| `user:{id}:session` | 15m | Active session |
+| `rate_limit:{ip}` | 60s | Rate limiting |
+
+---
+
+*Last updated: 2026-01-23*
