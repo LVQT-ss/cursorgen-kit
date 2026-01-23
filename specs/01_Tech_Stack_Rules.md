@@ -1171,7 +1171,7 @@ export class CacheManagerService {
 | Data Type | Strategy | TTL | Reason |
 |-----------|----------|-----|--------|
 | **User Profile** | Balanced | 30 min | Rarely changes |
-| **Categories** | Persistent | 12 hours | Static data |
+| **Categories** | Persistent | 24 hours | Static data |
 | **Products List** | Balanced | 5 min | Changes frequently |
 | **Product Detail** | Balanced | 1 hour | Moderate changes |
 | **Cart** | Session | Session | User-specific |

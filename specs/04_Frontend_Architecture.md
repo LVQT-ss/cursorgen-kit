@@ -1622,7 +1622,7 @@ export const useAuthStore = create<AuthState>()(
 - Tăng tốc độ load trang
 
 ### Cache TTL
-**Tất cả data cache 12 tiếng**, sau đó refetch từ API.
+**Tất cả data cache 24 tiếng**, sau đó refetch từ API.
 
 ### Database Schema
 
@@ -1743,8 +1743,8 @@ class DailyAccDB extends Dexie {
 
 export const db = new DailyAccDB();
 
-// Cache TTL constant (12 hours)
-export const CACHE_TTL = 12 * 60 * 60 * 1000; // 12 hours in ms
+// Cache TTL constant (24 hours)
+export const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours in ms
 ```
 
 ### Cache Strategy: Stale-While-Revalidate
@@ -2475,7 +2475,7 @@ export class CacheManager {
   private memoryCache = new Map<string, CacheEntry>();
   private readonly CACHE_TTL = {
     user: 30 * 60 * 1000,        // 30 minutes
-    categories: 12 * 60 * 60 * 1000, // 12 hours
+    categories: 24 * 60 * 60 * 1000, // 24 hours
     products: 5 * 60 * 1000,     // 5 minutes
     productDetail: 60 * 60 * 1000, // 1 hour
     notifications: 60 * 1000,    // 1 minute

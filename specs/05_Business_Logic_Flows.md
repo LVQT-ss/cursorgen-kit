@@ -106,40 +106,18 @@ addItem(product: Product) {
 // Backend - OrdersService.createOrder()
 async createOrder(userId: string, dto: CreateOrderDto) {
   return this.prisma.$transaction(async (tx) => {
-    // 1. Kiểm tra tồn kho cho từng sản phẩm
+    // ⚠️ KHÔNG check stock - cho phép tạo order dù hết hàng
+    // (Auto-delivery sẽ xử lý sau khi thanh toán thành công)
+
+    // 1. Validate prices từ Redis/DB
     for (const item of dto.items) {
-      const product = await tx.product.findUnique({
-        where: { id: item.productId },
-        include: { accounts: { where: { status: 'AVAILABLE' } } }
-      });
-      
-      if (!product || product.accounts.length < item.quantity) {
-        throw new BadRequestException('OUT_OF_STOCK');
+      const cachedPrice = await this.redis.get(`product:${item.productId}:price`);
+      if (cachedPrice && Number(cachedPrice) !== item.unitPrice) {
+        throw new BadRequestException('Giá sản phẩm đã thay đổi. Vui lòng refresh trang.');
       }
     }
-    
-    // 2. Reserve accounts (lock để tránh race condition)
-    const reservedAccounts = [];
-    for (const item of dto.items) {
-      const accounts = await tx.productAccount.findMany({
-        where: { 
-          productId: item.productId, 
-          status: 'AVAILABLE' 
-        },
-        take: item.quantity,
-      });
-      
-      // Mark as RESERVED
-      for (const acc of accounts) {
-        await tx.productAccount.update({
-          where: { id: acc.id },
-          data: { status: 'RESERVED' }
-        });
-        reservedAccounts.push(acc);
-      }
-    }
-    
-    // 3. Tạo Order
+
+    // 2. Tạo Order (PENDING)
     const orderNumber = this.generateOrderNumber();
     const order = await tx.order.create({
       data: {
@@ -161,8 +139,8 @@ async createOrder(userId: string, dto: CreateOrderDto) {
         }
       }
     });
-    
-    // 4. Tạo Payment record
+
+    // 3. Tạo Payment record
     const payment = await tx.payment.create({
       data: {
         orderId: order.id,
@@ -172,8 +150,8 @@ async createOrder(userId: string, dto: CreateOrderDto) {
         amount: order.total,
       }
     });
-    
-    // 5. Gọi Payment Gateway
+
+    // 4. Gọi Payment Gateway
     let checkoutUrl: string;
     if (dto.paymentMethod === 'PAYOS') {
       checkoutUrl = await this.payosService.createPaymentLink({
@@ -190,7 +168,7 @@ async createOrder(userId: string, dto: CreateOrderDto) {
         currency: 'USD',
       });
     }
-    
+
     return { order, payment, checkoutUrl };
   });
 }
@@ -1249,7 +1227,7 @@ topup:{serviceId}:options → JSON string  // pricing options array
 // services/price-cache.service.ts
 @Injectable()
 export class PriceCacheService {
-  private readonly CACHE_TTL = 12 * 60 * 60; // 12 hours (match frontend)
+  private readonly CACHE_TTL = 24 * 60 * 60; // 24 hours (optimal balance)
   
   constructor(
     private readonly redis: Redis,
