@@ -718,4 +718,1437 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 
 ---
 
+## 🏆 Leaderboard Features
+
+### LeaderboardTabs
+
+```tsx
+// components/features/leaderboard/LeaderboardTabs.tsx
+'use client';
+
+import { useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useTranslations } from 'next-intl';
+import { useWalletLeaderboard } from '@/hooks/useLeaderboard';
+import { useSpendingLeaderboard } from '@/hooks/useLeaderboard';
+import { usePurchaseLeaderboard } from '@/hooks/useLeaderboard';
+import { LeaderboardList } from './LeaderboardList';
+
+interface Props {
+  locale: string;
+}
+
+export function LeaderboardTabs({ locale }: Props) {
+  const t = useTranslations('leaderboard');
+  const [limit, setLimit] = useState(20);
+
+  const walletQuery = useWalletLeaderboard(limit);
+  const spendingQuery = useSpendingLeaderboard(limit);
+  const purchaseQuery = usePurchaseLeaderboard(limit);
+
+  return (
+    <Tabs defaultValue="wallet" className="w-full">
+      <TabsList className="grid w-full grid-cols-3">
+        <TabsTrigger value="wallet">{t('wallet')}</TabsTrigger>
+        <TabsTrigger value="spending">{t('spending')}</TabsTrigger>
+        <TabsTrigger value="purchase">{t('purchase')}</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="wallet" className="mt-6">
+        <LeaderboardList
+          title={t('topWallet')}
+          data={walletQuery.data?.data}
+          loading={walletQuery.isLoading}
+          error={walletQuery.error}
+          type="wallet"
+          locale={locale}
+        />
+      </TabsContent>
+
+      <TabsContent value="spending" className="mt-6">
+        <LeaderboardList
+          title={t('topSpending')}
+          data={spendingQuery.data?.data}
+          loading={spendingQuery.isLoading}
+          error={spendingQuery.error}
+          type="spending"
+          locale={locale}
+        />
+      </TabsContent>
+
+      <TabsContent value="purchase" className="mt-6">
+        <LeaderboardList
+          title={t('topPurchase')}
+          data={purchaseQuery.data?.data}
+          loading={purchaseQuery.isLoading}
+          error={purchaseQuery.error}
+          type="purchase"
+          locale={locale}
+        />
+      </TabsContent>
+    </Tabs>
+  );
+}
+```
+
+### LeaderboardList
+
+```tsx
+// components/features/leaderboard/LeaderboardList.tsx
+'use client';
+
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Trophy, Medal, Award } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils/format';
+
+interface LeaderboardEntry {
+  rank: number;
+  user: {
+    id: string;
+    fullName: string;
+  };
+  walletBalance?: number;
+  totalSpent?: number;
+  totalOrders?: number;
+}
+
+interface Props {
+  title: string;
+  data?: LeaderboardEntry[];
+  loading: boolean;
+  error: any;
+  type: 'wallet' | 'spending' | 'purchase';
+  locale: string;
+}
+
+export function LeaderboardList({ title, data, loading, error, type, locale }: Props) {
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="flex items-center space-x-4">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-[200px]" />
+                <Skeleton className="h-4 w-[100px]" />
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-destructive">Có lỗi xảy ra khi tải bảng xếp hạng</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const getRankIcon = (rank: number) => {
+    switch (rank) {
+      case 1:
+        return <Trophy className="h-5 w-5 text-yellow-500" />;
+      case 2:
+        return <Medal className="h-5 w-5 text-gray-400" />;
+      case 3:
+        return <Award className="h-5 w-5 text-amber-600" />;
+      default:
+        return <span className="text-lg font-bold text-muted-foreground">#{rank}</span>;
+    }
+  };
+
+  const getValueDisplay = (entry: LeaderboardEntry) => {
+    switch (type) {
+      case 'wallet':
+        return formatCurrency(entry.walletBalance || 0);
+      case 'spending':
+        return `${formatCurrency(entry.totalSpent || 0)} (${entry.totalOrders} đơn)`;
+      case 'purchase':
+        return `${entry.totalOrders} đơn hàng`;
+      default:
+        return '';
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Trophy className="h-5 w-5" />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {data?.map((entry) => (
+            <div
+              key={entry.rank}
+              className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-8 h-8">
+                  {getRankIcon(entry.rank)}
+                </div>
+
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src="" />
+                  <AvatarFallback>
+                    {entry.user.fullName.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+
+                <div>
+                  <p className="font-medium text-sm">{entry.user.fullName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {getValueDisplay(entry)}
+                  </p>
+                </div>
+              </div>
+
+              {entry.rank <= 3 && (
+                <Badge variant={entry.rank === 1 ? "default" : "secondary"}>
+                  TOP {entry.rank}
+                </Badge>
+              )}
+            </div>
+          ))}
+
+          {!data?.length && (
+            <p className="text-center text-muted-foreground py-8">
+              Chưa có dữ liệu xếp hạng
+            </p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+### UserRankCard
+
+```tsx
+// components/features/leaderboard/UserRankCard.tsx
+'use client';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { useMyLeaderboardRank } from '@/hooks/useLeaderboard';
+import { formatCurrency } from '@/lib/utils/format';
+import { Trophy, TrendingUp, ShoppingBag } from 'lucide-react';
+
+interface Props {
+  locale: string;
+}
+
+export function UserRankCard({ locale }: Props) {
+  const { data, loading, error } = useMyLeaderboardRank();
+
+  if (loading) {
+    return <Card className="animate-pulse"><CardContent className="h-32" /></Card>;
+  }
+
+  if (error || !data?.data) {
+    return null; // Don't show if user not logged in or error
+  }
+
+  const rank = data.data;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Trophy className="h-5 w-5" />
+          Xếp hạng của bạn
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-3 gap-4">
+          <div className="text-center">
+            <div className="flex items-center justify-center mb-1">
+              <Trophy className="h-4 w-4 text-yellow-500 mr-1" />
+              <span className="text-2xl font-bold">
+                {rank.walletRank || 'N/A'}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">Ví tiền</p>
+          </div>
+
+          <div className="text-center">
+            <div className="flex items-center justify-center mb-1">
+              <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
+              <span className="text-2xl font-bold">
+                {rank.spendingRank || 'N/A'}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">Chi tiêu</p>
+          </div>
+
+          <div className="text-center">
+            <div className="flex items-center justify-center mb-1">
+              <ShoppingBag className="h-4 w-4 text-blue-500 mr-1" />
+              <span className="text-2xl font-bold">
+                {rank.purchaseRank || 'N/A'}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">Đơn hàng</p>
+          </div>
+        </div>
+
+        <div className="mt-4 pt-4 border-t">
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">Thống kê cá nhân</p>
+            <div className="flex justify-center gap-4 mt-2 text-sm">
+              <span>Ví: {formatCurrency(rank.stats.walletBalance)}</span>
+              <span>Đã chi: {formatCurrency(rank.stats.totalSpent)}</span>
+              <span>{rank.stats.totalOrders} đơn</span>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
+## 💸 Refund Reports Features
+
+### CreateRefundReportForm
+
+```tsx
+// components/features/refund-reports/CreateRefundReportForm.tsx
+'use client';
+
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Upload, X, AlertTriangle } from 'lucide-react';
+
+import { refundReportsApi } from '@/lib/api/refund-reports.api';
+import { formatCurrency } from '@/lib/utils/format';
+import type { Order } from '@/types';
+
+const schema = z.object({
+  orderId: z.string().min(1, 'Vui lòng chọn đơn hàng'),
+  paymentId: z.string().min(1, 'Vui lòng chọn thanh toán'),
+  reason: z.enum(['ACCOUNT_INVALID', 'ACCOUNT_BANNED', 'WRONG_PRODUCT', 'DUPLICATE_DELIVERY', 'OTHER']),
+  description: z.string().optional(),
+  evidenceUrls: z.array(z.string().url()).min(1, 'Cần ít nhất 1 hình ảnh minh họa'),
+});
+
+type FormData = z.infer<typeof schema>;
+
+interface Props {
+  orders: Order[];
+  onSuccess: () => void;
+  locale: string;
+}
+
+export function CreateRefundReportForm({ orders, onSuccess, locale }: Props) {
+  const t = useTranslations('refund');
+  const router = useRouter();
+  const [uploading, setUploading] = useState(false);
+  const [evidenceUrls, setEvidenceUrls] = useState<string[]>([]);
+
+  const form = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      evidenceUrls: [],
+    },
+  });
+
+  // Filter completed orders only
+  const completedOrders = orders.filter(order => order.status === 'COMPLETED');
+
+  const handleFileUpload = async (files: FileList) => {
+    setUploading(true);
+    try {
+      // Upload files to CDN (implement upload logic)
+      const urls: string[] = [];
+      for (const file of Array.from(files)) {
+        // const url = await uploadToCDN(file);
+        // urls.push(url);
+        // For now, use placeholder
+        urls.push(`https://cdn.example.com/${file.name}`);
+      }
+      setEvidenceUrls(prev => [...prev, ...urls]);
+      form.setValue('evidenceUrls', [...evidenceUrls, ...urls]);
+    } catch (error) {
+      console.error('Upload failed:', error);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeEvidence = (index: number) => {
+    const newUrls = evidenceUrls.filter((_, i) => i !== index);
+    setEvidenceUrls(newUrls);
+    form.setValue('evidenceUrls', newUrls);
+  };
+
+  const onSubmit = async (data: FormData) => {
+    try {
+      await refundReportsApi.createReport(data);
+      onSuccess();
+      router.push(`/${locale}/profile`);
+    } catch (error) {
+      console.error('Failed to create report:', error);
+    }
+  };
+
+  const selectedOrder = completedOrders.find(
+    order => order.id === form.watch('orderId')
+  );
+
+  return (
+    <Card className="max-w-2xl mx-auto">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5 text-orange-500" />
+          {t('createReport')}
+        </CardTitle>
+      </CardHeader>
+
+      <CardContent>
+        <Alert className="mb-6">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            {t('reportNotice')}
+          </AlertDescription>
+        </Alert>
+
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* Order Selection */}
+          <div>
+            <label className="text-sm font-medium">{t('selectOrder')}</label>
+            <Select
+              value={form.watch('orderId')}
+              onValueChange={(value) => {
+                form.setValue('orderId', value);
+                const order = completedOrders.find(o => o.id === value);
+                if (order?.payments?.[0]) {
+                  form.setValue('paymentId', order.payments[0].id);
+                }
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={t('selectOrderPlaceholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {completedOrders.map((order) => (
+                  <SelectItem key={order.id} value={order.id}>
+                    #{order.orderNumber} - {formatCurrency(order.total)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {form.formState.errors.orderId && (
+              <p className="text-sm text-destructive mt-1">
+                {form.formState.errors.orderId.message}
+              </p>
+            )}
+          </div>
+
+          {/* Order Details */}
+          {selectedOrder && (
+            <Card className="bg-muted/50">
+              <CardContent className="pt-4">
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="font-medium">{t('orderNumber')}:</span>
+                    <span className="ml-2">#{selectedOrder.orderNumber}</span>
+                  </div>
+                  <div>
+                    <span className="font-medium">{t('totalAmount')}:</span>
+                    <span className="ml-2">{formatCurrency(selectedOrder.total)}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Reason Selection */}
+          <div>
+            <label className="text-sm font-medium">{t('reason')}</label>
+            <Select
+              value={form.watch('reason')}
+              onValueChange={(value: any) => form.setValue('reason', value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={t('selectReason')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ACCOUNT_INVALID">{t('reasons.accountInvalid')}</SelectItem>
+                <SelectItem value="ACCOUNT_BANNED">{t('reasons.accountBanned')}</SelectItem>
+                <SelectItem value="WRONG_PRODUCT">{t('reasons.wrongProduct')}</SelectItem>
+                <SelectItem value="DUPLICATE_DELIVERY">{t('reasons.duplicateDelivery')}</SelectItem>
+                <SelectItem value="OTHER">{t('reasons.other')}</SelectItem>
+              </SelectContent>
+            </Select>
+            {form.formState.errors.reason && (
+              <p className="text-sm text-destructive mt-1">
+                {form.formState.errors.reason.message}
+              </p>
+            )}
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="text-sm font-medium">{t('description')}</label>
+            <Textarea
+              {...form.register('description')}
+              placeholder={t('descriptionPlaceholder')}
+              rows={4}
+            />
+          </div>
+
+          {/* Evidence Upload */}
+          <div>
+            <label className="text-sm font-medium">{t('evidence')}</label>
+            <div className="mt-2">
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+                className="hidden"
+                id="evidence-upload"
+              />
+              <label htmlFor="evidence-upload">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={uploading}
+                  className="cursor-pointer"
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  {uploading ? t('uploading') : t('uploadEvidence')}
+                </Button>
+              </label>
+            </div>
+
+            {/* Evidence Preview */}
+            {evidenceUrls.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 mt-4">
+                {evidenceUrls.map((url, index) => (
+                  <div key={index} className="relative group">
+                    <img
+                      src={url}
+                      alt={`Evidence ${index + 1}`}
+                      className="w-full h-20 object-cover rounded border"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeEvidence(index)}
+                      className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {form.formState.errors.evidenceUrls && (
+              <p className="text-sm text-destructive mt-1">
+                {form.formState.errors.evidenceUrls.message}
+              </p>
+            )}
+          </div>
+
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            className="w-full"
+            loading={form.formState.isSubmitting}
+            disabled={evidenceUrls.length === 0}
+          >
+            {t('submitReport')}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+### RefundReportsList
+
+```tsx
+// components/features/refund-reports/RefundReportsList.tsx
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Clock, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+
+import { useRefundReports } from '@/hooks/useRefundReports';
+
+interface Props {
+  locale: string;
+}
+
+export function RefundReportsList({ locale }: Props) {
+  const t = useTranslations('refund');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+
+  const { data, loading, error } = useRefundReports({ status: statusFilter });
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'PENDING':
+        return <Clock className="h-4 w-4 text-yellow-500" />;
+      case 'APPROVED':
+        return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case 'REJECTED':
+        return <XCircle className="h-4 w-4 text-red-500" />;
+      case 'COMPLETED':
+        return <CheckCircle className="h-4 w-4 text-blue-500" />;
+      default:
+        return <AlertTriangle className="h-4 w-4 text-gray-500" />;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const variants = {
+      PENDING: 'secondary',
+      APPROVED: 'default',
+      REJECTED: 'destructive',
+      COMPLETED: 'default',
+    } as const;
+
+    return (
+      <Badge variant={variants[status as keyof typeof variants]}>
+        {getStatusIcon(status)}
+        <span className="ml-1">{t(`status.${status.toLowerCase()}`)}</span>
+      </Badge>
+    );
+  };
+
+  if (loading) return <div>Loading...</div>;
+  if (error) return <div>Error loading reports</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2">
+        {['', 'PENDING', 'APPROVED', 'REJECTED', 'COMPLETED'].map((status) => (
+          <Button
+            key={status}
+            variant={statusFilter === status ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter(status)}
+          >
+            {status ? t(`status.${status.toLowerCase()}`) : t('all')}
+          </Button>
+        ))}
+      </div>
+
+      <div className="space-y-4">
+        {data?.data?.map((report: any) => (
+          <Card key={report.id}>
+            <CardHeader>
+              <div className="flex justify-between items-start">
+                <div>
+                  <CardTitle className="text-lg">
+                    {t('reportNumber')}: {report.reportNumber}
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    {t('order')}: #{report.order?.orderNumber}
+                  </p>
+                </div>
+                {getStatusBadge(report.status)}
+              </div>
+            </CardHeader>
+
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="font-medium">{t('reason')}:</span>
+                  <span className="ml-2">{t(`reasons.${report.reason.toLowerCase()}`)}</span>
+                </div>
+                <div>
+                  <span className="font-medium">{t('createdAt')}:</span>
+                  <span className="ml-2">
+                    {new Date(report.createdAt).toLocaleDateString(locale)}
+                  </span>
+                </div>
+              </div>
+
+              {report.description && (
+                <div className="mt-4">
+                  <span className="font-medium">{t('description')}:</span>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {report.description}
+                  </p>
+                </div>
+              )}
+
+              {report.adminNote && (
+                <Alert className="mt-4">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>{t('adminNote')}:</strong> {report.adminNote}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {report.evidenceUrls?.length > 0 && (
+                <div className="mt-4">
+                  <span className="font-medium">{t('evidence')}:</span>
+                  <div className="grid grid-cols-4 gap-2 mt-2">
+                    {report.evidenceUrls.map((url: string, index: number) => (
+                      <img
+                        key={index}
+                        src={url}
+                        alt={`Evidence ${index + 1}`}
+                        className="w-full h-20 object-cover rounded border cursor-pointer"
+                        onClick={() => window.open(url, '_blank')}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+
+        {!data?.data?.length && (
+          <Card>
+            <CardContent className="text-center py-8">
+              <p className="text-muted-foreground">{t('noReports')}</p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+## 🏷️ Product Plans Features
+
+### ProductPlansSelector
+
+```tsx
+// components/features/product/ProductPlansSelector.tsx
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { CheckCircle, Clock } from 'lucide-react';
+
+import { useProductPlans } from '@/hooks/useProduct';
+import { formatCurrency } from '@/lib/utils/format';
+import type { ProductPlan } from '@/types';
+
+interface Props {
+  productId: string;
+  selectedPlan?: ProductPlan;
+  onPlanSelect: (plan: ProductPlan) => void;
+  locale: string;
+}
+
+export function ProductPlansSelector({
+  productId,
+  selectedPlan,
+  onPlanSelect,
+  locale
+}: Props) {
+  const t = useTranslations('product');
+  const { data: plans, loading, error } = useProductPlans(productId);
+
+  // Auto-select first plan if available
+  useEffect(() => {
+    if (plans?.data && plans.data.length > 0 && !selectedPlan) {
+      onPlanSelect(plans.data[0]);
+    }
+  }, [plans, selectedPlan, onPlanSelect]);
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-32" />
+            <div className="space-y-2">
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <p className="text-destructive text-sm">
+            {t('plansLoadError')}
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!plans?.data || plans.data.length <= 1) {
+    return null; // Don't show selector if only 1 plan or no plans
+  }
+
+  const getPlanIcon = (type: string) => {
+    switch (type) {
+      case 'online':
+        return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case 'offline':
+        return <Clock className="h-4 w-4 text-orange-500" />;
+      default:
+        return <CheckCircle className="h-4 w-4 text-blue-500" />;
+    }
+  };
+
+  const getPlanDescription = (type: string) => {
+    switch (type) {
+      case 'online':
+        return t('plans.online.description');
+      case 'offline':
+        return t('plans.offline.description');
+      default:
+        return '';
+    }
+  };
+
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <h3 className="font-medium text-sm">{t('selectPlan')}</h3>
+            <Badge variant="outline" className="text-xs">
+              {plans.data.length} {t('plansAvailable')}
+            </Badge>
+          </div>
+
+          <RadioGroup
+            value={selectedPlan?.id || ''}
+            onValueChange={(planId) => {
+              const plan = plans.data.find(p => p.id === planId);
+              if (plan) onPlanSelect(plan);
+            }}
+            className="space-y-2"
+          >
+            {plans.data.map((plan) => (
+              <div key={plan.id} className="flex items-center space-x-3">
+                <RadioGroupItem value={plan.id} id={plan.id} />
+
+                <Label
+                  htmlFor={plan.id}
+                  className="flex-1 cursor-pointer"
+                >
+                  <Card
+                    className={`transition-colors ${
+                      selectedPlan?.id === plan.id
+                        ? 'border-primary bg-primary/5'
+                        : 'hover:bg-muted/50'
+                    }`}
+                  >
+                    <CardContent className="p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          {getPlanIcon(plan.planType)}
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-sm">
+                                {plan.planNameVi}
+                              </span>
+                              {plan.planType === 'online' && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {t('recommended')}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {getPlanDescription(plan.planType)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <div className="font-semibold text-sm">
+                            {formatCurrency(plan.planPrice)}
+                          </div>
+                          {plan.stockCount !== undefined && (
+                            <div className="text-xs text-muted-foreground">
+                              {t('stock')}: {plan.stockCount}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {plan.planType === 'offline' && (
+                        <div className="mt-2 p-2 bg-orange-50 dark:bg-orange-950/20 rounded text-xs text-orange-700 dark:text-orange-300">
+                          {t('plans.offline.note')}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+### Updated ProductCard with Plans
+
+```tsx
+// components/features/product/ProductCard.tsx (updated)
+'use client';
+
+import { memo, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+
+import { ProductPlansSelector } from './ProductPlansSelector';
+import { formatCurrency } from '@/lib/utils/format';
+import { useCart } from '@/hooks/useCart';
+import type { Product, ProductPlan } from '@/types';
+
+interface ProductCardProps {
+  product: Product;
+  locale: string;
+}
+
+export const ProductCard = memo(function ProductCard({
+  product,
+  locale,
+}: ProductCardProps) {
+  const t = useTranslations('product');
+  const { addItem } = useCart();
+  const [selectedPlan, setSelectedPlan] = useState<ProductPlan | undefined>();
+  const [showPlans, setShowPlans] = useState(false);
+
+  const name = locale === 'vi' ? product.nameVi : product.nameEn;
+  const slug = locale === 'vi' ? product.slugVi : product.slugEn;
+  const pathPrefix = locale === 'vi' ? 'tai-khoan' : 'accounts';
+
+  // Use selected plan price, fallback to product price
+  const displayPrice = selectedPlan?.planPrice || product.price;
+  const displayOriginalPrice = product.originalPrice;
+
+  const handleAddToCart = () => {
+    // If product has plans, show selector
+    if (product.hasVariants) {
+      setShowPlans(true);
+    } else {
+      // Add base product to cart
+      addItem(product);
+    }
+  };
+
+  const handlePlanSelect = (plan: ProductPlan) => {
+    setSelectedPlan(plan);
+    setShowPlans(false);
+
+    // Add to cart with selected plan
+    const productWithPlan = {
+      ...product,
+      selectedPlan: plan,
+      price: plan.planPrice,
+    };
+    addItem(productWithPlan);
+  };
+
+  return (
+    <>
+      <Card className="group overflow-hidden hover:shadow-lg transition-shadow">
+        <Link href={`/${locale}/${pathPrefix}/${slug}`}>
+          <div className="relative aspect-video">
+            <Image
+              src={product.thumbnail || '/placeholder.png'}
+              alt={name}
+              fill
+              className="object-cover group-hover:scale-105 transition-transform"
+            />
+            {displayOriginalPrice && displayOriginalPrice > displayPrice && (
+              <Badge className="absolute top-2 right-2" variant="destructive">
+                -{Math.round((1 - displayPrice / displayOriginalPrice) * 100)}%
+              </Badge>
+            )}
+            {selectedPlan && (
+              <Badge className="absolute top-2 left-2" variant="secondary">
+                {selectedPlan.planNameVi}
+              </Badge>
+            )}
+          </div>
+        </Link>
+
+        <CardContent className="p-4">
+          <h3 className="font-semibold line-clamp-2 mb-2">{name}</h3>
+
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-primary font-bold">
+              {formatCurrency(displayPrice)}
+            </span>
+            {displayOriginalPrice && displayOriginalPrice > displayPrice && (
+              <span className="text-muted-foreground line-through text-sm">
+                {formatCurrency(displayOriginalPrice)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            {product.hasVariants ? (
+              <Dialog open={showPlans} onOpenChange={setShowPlans}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="flex-1">
+                    {selectedPlan ? t('changePlan') : t('selectPlan')}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <ProductPlansSelector
+                    productId={product.id}
+                    selectedPlan={selectedPlan}
+                    onPlanSelect={handlePlanSelect}
+                    locale={locale}
+                  />
+                </DialogContent>
+              </Dialog>
+            ) : (
+              <Button onClick={handleAddToCart} className="flex-1">
+                {t('addToCart')}
+              </Button>
+            )}
+
+            <Button variant="outline" size="sm">
+              {t('quickView')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Plans Selector Dialog */}
+      {showPlans && (
+        <ProductPlansSelector
+          productId={product.id}
+          selectedPlan={selectedPlan}
+          onPlanSelect={handlePlanSelect}
+          locale={locale}
+        />
+      )}
+    </>
+  );
+});
+```
+
+---
+
+## 📂 Category Tree Features
+
+### CategoryTree
+
+```tsx
+// components/features/category/CategoryTree.tsx
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { ChevronDown, ChevronRight, Folder, FolderOpen } from 'lucide-react';
+
+import { cn } from '@/lib/utils';
+import { useCategoryTree } from '@/hooks/useCategory';
+import type { CategoryTreeNode } from '@/types';
+
+interface CategoryTreeNode {
+  id: string;
+  nameVi: string;
+  nameEn: string;
+  slugVi: string;
+  slugEn: string;
+  parentId: string | null;
+  children: CategoryTreeNode[];
+}
+
+interface Props {
+  locale: string;
+  className?: string;
+}
+
+export function CategoryTree({ locale, className }: Props) {
+  const t = useTranslations('category');
+  const { data: categories, loading } = useCategoryTree();
+
+  if (loading) {
+    return (
+      <div className={cn('space-y-2', className)}>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-6 bg-muted rounded animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!categories?.data) {
+    return <div className="text-muted-foreground">{t('noCategories')}</div>;
+  }
+
+  return (
+    <div className={cn('space-y-1', className)}>
+      {categories.data.map((category) => (
+        <CategoryNode
+          key={category.id}
+          category={category}
+          locale={locale}
+          level={0}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface CategoryNodeProps {
+  category: CategoryTreeNode;
+  locale: string;
+  level: number;
+}
+
+function CategoryNode({ category, locale, level }: CategoryNodeProps) {
+  const [isExpanded, setIsExpanded] = useState(level < 1); // Auto expand level 0
+  const hasChildren = category.children && category.children.length > 0;
+
+  const name = locale === 'vi' ? category.nameVi : category.nameEn;
+  const slug = locale === 'vi' ? category.slugVi : category.slugEn;
+  const pathPrefix = locale === 'vi' ? 'tai-khoan' : 'accounts';
+
+  const handleToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (hasChildren) {
+      setIsExpanded(!isExpanded);
+    }
+  };
+
+  return (
+    <div>
+      <Link
+        href={`/${locale}/${pathPrefix}?categoryId=${category.id}`}
+        className={cn(
+          'flex items-center gap-2 px-3 py-2 rounded-md hover:bg-muted transition-colors group',
+          'text-sm'
+        )}
+        style={{ paddingLeft: `${level * 16 + 12}px` }}
+      >
+        {hasChildren ? (
+          <button
+            onClick={handleToggle}
+            className="flex items-center justify-center w-4 h-4 hover:bg-muted-foreground/20 rounded"
+          >
+            {isExpanded ? (
+              <ChevronDown className="h-3 w-3" />
+            ) : (
+              <ChevronRight className="h-3 w-3" />
+            )}
+          </button>
+        ) : (
+          <div className="w-4" />
+        )}
+
+        {hasChildren ? (
+          isExpanded ? (
+            <FolderOpen className="h-4 w-4 text-blue-500" />
+          ) : (
+            <Folder className="h-4 w-4 text-blue-500" />
+          )
+        ) : (
+          <div className="w-4 h-4 rounded-full bg-muted" />
+        )}
+
+        <span className="flex-1 truncate">{name}</span>
+
+        {hasChildren && (
+          <span className="text-xs text-muted-foreground">
+            ({category.children.length})
+          </span>
+        )}
+      </Link>
+
+      {hasChildren && isExpanded && (
+        <div className="ml-4">
+          {category.children.map((child) => (
+            <CategoryNode
+              key={child.id}
+              category={child}
+              locale={locale}
+              level={level + 1}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+### CategoryBreadcrumb
+
+```tsx
+// components/features/category/CategoryBreadcrumb.tsx
+'use client';
+
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { ChevronRight, Home } from 'lucide-react';
+
+import { useCategoryTree } from '@/hooks/useCategory';
+
+interface Props {
+  categoryId?: string;
+  locale: string;
+  className?: string;
+}
+
+export function CategoryBreadcrumb({ categoryId, locale, className }: Props) {
+  const t = useTranslations('category');
+  const { data: categories } = useCategoryTree();
+
+  const buildBreadcrumb = (targetId: string): Array<{ id: string; nameVi: string; nameEn: string; slugVi: string; slugEn: string }> => {
+    const path: any[] = [];
+
+    const findCategoryAndParents = (categories: any[], id: string): any[] => {
+      for (const category of categories) {
+        if (category.id === id) {
+          return [category];
+        }
+        if (category.children) {
+          const childPath = findCategoryAndParents(category.children, id);
+          if (childPath.length > 0) {
+            return [category, ...childPath];
+          }
+        }
+      }
+      return [];
+    };
+
+    return findCategoryAndParents(categories?.data || [], targetId);
+  };
+
+  const breadcrumb = categoryId ? buildBreadcrumb(categoryId) : [];
+
+  return (
+    <nav className={`flex items-center space-x-1 text-sm text-muted-foreground ${className}`}>
+      <Link
+        href={`/${locale}`}
+        className="flex items-center hover:text-foreground transition-colors"
+      >
+        <Home className="h-4 w-4" />
+      </Link>
+
+      <ChevronRight className="h-4 w-4" />
+
+      <Link
+        href={`/${locale}/tai-khoan`}
+        className="hover:text-foreground transition-colors"
+      >
+        {t('accounts')}
+      </Link>
+
+      {breadcrumb.map((category, index) => (
+        <div key={category.id} className="flex items-center">
+          <ChevronRight className="h-4 w-4" />
+          <span className="px-1">
+            {locale === 'vi' ? category.nameVi : category.nameEn}
+          </span>
+        </div>
+      ))}
+    </nav>
+  );
+}
+```
+
+### Updated ProductFilter with Tree
+
+```tsx
+// components/features/product/ProductFilter.tsx (updated)
+'use client';
+
+import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronDown, Filter } from 'lucide-react';
+
+import { CategoryTree } from '../category/CategoryTree';
+
+interface Props {
+  locale: string;
+}
+
+export function ProductFilter({ locale }: Props) {
+  const t = useTranslations('product');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [priceRange, setPriceRange] = useState([0, 10000000]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(
+    searchParams.get('categoryIds')?.split(',') || []
+  );
+  const [sortBy, setSortBy] = useState(searchParams.get('sortBy') || 'createdAt');
+  const [isCategoryOpen, setIsCategoryOpen] = useState(true);
+
+  const applyFilters = () => {
+    const params = new URLSearchParams();
+
+    if (selectedCategories.length > 0) {
+      params.set('categoryIds', selectedCategories.join(','));
+    }
+
+    if (priceRange[0] > 0) params.set('minPrice', String(priceRange[0]));
+    if (priceRange[1] < 10000000) params.set('maxPrice', String(priceRange[1]));
+    params.set('sortBy', sortBy);
+
+    router.push(`?${params.toString()}`);
+  };
+
+  const clearFilters = () => {
+    setPriceRange([0, 10000000]);
+    setSelectedCategories([]);
+    setSortBy('createdAt');
+    router.push('/');
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Filter className="h-5 w-5" />
+          {t('filters')}
+        </CardTitle>
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        {/* Categories */}
+        <Collapsible open={isCategoryOpen} onOpenChange={setIsCategoryOpen}>
+          <CollapsibleTrigger className="flex items-center justify-between w-full">
+            <h3 className="font-medium">{t('categories')}</h3>
+            <ChevronDown className={`h-4 w-4 transition-transform ${isCategoryOpen ? 'rotate-180' : ''}`} />
+          </CollapsibleTrigger>
+
+          <CollapsibleContent className="mt-3">
+            <CategoryTree locale={locale} />
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Price Range */}
+        <div>
+          <h3 className="font-medium mb-3">{t('priceRange')}</h3>
+          <Slider
+            value={priceRange}
+            onValueChange={setPriceRange}
+            max={10000000}
+            min={0}
+            step={100000}
+            className="mb-3"
+          />
+          <div className="flex justify-between text-sm text-muted-foreground">
+            <span>{priceRange[0].toLocaleString('vi-VN')} VND</span>
+            <span>{priceRange[1].toLocaleString('vi-VN')} VND</span>
+          </div>
+        </div>
+
+        {/* Sort */}
+        <div>
+          <h3 className="font-medium mb-3">{t('sortBy')}</h3>
+          <div className="space-y-2">
+            {[
+              { value: 'createdAt', label: t('newest') },
+              { value: 'price', label: t('priceLowToHigh') },
+              { value: '-price', label: t('priceHighToLow') },
+              { value: 'soldCount', label: t('bestSelling') },
+              { value: 'viewCount', label: t('mostViewed') },
+            ].map((option) => (
+              <label key={option.value} className="flex items-center space-x-2 cursor-pointer">
+                <Checkbox
+                  checked={sortBy === option.value}
+                  onCheckedChange={(checked) => {
+                    if (checked) setSortBy(option.value);
+                  }}
+                />
+                <span className="text-sm">{option.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-2">
+          <Button onClick={applyFilters} className="flex-1">
+            {t('applyFilters')}
+          </Button>
+          <Button onClick={clearFilters} variant="outline">
+            {t('clearFilters')}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
 *Last updated: 2026-01-23*

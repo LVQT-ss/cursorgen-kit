@@ -71,18 +71,28 @@ Backend/
 │   │   └── configuration.ts      # Config factory
 │   │
 │   ├── modules/                  # Feature modules (Domain)
-│   │   ├── auth/                 # Authentication (JWT + Refresh)
-│   │   ├── users/                # User management
-│   │   ├── products/             # Products (Game Accounts)
-│   │   ├── orders/               # Order management
-│   │   ├── payments/             # PayOS + PayPal integration
-│   │   ├── topup/                # Game top-up service
-│   │   ├── skins/                # CS2 skin trading
-│   │   ├── chat/                 # Support chat (Socket.io)
-│   │   ├── blog/                 # Blog/Articles
-│   │   ├── wallet/               # User wallet + Withdraw
-│   │   ├── excel-sync/           # Excel Online integration
-│   │   └── notifications/        # Email, Push notifications
+│   │   ├── auth/                 # Authentication
+│   │   │   ├── dto/
+│   │   │   ├── guards/
+│   │   │   ├── strategies/       # Passport strategies
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.service.ts
+│   │   │   └── auth.module.ts
+│   │   │
+│   │   ├── users/               # User management
+│   │   ├── products/            # Products (Accounts, Skins)
+│   │   ├── categories/          # Category management (with tree structure)
+│   │   ├── orders/              # Order management
+│   │   ├── payments/            # PayOS, PayPal integration
+│   │   ├── refund-reports/      # Refund reports (Staff review)
+│   │   ├── leaderboard/         # Leaderboard rankings
+│   │   ├── topup/               # Game top-up service
+│   │   ├── skins/               # CS2 skin trading
+│   │   ├── chat/                # Support chat (Socket.io)
+│   │   ├── blog/                # Blog/Articles
+│   │   ├── wallet/              # User wallet + Withdraw
+│   │   ├── excel-sync/          # Excel Online integration
+│   │   └── notifications/       # Email, Push notifications
 │   │
 │   ├── database/                 # Prisma
 │   │   ├── prisma.module.ts

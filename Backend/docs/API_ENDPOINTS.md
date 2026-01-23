@@ -151,6 +151,37 @@ Authorization: Bearer <access_token>
 }
 ```
 
+### GET /categories/tree
+
+Lấy category tree structure
+
+```typescript
+// Response: Nested category tree
+{
+  "data": [
+    {
+      "id": "cat1",
+      "nameVi": "Nạp tiền game",
+      "parentId": null,
+      "children": []
+    },
+    {
+      "id": "cat2",
+      "nameVi": "Acc game",
+      "parentId": null,
+      "children": [
+        {
+          "id": "cat2-1",
+          "nameVi": "LMHT",
+          "parentId": "cat2",
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+```
+
 ---
 
 ## 🎮 Products
@@ -187,6 +218,25 @@ page, limit, categoryId, minPrice, maxPrice, status, sortBy, sortOrder, search
 ### GET /products/:slug
 
 Lấy chi tiết. Chấp nhận cả `slugVi` hoặc `slugEn`.
+
+### GET /products/:id/plans
+
+🔒 **Protected** - Lấy danh sách plans của product
+
+```typescript
+// Response
+{
+  "data": [
+    {
+      "id": "prod1",
+      "planType": "online",
+      "planNameVi": "Acc Online",
+      "planPrice": 500000,
+      "stockCount": 3
+    }
+  ]
+}
+```
 
 ---
 
@@ -479,6 +529,114 @@ Chấp nhận cả `slugVi` hoặc `slugEn`
 
 ---
 
+## 💸 Refund Reports
+
+### POST /refund-reports
+
+🔒 **Protected** - Tạo yêu cầu hoàn tiền
+
+```typescript
+// Request
+{
+  "orderId": "clx123...",
+  "paymentId": "clx456...",
+  "reason": "ACCOUNT_INVALID",
+  "description": "Tài khoản không login được",
+  "evidenceUrls": ["https://cdn..."]
+}
+
+// Response
+{
+  "data": {
+    "id": "clx789...",
+    "reportNumber": "RR-20260123-0001",
+    "status": "PENDING",
+    "deadline": "2026-01-26T23:59:59Z"
+  }
+}
+```
+
+### GET /refund-reports
+
+🔒 **Protected** - Xem danh sách reports của user
+
+### GET /refund-reports/:id
+
+🔒 **Protected** - Xem chi tiết report
+
+---
+
+## 🛡️ Staff APIs
+
+🔒 **STAFF role required**
+
+### GET /staff/refund-reports
+
+```typescript
+// Query: ?status=PENDING&page=1&limit=20
+// Response: List of pending reports to review
+```
+
+### POST /staff/refund-reports/:id/approve
+
+```typescript
+// Request
+{
+  "refundAmount": 250000,
+  "adminNote": "Đã xác nhận tài khoản không dùng được"
+}
+```
+
+### POST /staff/refund-reports/:id/reject
+
+```typescript
+// Request
+{
+  "adminNote": "Tài khoản vẫn hoạt động bình thường"
+}
+```
+
+---
+
+## 🏆 Leaderboard
+
+### GET /leaderboard/wallet
+
+Top users theo số dư ví
+
+```typescript
+// Query: ?limit=10
+// Response: { data: [{ rank: 1, user: {...}, walletBalance: 5000000 }] }
+```
+
+### GET /leaderboard/spending
+
+Top users theo tổng chi tiêu
+
+```typescript
+// Query: ?limit=10
+// Response: { data: [{ rank: 1, user: {...}, totalSpent: 25000000 }] }
+```
+
+### GET /leaderboard/purchase
+
+Top users theo số đơn hàng
+
+```typescript
+// Query: ?limit=10
+// Response: { data: [{ rank: 1, user: {...}, totalOrders: 67 }] }
+```
+
+### GET /leaderboard/me
+
+🔒 **Protected** - Xếp hạng của user hiện tại
+
+```typescript
+// Response: { data: { walletRank: 15, spendingRank: 8, purchaseRank: 12 } }
+```
+
+---
+
 ## 🔧 Admin APIs
 
 🔒 **ADMIN role required**
@@ -520,6 +678,64 @@ Chấp nhận cả `slugVi` hoặc `slugEn`
 ### PUT /admin/withdraw-requests/:id/approve
 
 ### PUT /admin/withdraw-requests/:id/reject
+
+---
+
+## 🛡️ PayPal Protection Rules
+
+### Product Naming Convention (Anti-Dispute)
+
+**QUAN TRỌNG**: Không dùng tên liên quan đến "nạp tiền", "deposit" để tránh PayPal flag.
+
+| ❌ KHÔNG dùng | ✅ NÊN dùng |
+|--------------|------------|
+| "Nạp tiền $10" | "Premium Digital Content" |
+| "Deposit 100K" | "VIP Membership Access" |
+| "Top-up RP" | "Gaming Support Package" |
+| "Recharge UC" | "Digital Service Credit" |
+| "Buy Coins" | "Virtual Content License" |
+
+### Auto-Fulfill API (Mark as Shipped)
+
+Ngay sau khi giao hàng, **BẮT BUỘC** gọi PayPal API để mark "Shipped":
+
+**Endpoint:** `POST /v2/checkout/orders/{order_id}/track`
+
+```typescript
+// Backend - PayPalService.markAsShipped()
+async markAsShipped(paypalOrderId: string, orderNumber: string) {
+  const response = await this.paypalClient.post(
+    `/v2/checkout/orders/${paypalOrderId}/track`,
+    {
+      tracking_number: orderNumber,
+      carrier: 'OTHER',
+      notify_payer: true,
+      capture_id: captureId,
+    }
+  );
+
+  // Log để có bằng chứng
+  await this.prisma.deliveryLog.update({
+    where: { paymentId },
+    data: {
+      paypalShipped: true,
+      paypalShippedAt: new Date(),
+      paypalTrackingId: orderNumber,
+    }
+  });
+}
+```
+
+### TOS Acceptance (Required at Checkout)
+
+Trước khi thanh toán PayPal, user **PHẢI** tick checkbox:
+
+```
+VI: "Tôi đồng ý đây là sản phẩm số và không được hoàn tiền sau khi nhận."
+EN: "I agree this is a Digital Product. No refunds after delivery."
+```
+
+Lưu `tosAccepted: true` và `tosAcceptedAt` vào DeliveryLog.
 
 ---
 

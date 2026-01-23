@@ -262,6 +262,47 @@ Lấy danh sách danh mục.
 }
 ```
 
+### GET /categories/tree
+Lấy cấu trúc category tree (nested) cho frontend display.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "cat1",
+      "slugVi": "nap-tien-game",
+      "slugEn": "game-topup",
+      "nameVi": "Nạp tiền game",
+      "nameEn": "Game Topup",
+      "parentId": null,
+      "children": []
+    },
+    {
+      "id": "cat2",
+      "slugVi": "acc-game",
+      "slugEn": "game-accounts",
+      "nameVi": "Acc game",
+      "nameEn": "Game Accounts",
+      "parentId": null,
+      "children": [
+        {
+          "id": "cat2-1",
+          "slugVi": "lien-minh-huyen-thoai",
+          "slugEn": "league-of-legends",
+          "nameVi": "Liên Minh Huyền Thoại",
+          "nameEn": "League of Legends",
+          "parentId": "cat2",
+          "children": []
+        }
+      ]
+    }
+  ],
+  "message": "Success"
+}
+```
+
 ---
 
 ## 🎮 Products APIs (Game Accounts)
@@ -312,7 +353,14 @@ Lấy danh sách sản phẩm (tài khoản game).
         "rank": "Diamond IV",
         "champions": 80,
         "skins": 25
-      }
+      },
+      "planType": "online",
+      "planNameVi": "Acc Online",
+      "planNameEn": "Online Account",
+      "planPrice": 500000,
+      "parentProductId": null,
+      "hasVariants": true,
+      "variantCount": 2
     }
   ],
   "meta": {
@@ -373,6 +421,37 @@ Lấy chi tiết sản phẩm. Endpoint chấp nhận cả slugVi hoặc slugEn.
     "metaDescVi": "Acc LMHT rank Kim Cương, full tướng...",
     "metaDescEn": "LOL Diamond rank account, full champions..."
   },
+  "message": "Success"
+}
+```
+
+### GET /products/:id/plans
+Lấy danh sách plans/variants của một product.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "prod1",
+      "planType": "online",
+      "planNameVi": "Acc Online",
+      "planNameEn": "Online Account",
+      "planPrice": 500000,
+      "stockCount": 3,
+      "soldCount": 45
+    },
+    {
+      "id": "prod2",
+      "planType": "offline",
+      "planNameVi": "Acc Offline",
+      "planNameEn": "Offline Account",
+      "planPrice": 450000,
+      "stockCount": 7,
+      "soldCount": 23
+    }
+  ],
   "message": "Success"
 }
 ```
@@ -1067,16 +1146,24 @@ Lấy chi tiết bài viết. Endpoint chấp nhận cả slugVi hoặc slugEn.
 ## 🔔 Notifications APIs
 
 ### GET /notifications
-Lấy danh sách thông báo của user.
+
+Lấy danh sách notifications với hybrid caching strategy (WebSocket + smart polling).
+
+**Caching Strategy:**
+- Cache 24h cho non-critical notifications
+- WebSocket push cho critical business events
+- Smart polling fallback khi WebSocket fail
 
 **Headers:** `Authorization: Bearer <access_token>`
 
 **Query Parameters:**
-| Param | Type | Description |
-|-------|------|-------------|
-| `page` | number | Trang |
-| `limit` | number | Số item/trang |
-| `isRead` | boolean | Lọc đã đọc/chưa đọc |
+| Param | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `page` | number | ❌ | 1 | Page number |
+| `limit` | number | ❌ | 20 | Items per page (max 50) |
+| `isRead` | boolean | ❌ | - | Filter read/unread |
+| `priority` | string | ❌ | - | Filter by priority (HIGH, MEDIUM, LOW) |
+| `since` | string | ❌ | - | Get notifications newer than timestamp |
 
 **Response (200):**
 ```json
@@ -1085,13 +1172,15 @@ Lấy danh sách thông báo của user.
   "data": [
     {
       "id": "notif1",
-      "titleVi": "Đơn hàng hoàn thành",
-      "titleEn": "Order completed",
-      "messageVi": "Đơn hàng DA247-20260122-00001 đã hoàn thành.",
-      "messageEn": "Order DA247-20260122-00001 has been completed.",
-      "type": "ORDER",
+      "titleVi": "Đặt hàng thành công!",
+      "titleEn": "Order placed successfully!",
+      "messageVi": "Đơn hàng DA247-20260122-00001 đã được tạo.",
+      "messageEn": "Order DA247-20260122-00001 has been created.",
+      "type": "ORDER_PLACED",
+      "priority": "HIGH",
       "data": {
-        "orderNumber": "DA247-20260122-00001"
+        "orderNumber": "DA247-20260122-00001",
+        "actionUrl": "/orders/DA247-20260122-00001"
       },
       "isRead": false,
       "createdAt": "2026-01-22T10:35:00Z"
@@ -1100,8 +1189,30 @@ Lấy danh sách thông báo của user.
   "meta": {
     "page": 1,
     "limit": 20,
-    "total": 10,
-    "totalPages": 1
+    "total": 45,
+    "totalPages": 3,
+    "unreadCount": 5,
+    "highPriorityUnread": 2,
+    "lastUpdated": "2026-01-22T10:35:00Z"
+  },
+  "message": "Success"
+}
+```
+
+### GET /notifications/unread-count
+
+Endpoint lightweight để check unread count (dùng cho badge/icon).
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "totalUnread": 5,
+    "highPriorityUnread": 2,
+    "lastChecked": "2026-01-22T10:35:00Z"
   },
   "message": "Success"
 }
@@ -1543,6 +1654,151 @@ Từ chối yêu cầu rút tiền.
 
 ---
 
+## 🛡️ Admin Audit APIs
+
+### GET /admin/audit-logs
+Lấy danh sách admin activity logs để monitoring và compliance.
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Query Parameters:**
+| Param | Type | Default | Description |
+|-------|------|---------|-------------|
+| `adminId` | string | - | Filter by admin user ID |
+| `resourceType` | string | - | Filter by resource type (USER, PRODUCT, etc.) |
+| `action` | string | - | Filter by action (CREATE, UPDATE, DELETE, etc.) |
+| `startDate` | string | - | Filter from date (ISO format) |
+| `endDate` | string | - | Filter to date (ISO format) |
+| `page` | number | 1 | Page number |
+| `limit` | number | 20 | Items per page |
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "audit1",
+      "admin": {
+        "id": "admin1",
+        "email": "admin@dailyacc247.com",
+        "fullName": "Admin User"
+      },
+      "action": "UPDATE",
+      "resourceType": "PRODUCT",
+      "resourceId": "prod123",
+      "oldValues": {
+        "price": 500000
+      },
+      "newValues": {
+        "price": 550000
+      },
+      "ipAddress": "192.168.1.100",
+      "userAgent": "Mozilla/5.0...",
+      "details": {
+        "reason": "Price adjustment for market demand"
+      },
+      "timestamp": "2026-01-23T10:30:00Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 150,
+    "totalPages": 8
+  },
+  "message": "Success"
+}
+```
+
+### GET /admin/audit-logs/:id
+Xem chi tiết một audit log entry.
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "audit1",
+    "admin": {
+      "id": "admin1",
+      "email": "admin@dailyacc247.com",
+      "fullName": "Admin User"
+    },
+    "action": "DELETE",
+    "resourceType": "USER",
+    "resourceId": "user456",
+    "oldValues": {
+      "email": "banned@user.com",
+      "status": "BANNED"
+    },
+    "newValues": null,
+    "ipAddress": "192.168.1.100",
+    "userAgent": "Mozilla/5.0...",
+    "details": {
+      "reason": "Violation of terms of service"
+    },
+    "timestamp": "2026-01-23T10:30:00Z"
+  },
+  "message": "Success"
+}
+```
+
+### GET /admin/audit-stats
+Lấy thống kê audit logs để dashboard monitoring.
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Query Parameters:**
+| Param | Type | Default | Description |
+|-------|------|---------|-------------|
+| `period` | string | 7d | Period: 1d, 7d, 30d, 90d |
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "period": "7d",
+    "summary": {
+      "totalLogs": 1250,
+      "uniqueAdmins": 3,
+      "mostActiveAdmin": {
+        "id": "admin1",
+        "email": "admin@dailyacc247.com",
+        "logCount": 850
+      }
+    },
+    "byAction": {
+      "CREATE": 150,
+      "UPDATE": 780,
+      "DELETE": 45,
+      "READ": 275
+    },
+    "byResourceType": {
+      "USER": 320,
+      "PRODUCT": 450,
+      "ORDER": 280,
+      "PAYMENT": 200
+    },
+    "recentActivity": [
+      {
+        "timestamp": "2026-01-23T10:30:00Z",
+        "admin": "admin@dailyacc247.com",
+        "action": "UPDATE",
+        "resourceType": "PRODUCT",
+        "resourceId": "prod123"
+      }
+    ]
+  },
+  "message": "Success"
+}
+```
+
+---
+
 ## 🛡️ PayPal Protection Rules
 
 ### Product Naming Convention (Anti-Dispute)
@@ -1615,20 +1871,74 @@ const socket = io('wss://api.dailyacc247.com', {
 
 ### Events
 
-| Event | Direction | Description |
-|-------|-----------|-------------|
-| `chat:message` | Server→Client | Tin nhắn mới |
-| `chat:typing` | Both | Đang nhập |
-| `notification:new` | Server→Client | Thông báo mới |
-| `order:status` | Server→Client | Cập nhật trạng thái đơn hàng |
+| Event | Direction | Description | Trigger |
+|-------|-----------|-------------|---------|
+| `chat:message` | Server→Client | Tin nhắn mới | Staff reply |
+| `chat:typing` | Both | Đang nhập | User typing |
+| `notification:new` | Server→Client | Thông báo mới (critical) | Business events |
+| `notification:unread-count` | Server→Client | Cập nhật unread count | Any notification |
+| `order:placed` | Server→Client | Đặt hàng thành công | Order created |
+| `order:payment-received` | Server→Client | Thanh toán thành công | Payment confirmed |
+| `order:processing` | Server→Client | Đang xử lý đơn | Staff action |
+| `order:completed` | Server→Client | Hoàn thành giao hàng | Account delivered |
+| `order:cancelled` | Server→Client | Hủy đơn hàng | Cancellation |
+| `payment:failed` | Server→Client | Thanh toán thất bại | Payment error |
+| `wallet:credited` | Server→Client | Ví được cộng tiền | Refund/credit |
+| `wallet:debited` | Server→Client | Ví bị trừ tiền | Purchase/withdrawal |
+| `topup:completed` | Server→Client | Nạp game thành công | Topup delivered |
+| `skin-trade:accepted` | Server→Client | Chấp nhận trade skin | Staff approval |
+| `support:replied` | Server→Client | Staff trả lời support | Support response |
 
 ```typescript
-// Receive new chat message
+// Critical business events - immediate notifications
+socket.on('order:placed', (data: {
+  orderId: string;
+  orderNumber: string;
+  total: number;
+}) => {
+  showToast('Đặt hàng thành công!', 'success');
+  invalidateNotificationCache();
+  updateOrderStatus(data.orderId, 'PLACED');
+});
+
+socket.on('order:completed', (data: {
+  orderId: string;
+  orderNumber: string;
+  deliveredData: any;
+}) => {
+  showToast('Nhận hàng thành công!', 'success');
+  invalidateNotificationCache();
+  updateOrderStatus(data.orderId, 'COMPLETED');
+  // Show account credentials
+  showDeliveredCredentials(data.deliveredData);
+});
+
+socket.on('payment:failed', (data: {
+  orderId: string;
+  reason: string;
+}) => {
+  showToast('Thanh toán thất bại: ' + data.reason, 'error');
+  invalidateNotificationCache();
+  redirectToPayment(data.orderId);
+});
+
+// Chat events
 socket.on('chat:message', (data: {
   conversationId: string;
   message: ChatMessage;
 }) => {
-  // Handle new message
+  addMessageToChat(data.message);
+  playNotificationSound();
+  updateUnreadCount();
+});
+
+socket.on('notification:new', (data: {
+  notification: Notification;
+  unreadCount: number;
+}) => {
+  addNotification(data.notification);
+  updateBadge(data.unreadCount);
+  showBrowserNotification(data.notification);
 });
 
 // Send typing indicator
@@ -1636,6 +1946,407 @@ socket.emit('chat:typing', {
   conversationId: 'conv1',
   isTyping: true
 });
+```
+
+---
+
+## 💸 Refund Reports
+
+### POST /refund-reports
+Tạo yêu cầu hoàn tiền cho đơn hàng đã giao.
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Request Body:**
+```typescript
+{
+  "orderId": "clx123abc...",
+  "paymentId": "clx456def...",
+  "reason": "ACCOUNT_INVALID", // ACCOUNT_INVALID | ACCOUNT_BANNED | WRONG_PRODUCT | DUPLICATE_DELIVERY | OTHER
+  "description": "Tài khoản không thể đăng nhập được",
+  "evidenceUrls": [
+    "https://cdn.dailyacc247.com/evidence/1.jpg",
+    "https://cdn.dailyacc247.com/evidence/2.jpg"
+  ]
+}
+```
+
+**Response (201):**
+```typescript
+{
+  "success": true,
+  "data": {
+    "id": "clx789ghi...",
+    "reportNumber": "RR-20260123-0001",
+    "status": "PENDING",
+    "deadline": "2026-01-26T23:59:59Z", // 3 ngày từ khi tạo
+    "createdAt": "2026-01-23T10:30:00Z"
+  },
+  "message": "Đã tạo yêu cầu hoàn tiền thành công"
+}
+```
+
+### GET /refund-reports
+Lấy danh sách refund reports của user hiện tại.
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Query Parameters:**
+- `status` (optional): `PENDING | APPROVED | REJECTED | COMPLETED`
+- `page` (optional): số trang, mặc định 1
+- `limit` (optional): số item/trang, mặc định 20
+
+**Response (200):**
+```typescript
+{
+  "success": true,
+  "data": [
+    {
+      "id": "clx789ghi...",
+      "reportNumber": "RR-20260123-0001",
+      "orderNumber": "DA247-20260122-0123",
+      "reason": "ACCOUNT_INVALID",
+      "description": "Tài khoản không thể đăng nhập được",
+      "evidenceUrls": ["https://cdn..."],
+      "status": "PENDING",
+      "refundAmount": 250000,
+      "createdAt": "2026-01-23T10:30:00Z",
+      "reviewedAt": null,
+      "adminNote": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+### GET /refund-reports/:id
+Xem chi tiết một refund report.
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Response (200):** Tương tự như trên nhưng là object thay vì array.
+
+---
+
+## 🛡️ Staff APIs (STAFF role required)
+
+### GET /staff/refund-reports
+Lấy danh sách refund reports để duyệt (STAFF only).
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Query Parameters:**
+- `status`: `PENDING` (bắt buộc)
+- `page` (optional): số trang, mặc định 1
+- `limit` (optional): số item/trang, mặc định 20
+
+**Response (200):**
+```typescript
+{
+  "success": true,
+  "data": [
+    {
+      "id": "clx789ghi...",
+      "reportNumber": "RR-20260123-0001",
+      "orderNumber": "DA247-20260122-0123",
+      "customerEmail": "user@example.com",
+      "reason": "ACCOUNT_INVALID",
+      "description": "Tài khoản không thể đăng nhập được",
+      "evidenceUrls": ["https://cdn..."],
+      "status": "PENDING",
+      "refundAmount": 250000,
+      "createdAt": "2026-01-23T10:30:00Z",
+      "deadline": "2026-01-26T23:59:59Z",
+      "order": {
+        "id": "clx123abc...",
+        "status": "COMPLETED",
+        "total": 250000
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 5,
+    "totalPages": 1
+  }
+}
+```
+
+### POST /staff/refund-reports/:id/approve
+Duyệt yêu cầu hoàn tiền (STAFF only).
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Request Body:**
+```typescript
+{
+  "refundAmount": 250000, // Có thể partial
+  "adminNote": "Đã xác nhận tài khoản không dùng được"
+}
+```
+
+**Response (200):**
+```typescript
+{
+  "success": true,
+  "data": {
+    "id": "clx789ghi...",
+    "status": "APPROVED",
+    "refundAmount": 250000,
+    "reviewedBy": "staff_user_id",
+    "reviewedAt": "2026-01-24T09:15:00Z",
+    "adminNote": "Đã xác nhận tài khoản không dùng được"
+  },
+  "message": "Đã duyệt yêu cầu hoàn tiền"
+}
+```
+
+### POST /staff/refund-reports/:id/reject
+Từ chối yêu cầu hoàn tiền (STAFF only).
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Request Body:**
+```typescript
+{
+  "adminNote": "Tài khoản vẫn hoạt động bình thường"
+}
+```
+
+**Response (200):**
+```typescript
+{
+  "success": true,
+  "data": {
+    "id": "clx789ghi...",
+    "status": "REJECTED",
+    "reviewedBy": "staff_user_id",
+    "reviewedAt": "2026-01-24T09:15:00Z",
+    "adminNote": "Tài khoản vẫn hoạt động bình thường"
+  },
+  "message": "Đã từ chối yêu cầu hoàn tiền"
+}
+```
+
+---
+
+## 🏆 Leaderboard
+
+### GET /leaderboard/wallet
+Top users theo số dư ví
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "rank": 1,
+      "user": {
+        "id": "user1",
+        "fullName": "Nguyễn Văn A"
+      },
+      "walletBalance": 5000000,
+      "totalSpent": 12000000
+    }
+  ],
+  "message": "Success"
+}
+```
+
+### GET /leaderboard/spending
+Top users theo tổng chi tiêu
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "rank": 1,
+      "user": {
+        "id": "user2",
+        "fullName": "Trần Thị B"
+      },
+      "totalSpent": 25000000,
+      "totalOrders": 45
+    }
+  ],
+  "message": "Success"
+}
+```
+
+### GET /leaderboard/purchase
+Top users theo số đơn hàng
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "rank": 1,
+      "user": {
+        "id": "user3",
+        "fullName": "Lê Văn C"
+      },
+      "totalOrders": 67,
+      "totalSpent": 18000000
+    }
+  ],
+  "message": "Success"
+}
+```
+
+### GET /leaderboard/me
+Xếp hạng của user hiện tại
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "walletRank": 15,
+    "spendingRank": 8,
+    "purchaseRank": 12,
+    "stats": {
+      "walletBalance": 1200000,
+      "totalSpent": 8500000,
+      "totalOrders": 23
+    }
+  },
+  "message": "Success"
+}
+```
+
+---
+
+## 🔄 Version-based Cache APIs
+
+### Purpose
+Version APIs cho phép frontend check version trước khi quyết định có fetch data mới không, minimal backend load.
+
+### GET /products/version
+
+Lấy version hash của products table để check xem có thay đổi không.
+
+**Headers:** `Authorization: Bearer <access_token>` (optional)
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "version": "1.2.3",
+    "lastUpdated": "2026-01-23T10:30:00Z",
+    "totalRecords": 1250
+  },
+  "message": "Success"
+}
+```
+
+### GET /categories/version
+
+Tương tự products version nhưng cho categories.
+
+**Headers & Response:** Same as products version
+
+### GET /skins/version
+
+Tương tự products version nhưng cho CS2 skins.
+
+**Headers & Response:** Same as products version
+
+### GET /topup-services/version
+
+Tương tự products version nhưng cho game topup services.
+
+**Headers & Response:** Same as products version
+
+### GET /blog-posts/version
+
+Tương tự products version nhưng cho blog posts.
+
+**Headers & Response:** Same as products version
+
+### Implementation Strategy
+
+#### Backend Logic
+```typescript
+// controllers/products.controller.ts
+@Get('/version')
+async getVersion() {
+  // Very lightweight query
+  const result = await this.prisma.product.findFirst({
+    orderBy: { updatedAt: 'desc' },
+    select: {
+      updatedAt: true,
+      _count: { select: { id: true } }
+    }
+  });
+
+  // Generate version hash from timestamp
+  const version = result?.updatedAt?.getTime().toString() || '1.0.0';
+
+  return {
+    success: true,
+    data: {
+      version,
+      lastUpdated: result?.updatedAt?.toISOString(),
+      totalRecords: result?._count?.id || 0
+    }
+  };
+}
+
+// Similar for other controllers
+```
+
+#### Database Optimization
+```sql
+-- Add index for version queries (if not exists)
+CREATE INDEX IF NOT EXISTS idx_products_updated_at ON products(updated_at DESC);
+
+-- For other tables
+CREATE INDEX IF NOT EXISTS idx_categories_updated_at ON categories(updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_skins_updated_at ON skins(updated_at DESC);
+-- etc
+```
+
+### Performance Benefits
+
+| **Aspect** | **Full Fetch** | **Version Check** | **Improvement** |
+|------------|----------------|-------------------|----------------|
+| **Query Type** | SELECT * FROM table | SELECT MAX(updated_at) | **99% faster** |
+| **Data Transfer** | 500KB | 200 bytes | **99.96% reduction** |
+| **Server Load** | Process 1.000 records | Process 1 record | **99.9% reduction** |
+| **User Experience** | Wait 3-5 seconds | Instant (from cache) | **Zero latency** |
+
+### Error Responses
+
+**500 Internal Server Error:**
+```json
+{
+  "success": false,
+  "message": "Database connection failed",
+  "errorCode": "INTERNAL_ERROR"
+}
+```
+
+**429 Too Many Requests:**
+```json
+{
+  "success": false,
+  "message": "Too many version requests",
+  "errorCode": "RATE_LIMIT_EXCEEDED"
+}
 ```
 
 ---

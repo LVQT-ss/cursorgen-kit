@@ -54,8 +54,9 @@ datasource db {
 
 enum UserRole {
   CUSTOMER
-  ADMIN
-  SUPER_ADMIN
+  STAFF         // Staff: Duyệt refund reports
+  ADMIN         // Admin: Quản lý sản phẩm, đơn hàng, rút tiền
+  SUPER_ADMIN   // Super Admin: Toàn quyền
 }
 
 enum UserStatus {
@@ -171,6 +172,8 @@ model User {
   refreshTokens       RefreshToken[]
   walletTransactions  WalletTransaction[]
   withdrawRequests    WithdrawRequest[]
+  refundReports       RefundReport[]
+  leaderboard         Leaderboard?
   
   @@index([email])
   @@index([status])
@@ -254,6 +257,99 @@ model WithdrawRequest {
   @@map("withdraw_requests")
 }
 
+// ==================== REFUND REPORTS ====================
+
+model RefundReport {
+  id              String            @id @default(cuid())
+  reportNumber    String            @unique @map("report_number") // RR-20260123-XXXX
+
+  // Reference
+  orderId         String            @map("order_id")
+  paymentId       String            @map("payment_id")
+  userId          String            @map("user_id")
+
+  // Report details
+  reason          RefundReason
+  description     String
+  evidenceUrls    String[]          @map("evidence_urls") // JSON array of image URLs
+
+  // Status
+  status          RefundReportStatus @default(PENDING)
+
+  // Staff review (deadline 3 ngày)
+  reviewedBy      String?           @map("reviewed_by")
+  reviewedAt      DateTime?         @map("reviewed_at")
+  adminNote       String?           @map("admin_note")
+
+  // Refund amount (có thể partial)
+  refundAmount    Decimal           @db.Decimal(15, 2) @map("refund_amount")
+  refundedAt      DateTime?         @map("refunded_at")
+
+  // Timestamps
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  order           Order             @relation(fields: [orderId], references: [id])
+  payment         Payment           @relation(fields: [paymentId], references: [id])
+  user            User              @relation(fields: [userId], references: [id])
+
+  @@index([reportNumber])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("refund_reports")
+}
+
+enum RefundReason {
+  ACCOUNT_INVALID    // Tài khoản không dùng được
+  ACCOUNT_BANNED     // Tài khoản bị banned
+  WRONG_PRODUCT      // Giao sai sản phẩm
+  DUPLICATE_DELIVERY // Giao trùng
+  OTHER              // Lý do khác
+}
+
+enum RefundReportStatus {
+  PENDING           // Chờ duyệt
+  APPROVED          // Chấp nhận hoàn tiền
+  REJECTED          // Từ chối
+  COMPLETED         // Đã hoàn tiền
+}
+
+// ==================== LEADERBOARD ====================
+
+model Leaderboard {
+  id              String          @id @default(cuid())
+  userId          String          @map("user_id")
+
+  // Raw data từ transactions
+  walletBalance   Decimal         @map("wallet_balance") @db.Decimal(15, 2)
+  totalOrders     Int             @default(0) @map("total_orders")
+  totalSpent      Decimal         @default(0) @map("total_spent") @db.Decimal(15, 2)
+  totalTopups     Int             @default(0) @map("total_topups")
+  totalSkinTrades Int             @default(0) @map("total_skin_trades")
+
+  // Computed rankings (update bởi cron job)
+  walletRank      Int?            @map("wallet_rank")
+  spendingRank    Int?            @map("spending_rank")
+  purchaseRank    Int?            @map("purchase_rank")
+
+  // Timestamps
+  lastUpdated     DateTime        @default(now()) @map("last_updated")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+  @@index([walletRank])
+  @@index([spendingRank])
+  @@index([purchaseRank])
+  @@index([lastUpdated])
+  @@map("leaderboards")
+}
+
 // ==================== CATEGORIES ====================
 
 model Category {
@@ -329,7 +425,16 @@ model Product {
   metaTitleEn   String?       @map("meta_title_en")
   metaDescVi    String?       @map("meta_desc_vi")
   metaDescEn    String?       @map("meta_desc_en")
-  
+
+  // Product Plans & Variants
+  planType      String?       @map("plan_type")      // "online", "offline", "challenger"
+  planNameVi    String?       @map("plan_name_vi")   // "Acc Online", "Acc Offline"
+  planNameEn    String?       @map("plan_name_en")
+  planPrice     Decimal?      @map("plan_price")     @db.Decimal(15, 2)
+
+  // Parent product for variants (self-relation)
+  parentProductId String?     @map("parent_product_id")
+
   // Stats
   viewCount     Int           @default(0) @map("view_count")
   soldCount     Int           @default(0) @map("sold_count")
@@ -342,6 +447,10 @@ model Product {
   category      Category      @relation(fields: [categoryId], references: [id])
   accounts      ProductAccount[]
   orderItems    OrderItem[]
+
+  // Self-relation for product variants
+  parentProduct Product?      @relation("ProductVariants", fields: [parentProductId], references: [id])
+  variants      Product[]     @relation("ProductVariants")
   
   @@index([slugVi])
   @@index([slugEn])
@@ -349,6 +458,8 @@ model Product {
   @@index([categoryId])
   @@index([status])
   @@index([type])
+  @@index([parentProductId])
+  @@index([planType])
   @@index([price])
   @@index([createdAt])
   @@map("products")
@@ -501,6 +612,7 @@ model Order {
   items           OrderItem[]
   payments        Payment[]
   accounts        ProductAccount[]
+  refundReports   RefundReport[]
   
   @@index([orderNumber])
   @@index([userId])
@@ -570,6 +682,7 @@ model Payment {
   // Relations
   order             Order           @relation(fields: [orderId], references: [id])
   user              User            @relation(fields: [userId], references: [id])
+  refundReports     RefundReport[]
   
   @@index([orderId])
   @@index([userId])
@@ -1011,6 +1124,70 @@ model DeliveryLog {
   @@map("delivery_logs")
 }
 ```
+
+// ==================== ADMIN ACTIVITY LOG ====================
+
+model AdminActivityLog {
+  id            String      @id @default(cuid())
+
+  // Who performed the action
+  adminId       String      @map("admin_id")
+  admin         User        @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  // What action was performed
+  action        AdminAction
+  resourceType  ResourceType @map("resource_type")
+  resourceId    String      @map("resource_id") // ID of affected record
+
+  // Data changes (for UPDATE actions)
+  oldValues     Json?       @map("old_values")  // Previous data
+  newValues     Json?       @map("new_values")  // New data
+
+  // Context
+  ipAddress     String      @map("ip_address")
+  userAgent     String?     @map("user_agent")
+  details       Json?       // Additional context
+
+  // Metadata
+  timestamp     DateTime    @default(now())
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@index([adminId])
+  @@index([resourceType])
+  @@index([action])
+  @@index([timestamp])
+  @@map("admin_activity_logs")
+}
+
+enum AdminAction {
+  CREATE      // Admin created new record
+  UPDATE      // Admin updated existing record
+  DELETE      // Admin deleted record
+  READ        // Admin accessed sensitive data (passwords, etc.)
+  EXPORT      // Admin exported data
+  BULK_UPDATE // Admin performed bulk operations
+}
+
+enum ResourceType {
+  USER
+  PRODUCT
+  ORDER
+  PAYMENT
+  CATEGORY
+  BLOG_POST
+  SETTING
+  WITHDRAW_REQUEST
+  REFUND_REPORT
+  TOPUP_REQUEST
+  SKIN_TRADE_REQUEST
+}
+
+// Add relation to User model
+model User {
+  // ... existing fields ...
+  adminActivities AdminActivityLog[]
+  // ... existing relations ...
+}
 
 ---
 

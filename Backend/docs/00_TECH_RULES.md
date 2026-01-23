@@ -1,11 +1,16 @@
 # Tech Stack & Coding Rules - Backend
 
 ## 1. Core Stack
-- **Framework:** NestJS (Latest stable)
+- **Runtime:** Node.js 20.x LTS
+- **Framework:** NestJS 10.x
 - **Language:** TypeScript (Strict Mode)
-- **Database:** PostgreSQL + Prisma ORM
-- **Queue:** BullMQ (Redis)
+- **ORM:** Prisma 5.x
+- **Database:** PostgreSQL 16.x
+- **Cache:** Redis 7.x
+- **Queue:** BullMQ 5.x
+- **Real-time:** Socket.io 4.x
 - **Validation:** class-validator + class-transformer
+- **API Docs:** Swagger/OpenAPI 3.x
 - **Logging:** winston (hoặc NestJS default logger nhưng format JSON)
 
 ## 2. Coding Conventions (BẮT BUỘC)
@@ -41,4 +46,10 @@
 ## 5. Security Checklist
 - Mọi endpoint public phải có decorator `@Public()`.
 - Mọi endpoint nhạy cảm (Admin) phải có `@Roles('ADMIN')`.
+- STAFF role chỉ được duyệt refund reports: `@Roles('STAFF', 'ADMIN', 'SUPER_ADMIN')`.
+
+## 6. Performance Rules
+- Luôn pagination cho list endpoints (default: 20 items)
+- Index các field thường query (email, status, createdAt)
+- Dùng Redis cache cho data ít thay đổi (products, categories)
 

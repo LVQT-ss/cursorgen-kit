@@ -25,6 +25,8 @@
 │  └── 1:N ──> Notifications                                          │
 │  └── 1:N ──> WalletTransactions                                     │
 │  └── 1:N ──> WithdrawRequests                                       │
+│  └── 1:N ──> RefundReports                                          │
+│  └── 1:1 ──> Leaderboard                                            │
 └─────────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -46,6 +48,7 @@
 │  └── 1:N ──> OrderItems                                             │
 │  └── 1:N ──> Payments                                               │
 │  └── 1:N ──> ProductAccounts (delivered)                            │
+│  └── 1:N ──> RefundReports                                          │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -56,8 +59,9 @@
 ```prisma
 enum UserRole {
   CUSTOMER
-  ADMIN
-  SUPER_ADMIN
+  STAFF         // Staff: Duyệt refund reports
+  ADMIN         // Admin: Quản lý sản phẩm, đơn hàng, rút tiền
+  SUPER_ADMIN   // Super Admin: Toàn quyền
 }
 
 enum UserStatus {
@@ -78,7 +82,6 @@ enum OrderStatus {
 enum PaymentMethod {
   PAYOS           // Nội địa VN
   PAYPAL          // Quốc tế
-  WALLET          // Thanh toán bằng ví
   BANK_TRANSFER   // Chuyển khoản thủ công
 }
 
@@ -135,6 +138,26 @@ enum WithdrawStatus {
   COMPLETED
   REJECTED
 }
+
+enum Language {
+  VI
+  EN
+}
+
+enum RefundReason {
+  ACCOUNT_INVALID    // Tài khoản không dùng được
+  ACCOUNT_BANNED     // Tài khoản bị banned
+  WRONG_PRODUCT      // Giao sai sản phẩm
+  DUPLICATE_DELIVERY // Giao trùng
+  OTHER              // Lý do khác
+}
+
+enum RefundReportStatus {
+  PENDING           // Chờ duyệt
+  APPROVED          // Chấp nhận hoàn tiền
+  REJECTED          // Từ chối
+  COMPLETED         // Đã hoàn tiền
+}
 ```
 
 ---
@@ -156,7 +179,7 @@ model User {
   walletBalance Decimal     @default(0) @map("wallet_balance") @db.Decimal(15, 2)
   
   // Preferences
-  preferredLanguage String  @default("VI") @map("preferred_language")
+  preferredLanguage Language @default(VI) @map("preferred_language")
   
   // Timestamps
   lastLoginAt   DateTime?   @map("last_login_at")
@@ -173,6 +196,8 @@ model User {
   refreshTokens       RefreshToken[]
   walletTransactions  WalletTransaction[]
   withdrawRequests    WithdrawRequest[]
+  refundReports       RefundReport[]
+  leaderboard         Leaderboard?
   
   @@index([email])
   @@index([status])
@@ -252,6 +277,37 @@ model WithdrawRequest {
   @@index([status])
   @@map("withdraw_requests")
 }
+
+model Leaderboard {
+  id              String          @id @default(cuid())
+  userId          String          @map("user_id")
+
+  // Raw data từ transactions
+  walletBalance   Decimal         @map("wallet_balance") @db.Decimal(15, 2)
+  totalOrders     Int             @default(0) @map("total_orders")
+  totalSpent      Decimal         @default(0) @map("total_spent") @db.Decimal(15, 2)
+  totalTopups     Int             @default(0) @map("total_topups")
+  totalSkinTrades Int             @default(0) @map("total_skin_trades")
+
+  // Computed rankings (update bởi cron job)
+  walletRank      Int?            @map("wallet_rank")
+  spendingRank    Int?            @map("spending_rank")
+  purchaseRank    Int?            @map("purchase_rank")
+
+  // Timestamps
+  lastUpdated     DateTime        @default(now()) @map("last_updated")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  user            User            @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([walletRank])
+  @@index([spendingRank])
+  @@index([purchaseRank])
+  @@map("leaderboards")
+}
 ```
 
 ---
@@ -327,7 +383,16 @@ model Product {
   metaTitleEn   String?       @map("meta_title_en")
   metaDescVi    String?       @map("meta_desc_vi")
   metaDescEn    String?       @map("meta_desc_en")
-  
+
+  // Product Plans & Variants
+  planType      String?       @map("plan_type")      // "online", "offline", "challenger"
+  planNameVi    String?       @map("plan_name_vi")   // "Acc Online", "Acc Offline"
+  planNameEn    String?       @map("plan_name_en")
+  planPrice     Decimal?      @map("plan_price")     @db.Decimal(15, 2)
+
+  // Parent product for variants (self-relation)
+  parentProductId String?     @map("parent_product_id")
+
   // Stats
   viewCount     Int           @default(0) @map("view_count")
   soldCount     Int           @default(0) @map("sold_count")
@@ -336,6 +401,8 @@ model Product {
   updatedAt     DateTime      @updatedAt @map("updated_at")
   
   category      Category      @relation(fields: [categoryId], references: [id])
+  parent        Product?      @relation("ProductVariants", fields: [parentProductId], references: [id])
+  children      Product[]     @relation("ProductVariants")
   accounts      ProductAccount[]
   orderItems    OrderItem[]
   
@@ -345,6 +412,7 @@ model Product {
   @@index([categoryId])
   @@index([status])
   @@index([price])
+  @@index([parentProductId])
   @@map("products")
 }
 
@@ -411,6 +479,7 @@ model Order {
   items           OrderItem[]
   payments        Payment[]
   accounts        ProductAccount[]
+  refundReports   RefundReport[]
   
   @@index([orderNumber])
   @@index([userId])
@@ -444,6 +513,41 @@ model OrderItem {
   @@map("order_items")
 }
 
+model DeliveryLog {
+  id              String    @id @default(cuid())
+
+  // Reference
+  orderId         String?   @map("order_id")
+  topupRequestId  String?   @map("topup_request_id")
+  skinRequestId   String?   @map("skin_request_id")
+  paymentId       String    @map("payment_id")
+
+  // Delivery info
+  deliveredAt     DateTime  @map("delivered_at")
+  deliveryType    String    @map("delivery_type") // INSTANT, MANUAL
+
+  // User evidence (for dispute)
+  userIp          String    @map("user_ip")
+  userAgent       String    @map("user_agent")
+
+  // PayPal fulfillment
+  paypalShipped       Boolean   @default(false) @map("paypal_shipped")
+  paypalShippedAt     DateTime? @map("paypal_shipped_at")
+  paypalTrackingId    String?   @map("paypal_tracking_id")
+
+  // TOS acceptance
+  tosAccepted         Boolean   @default(false) @map("tos_accepted")
+  tosAcceptedAt       DateTime? @map("tos_accepted_at")
+
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([deliveredAt])
+  @@map("delivery_logs")
+}
+```
+
 model Payment {
   id                String          @id @default(cuid())
   orderId           String          @map("order_id")
@@ -472,6 +576,7 @@ model Payment {
   
   order             Order           @relation(fields: [orderId], references: [id])
   user              User            @relation(fields: [userId], references: [id])
+  refundReports     RefundReport[]
   
   @@index([orderId])
   @@index([userId])
@@ -479,6 +584,48 @@ model Payment {
   @@index([payosOrderCode])
   @@index([paypalOrderId])
   @@map("payments")
+}
+
+model RefundReport {
+  id              String            @id @default(cuid())
+  reportNumber    String            @unique @map("report_number") // RR-20260123-XXXX
+
+  // Reference
+  orderId         String            @map("order_id")
+  paymentId       String            @map("payment_id")
+  userId          String            @map("user_id")
+
+  // Report details
+  reason          RefundReason
+  description     String
+  evidenceUrls    String[]          @map("evidence_urls") // JSON array of image URLs
+
+  // Status
+  status          RefundReportStatus @default(PENDING)
+
+  // Staff review (deadline 3 ngày)
+  reviewedBy      String?           @map("reviewed_by")
+  reviewedAt      DateTime?         @map("reviewed_at")
+  adminNote       String?           @map("admin_note")
+
+  // Refund amount (có thể partial)
+  refundAmount    Decimal           @db.Decimal(15, 2) @map("refund_amount")
+  refundedAt      DateTime?         @map("refunded_at")
+
+  // Timestamps
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  order           Order             @relation(fields: [orderId], references: [id])
+  payment         Payment           @relation(fields: [paymentId], references: [id])
+  user            User              @relation(fields: [userId], references: [id])
+
+  @@index([reportNumber])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("refund_reports")
 }
 ```
 
@@ -766,6 +913,33 @@ model BlogPost {
   @@map("blog_posts")
 }
 
+model ExcelSyncLog {
+  id            String    @id @default(cuid())
+
+  // Sync info
+  syncType      String    @map("sync_type") // TOPUP, SKIN_TRADE
+  direction     String    // PUSH, PULL
+
+  // Status
+  status        String    // SUCCESS, FAILED
+  errorMessage  String?   @map("error_message")
+
+  // Data
+  recordCount   Int       @default(0) @map("record_count")
+  requestIds    String[]  @map("request_ids")
+
+  // Excel info
+  spreadsheetId String    @map("spreadsheet_id")
+  sheetName     String    @map("sheet_name")
+
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([syncType])
+  @@index([status])
+  @@index([createdAt])
+  @@map("excel_sync_logs")
+}
+
 model Setting {
   id        String    @id @default(cuid())
   key       String    @unique
@@ -778,6 +952,61 @@ model Setting {
   @@index([key])
   @@index([group])
   @@map("settings")
+}
+
+model AdminActivityLog {
+  id            String      @id @default(cuid())
+
+  // Who performed the action
+  adminId       String      @map("admin_id")
+  admin         User        @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  // What action was performed
+  action        AdminAction
+  resourceType  ResourceType @map("resource_type")
+  resourceId    String      @map("resource_id")
+
+  // Data changes
+  oldValues     Json?       @map("old_values")
+  newValues     Json?       @map("new_values")
+
+  // Context
+  ipAddress     String      @map("ip_address")
+  userAgent     String?     @map("user_agent")
+  details       Json?
+
+  // Metadata
+  timestamp     DateTime    @default(now())
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@index([adminId])
+  @@index([resourceType])
+  @@index([action])
+  @@index([timestamp])
+  @@map("admin_activity_logs")
+}
+
+enum AdminAction {
+  CREATE
+  UPDATE
+  DELETE
+  READ
+  EXPORT
+  BULK_UPDATE
+}
+
+enum ResourceType {
+  USER
+  PRODUCT
+  ORDER
+  PAYMENT
+  CATEGORY
+  BLOG_POST
+  SETTING
+  WITHDRAW_REQUEST
+  REFUND_REPORT
+  TOPUP_REQUEST
+  SKIN_TRADE_REQUEST
 }
 ```
 
