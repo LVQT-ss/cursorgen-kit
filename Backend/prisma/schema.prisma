@@ -75,6 +75,7 @@ enum TopupStatus {
 
 enum SkinTradeStatus {
   PENDING
+  PAID
   WAITING_TRADE
   COMPLETED
   CANCELLED
@@ -197,7 +198,7 @@ model RefreshToken {
 
 model Leaderboard {
   id              String          @id @default(cuid())
-  userId          String          @map("user_id")
+  userId          String          @unique @map("user_id")
 
   // Raw data từ transactions
   walletBalance   Decimal         @map("wallet_balance") @db.Decimal(15, 2)

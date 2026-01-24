@@ -14,7 +14,11 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { WalletModule } from './modules/wallet/wallet.module';
 import { WithdrawModule } from './modules/withdraw/withdraw.module';
+import { TopupModule } from './modules/topup/topup.module';
+import { SkinsModule } from './modules/skins/skins.module';
 import { JobsModule } from './jobs/jobs.module';
+import { ChatModule } from './modules/chat/chat.module';
+import { NotificationModule } from './modules/notification/notification.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
@@ -62,8 +66,20 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
     // Withdraw
     WithdrawModule,
 
+    // Topup
+    TopupModule,
+
+    // Skins
+    SkinsModule,
+
     // Cron Jobs
     JobsModule,
+
+    // Chat
+    ChatModule,
+
+    // Notification
+    NotificationModule,
   ],
   controllers: [AppController],
   providers: [

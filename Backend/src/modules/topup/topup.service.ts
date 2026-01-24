@@ -1,0 +1,115 @@
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { PrismaService } from '../../database/prisma.service';
+import { CryptoService } from '../../common/crypto/crypto.service';
+import { CreateTopupDto } from './dto/create-topup.dto';
+import { UpdateTopupStatusDto } from './dto/update-topup-status.dto';
+import { TopupStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
+
+@Injectable()
+export class TopupService {
+    constructor(
+        private prisma: PrismaService,
+        private cryptoService: CryptoService,
+    ) { }
+
+    async create(userId: string, dto: CreateTopupDto) {
+        // Check service exists
+        const service = await this.prisma.gameTopupService.findUnique({
+            where: { id: dto.serviceId },
+        });
+
+        if (!service || !service.isActive) {
+            throw new NotFoundException('Service not found or inactive');
+        }
+
+        return this.prisma.$transaction(async (tx) => {
+            // 1. Create Topup Request
+            const request = await tx.topupRequest.create({
+                data: {
+                    requestNumber: this.generateRequestNumber(),
+                    userId,
+                    serviceId: dto.serviceId,
+                    gameUsername: this.cryptoService.encrypt(dto.gameUsername),
+                    gamePassword: this.cryptoService.encrypt(dto.gamePassword),
+                    gameServer: dto.gameServer,
+                    topupAmount: dto.topupAmount,
+                    price: dto.price,
+                    status: TopupStatus.PENDING,
+                },
+            });
+
+            // 2. Create Payment (Pending)
+            // ... (commented out) 
+            return request;
+        });
+    }
+
+    // --- Admin Portal Methods ---
+
+    async getPendingRequests() {
+        // Get requests that are PENDING or PAID (if we had paid status)
+        // For now PENDING implies waiting for processing
+        return this.prisma.topupRequest.findMany({
+            where: { status: { in: [TopupStatus.PENDING, 'PROCESSING'] } }, // PROCESSING = Staff picked up
+            orderBy: { createdAt: 'asc' },
+            include: { service: true, user: true },
+        });
+    }
+
+    async getRequestCredentials(id: string) {
+        const request = await this.prisma.topupRequest.findUnique({ where: { id } });
+        if (!request) throw new NotFoundException('Order not found');
+
+        return {
+            username: this.cryptoService.decrypt(request.gameUsername),
+            password: this.cryptoService.decrypt(request.gamePassword),
+        };
+    }
+
+
+    async findAllServices() {
+        return this.prisma.gameTopupService.findMany({
+            where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+        });
+    }
+
+    async findAll(userId?: string) {
+        const where = userId ? { userId } : {};
+        return this.prisma.topupRequest.findMany({
+            where,
+            include: {
+                service: true,
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+    }
+
+    async findOne(id: string) {
+        const request = await this.prisma.topupRequest.findUnique({
+            where: { id },
+            include: { service: true },
+        });
+
+        if (!request) throw new NotFoundException('Topup request not found');
+        return request;
+    }
+
+    async updateStatus(id: string, dto: UpdateTopupStatusDto, adminId: string) {
+        return this.prisma.topupRequest.update({
+            where: { id },
+            data: {
+                status: dto.status,
+                processedBy: adminId,
+                processedAt: new Date(),
+                adminNote: dto.adminNote,
+            },
+        });
+    }
+
+    private generateRequestNumber(): string {
+        const timestamp = Date.now().toString().slice(-6);
+        const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+        return `TP-${timestamp}-${random}`;
+    }
+}
