@@ -19,6 +19,7 @@ import { SkinsModule } from './modules/skins/skins.module';
 import { JobsModule } from './jobs/jobs.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { NotificationModule } from './modules/notification/notification.module';
+import { BlogModule } from './modules/blog/blog.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
@@ -80,6 +81,9 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 
     // Notification
     NotificationModule,
+
+    // Blog
+    BlogModule,
   ],
   controllers: [AppController],
   providers: [

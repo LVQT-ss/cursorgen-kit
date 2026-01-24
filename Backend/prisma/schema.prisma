@@ -176,6 +176,7 @@ model User {
   refundReports       RefundReport[]
   leaderboard         Leaderboard?
   adminActivityLogs   AdminActivityLog[]
+  blogPosts           BlogPost[]
 
   @@index([email])
   @@index([status])
@@ -847,6 +848,7 @@ model BlogPost {
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
   category      BlogCategory @relation(fields: [categoryId], references: [id])
+  author        User         @relation(fields: [authorId], references: [id])
 
   @@index([slugVi])
   @@index([slugEn])
