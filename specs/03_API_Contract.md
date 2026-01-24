@@ -1491,23 +1491,75 @@ Lấy thống kê dashboard.
 
 ---
 
+
+
 ### GET /admin/topup-requests
-Lấy danh sách yêu cầu nạp game (để sync Excel).
+Lấy danh sách yêu cầu nạp game (Pending/Processing).
+
+**Query Parameters:**
+| Param | Type | Description |
+|-------|------|-------------|
+| `status` | string | PAID, PROCESSING |
+| `page` | number | Page number |
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "req1",
+      "requestNumber": "TP-20260122-001",
+      "service": { "nameVi": "Nạp RP Liên Minh" },
+      "topupAmount": 520,
+      "price": 100000,
+      "status": "PAID",
+      "createdAt": "2026-01-22T10:00:00Z"
+    }
+  ],
+  "message": "Success"
+}
+```
+
+### GET /admin/topup-requests/:id/credentials
+Lấy thông tin tài khoản game (Decrypted) để xử lý.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "username": "my_game_user",
+    "password": "my_game_password"
+  },
+  "message": "Success"
+}
+```
 
 ### PUT /admin/topup-requests/:id
 Cập nhật trạng thái yêu cầu nạp game.
 
+**Request Body:**
+```json
+{
+  "status": "COMPLETED",
+  "adminNote": "Đã nạp xong"
+}
+```
+
 ### GET /admin/skin-trade-requests
-Lấy danh sách yêu cầu mua skin (để sync Excel).
+Lấy danh sách yêu cầu mua skin (PAID/WAITING_TRADE).
 
 ### PUT /admin/skin-trade-requests/:id
 Cập nhật trạng thái yêu cầu mua skin.
 
-### POST /admin/excel-sync/push
-Push data lên Excel Online.
-
-### POST /admin/excel-sync/pull
-Pull data từ Excel Online.
+**Request Body:**
+```json
+{
+  "status": "WAITING_TRADE", // Or COMPLETED
+  "adminNote": "Đã gửi trade offer"
+}
+```
 
 ---
 

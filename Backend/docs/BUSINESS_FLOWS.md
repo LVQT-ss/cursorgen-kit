@@ -9,8 +9,8 @@
 | Flow | Giao hàng | Đặc điểm |
 |------|-----------|----------|
 | Mua tài khoản | Auto (nếu có stock) | Chờ tối đa 7 ngày |
-| Nạp tiền game | Manual (Excel sync) | Cần thông tin acc game |
-| Mua skin CS2 | Manual (Steam trade) | Cần trade link |
+| Nạp tiền game | Admin Portal | Cần thông tin acc game |
+| Mua skin CS2 | Admin Portal | Cần trade link |
 
 ---
 
@@ -224,12 +224,12 @@ async importAccounts(productId: string, accounts: AccountDto[]) {
 
 ---
 
-## 💰 FLOW 2: Nạp Tiền Game (Excel Sync)
+## 💰 FLOW 2: Nạp Tiền Game (Admin Portal)
 
 ### Sequence
 
 ```
-User → Fill Form → Payment → Push to Excel → Manual Process → Pull from Excel → Complete
+User → Fill Form → Payment → Admin Portal → Staff Process → Mark Complete
 ```
 
 ### Code Flow
@@ -260,42 +260,58 @@ async createTopupRequest(userId: string, dto: CreateTopupDto) {
 
 // 2. After payment success
 async handleTopupPaymentSuccess(payment: Payment) {
-  const request = await this.prisma.topupRequest.update({
+  await this.prisma.topupRequest.update({
     where: { id: payment.topupRequestId },
-    data: { status: 'PROCESSING' },
+    data: { status: 'PAID' }, // Ready for staff
   });
   
-  // Push to Excel immediately
-  await this.excelSyncService.pushToExcel('TOPUP', [request]);
+  // Notify staff (Socket/Email)
+  this.notifications.notifyStaff('New Topup Request');
 }
 
-// 3. Manual process by staff (outside system)
-// Staff sees in Excel, processes, marks as done
+// 3. Staff View & Process (Admin Portal)
+async getPendingRequests() {
+  return this.prisma.topupRequest.findMany({
+    where: { status: 'PAID' },
+    orderBy: { createdAt: 'asc' }
+  });
+}
 
-// 4. Pull from Excel (can be cron or manual trigger)
-async pullTopupUpdates() {
-  const completedRows = await this.sheetsService.getCompletedRows('TOPUP');
+// 4. Staff View Credentials
+async getCredentials(id: string, staffId: string) {
+  const req = await this.prisma.topupRequest.findUnique({ where: { id } });
   
-  for (const row of completedRows) {
-    await this.prisma.topupRequest.update({
-      where: { requestNumber: row.requestNumber },
-      data: { status: 'COMPLETED', processedAt: new Date() },
-    });
-    
-    // Notify user
-    await this.notificationService.send({...});
-  }
+  // Decrypt for staff
+  return {
+    username: this.crypto.decrypt(req.gameUsername),
+    password: this.crypto.decrypt(req.gamePassword)
+  };
+}
+
+// 5. Staff Complete
+async completeRequest(id: string, staffId: string) {
+  await this.prisma.topupRequest.update({
+    where: { id },
+    data: { 
+      status: 'COMPLETED',
+      processedBy: staffId,
+      processedAt: new Date()
+    }
+  });
+  
+  // Notify user
+  await this.notificationService.send({...});
 }
 ```
 
 ---
 
-## 💎 FLOW 3: Mua Skin CS2 (Steam Trade)
+## 💎 FLOW 3: Mua Skin CS2 (Admin Portal)
 
 ### Sequence
 
 ```
-User → Provide Trade Link → Payment → Push to Excel → Steam Trade → Complete
+User → Provide Trade Link → Payment → Admin Portal → Staff Sends Trade → Mark Complete
 ```
 
 ### Code Flow
@@ -328,14 +344,33 @@ async createSkinTradeRequest(userId: string, dto: CreateTradeDto) {
 async handleSkinPaymentSuccess(payment: Payment) {
   await this.prisma.skinTradeRequest.update({
     where: { id: payment.skinRequestId },
-    data: { status: 'WAITING_TRADE' },
+    data: { status: 'PAID' }, // Ready for trade
   });
   
-  // Push to Excel
-  await this.excelSyncService.pushToExcel('SKIN', [request]);
+  // Notify staff
 }
 
-// 3. Manual Steam trade, then mark complete
+// 3. Staff Process
+async getTradeRequests() {
+  return this.prisma.skinTradeRequest.findMany({
+    where: { status: 'PAID' },
+    include: { skin: true }
+  });
+}
+
+// 4. Staff Complete (After sending trade offer)
+async completeTrade(id: string) {
+  await this.prisma.skinTradeRequest.update({
+    where: { id },
+    data: { status: 'WAITING_TRADE' } // Or COMPLETED if instant
+  });
+  
+  // If confirmed done:
+  await this.prisma.skinTradeRequest.update({
+    where: { id },
+    data: { status: 'COMPLETED' }
+  });
+}
 ```
 
 ---
@@ -488,7 +523,7 @@ async approveWithdraw(requestId: string, adminId: string) {
 |-----|----------|-------------|
 | `autoDeliverPendingOrders` | `0 * * * *` (hourly) | Giao hàng cho PAID orders |
 | `autoCancelExpiredOrders` | `0 * * * *` (hourly) | Hủy orders > 7 ngày |
-| `pullExcelUpdates` | `*/5 * * * *` (5 mins) | Pull topup/skin status |
+| `pullExcelUpdates` | `REMOVED` | (Deprecated) |
 | `cleanExpiredRefreshTokens` | `0 0 * * *` (daily) | Xóa tokens hết hạn |
 
 ---

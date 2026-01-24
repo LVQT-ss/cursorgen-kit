@@ -11,8 +11,8 @@ DailyAcc247 có 3 loại dịch vụ chính với luồng xử lý khác nhau:
 | Dịch vụ | Đặc điểm | Giao hàng |
 |---------|----------|-----------|
 | **Bán tài khoản game** | Có sẵn trong kho | Tự động giao sau thanh toán |
-| **Nạp tiền game** | Cần nhập acc game của user | Xử lý thủ công, sync Excel |
-| **Bán skin CS2** | Cần trade link Steam | Xử lý thủ công, sync Excel |
+| **Nạp tiền game** | Cần nhập acc game của user | Admin Portal xử lý thủ công |
+| **Bán skin CS2** | Cần trade link Steam | Admin Portal xử lý thủ công |
 
 ---
 
@@ -368,437 +368,261 @@ async releaseExpiredReservations() {
 
 ---
 
-## 💰 FLOW 2: Nạp Tiền Game (Manual Processing + Excel Sync)
+## 💰 FLOW 2: Nạp Tiền Game (Admin Portal Processing)
 
 ### Mô tả
-User cung cấp tài khoản game → Thanh toán → Admin xử lý thủ công → Đồng bộ Excel Online.
+User cung cấp tài khoản game → Thanh toán → Staff xử lý trên Admin Portal → Cập nhật trạng thái trực tiếp.
 
 ### Sequence Diagram
 ```
-┌──────┐      ┌──────────┐      ┌──────────┐      ┌─────────┐      ┌───────┐      ┌───────────┐
-│ User │      │ Frontend │      │ Backend  │      │ Payment │      │ Admin │      │Excel Sheet│
-└──┬───┘      └────┬─────┘      └────┬─────┘      └────┬────┘      └───┬───┘      └─────┬─────┘
-   │               │                 │                 │               │                │
-   │ Chọn game &   │                 │                 │               │                │
-   │ mệnh giá      │                 │                 │               │                │
-   │──────────────>│                 │                 │               │                │
-   │               │                 │                 │               │                │
-   │ Nhập acc game │                 │                 │               │                │
-   │──────────────>│                 │                 │               │                │
-   │               │ POST /topup/    │                 │               │                │
-   │               │ request         │                 │               │                │
-   │               │────────────────>│                 │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Encrypt acc     │               │                │
-   │               │                 │ credentials     │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Create request  │               │                │
-   │               │                 │ (PENDING)       │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Create payment  │               │                │
-   │               │                 │────────────────>│               │                │
-   │               │                 │  Checkout URL   │               │                │
-   │               │<────────────────│<────────────────│               │                │
-   │               │                 │                 │               │                │
-   │ Redirect pay  │                 │                 │               │                │
-   │<──────────────│                 │                 │               │                │
-   │               │                 │                 │               │                │
-   │ User pays     │                 │                 │               │                │
-   │───────────────────────────────────────────────────>               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Webhook success │               │                │
-   │               │                 │<────────────────│               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Update status   │               │                │
-   │               │                 │ to PROCESSING   │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Push to Excel   │               │                │
-   │               │                 │─────────────────────────────────────────────────>│
-   │               │                 │                 │               │                │
-   │               │                 │ Notify Admin    │               │                │
-   │               │                 │────────────────────────────────>│                │
-   │               │                 │                 │               │                │
-   │               │                 │                 │               │ Admin nạp game │
-   │               │                 │                 │               │ cho user       │
-   │               │                 │                 │               │                │
-   │               │                 │                 │               │ Update Excel   │
-   │               │                 │                 │               │───────────────>│
-   │               │                 │                 │               │                │
-   │               │                 │ (Cron) Pull     │               │                │
-   │               │                 │ Excel changes   │               │                │
-   │               │                 │<─────────────────────────────────────────────────│
-   │               │                 │                 │               │                │
-   │               │                 │ Update request  │               │                │
-   │               │                 │ to COMPLETED    │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Notify User     │               │                │
-   │               │                 │────────────────>│               │                │
-   │ Push notif    │<────────────────│                 │               │                │
-   │<──────────────│                 │                 │               │                │
+┌──────┐      ┌──────────┐      ┌──────────┐      ┌─────────┐      ┌──────────────┐
+│ User │      │ Frontend │      │ Backend  │      │ Payment │      │ Admin/Staff  │
+└──┬───┘      └────┬─────┘      └────┬─────┘      └────┬────┘      └──────┬───────┘
+   │               │                 │                 │                  │
+   │ Chọn game &   │                 │                 │                  │
+   │ mệnh giá      │                 │                 │                  │
+   │──────────────>│                 │                 │                  │
+   │               │                 │                 │                  │
+   │ Nhập acc game │                 │                 │                  │
+   │──────────────>│                 │                 │                  │
+   │               │ POST /topup/    │                 │                  │
+   │               │ request         │                 │                  │
+   │               │────────────────>│                 │                  │
+   │               │                 │                 │                  │
+   │               │                 │ Encrypt acc     │                  │
+   │               │                 │ credentials     │                  │
+   │               │                 │                 │                  │
+   │               │                 │ Create request  │                  │
+   │               │                 │ (PENDING)       │                  │
+   │               │                 │                 │                  │
+   │               │                 │ Create payment  │                  │
+   │               │                 │────────────────>│                  │
+   │               │                 │  Checkout URL   │                  │
+   │               │<────────────────│<────────────────│                  │
+   │               │                 │                 │                  │
+   │ Redirect pay  │                 │                 │                  │
+   │<──────────────│                 │                 │                  │
+   │               │                 │                 │                  │
+   │ User pays     │                 │                 │                  │
+   │───────────────────────────────────────────────────>                  │
+   │               │                 │                 │                  │
+   │               │                 │ Webhook success │                  │
+   │               │                 │<────────────────│                  │
+   │               │                 │                 │                  │
+   │               │                 │ Update status   │                  │
+   │               │                 │ to PAID         │                  │
+   │               │                 │ (Pool Pending)  │                  │
+   │               │                 │                 │                  │
+   │ Push notif    │<────────────────│                 │                  │
+   │<──────────────│                 │                 │                  │
+   │               │                 │                 │                  │
+   │               │                 │                 │   View Pending   │
+   │               │                 │                 │   Requests       │
+   │               │                 │<────────────────│<─────────────────│
+   │               │                 │                 │                  │
+   │               │                 │                 │   Process Order  │
+   │               │                 │                 │   (View Credentials)│
+   │               │                 │<────────────────│<─────────────────│
+   │               │                 │                 │                  │
+   │               │                 │                 │   Staff performs │
+   │               │                 │                 │   Topup in-game  │
+   │               │                 │                 │                  │
+   │               │                 │                 │   Mark Complete  │
+   │               │                 │<────────────────│<─────────────────│
+   │               │                 │                 │                  │
+   │               │                 │ Update status   │                  │
+   │               │                 │ to COMPLETED    │                  │
+   │               │                 │                 │                  │
+   │ Notification  │<────────────────│                 │                  │
+   │<──────────────│                 │                 │                  │
 ```
 
 ### Chi tiết từng bước
 
 #### Bước 1: User tạo yêu cầu nạp tiền
-```typescript
-// Backend - TopupService.createRequest()
-async createTopupRequest(userId: string, dto: CreateTopupRequestDto) {
-  // 1. Validate service và pricing option
-  const service = await this.prisma.gameTopupService.findUnique({
-    where: { id: dto.serviceId, isActive: true }
-  });
-  if (!service) throw new NotFoundException('Service not found');
-  
-  const pricingOptions = service.pricingOptions as PricingOption[];
-  const selectedOption = pricingOptions.find(p => p.amount === dto.topupAmount);
-  if (!selectedOption) throw new BadRequestException('Invalid topup amount');
-  
-  // 2. Encrypt thông tin tài khoản game
-  const encryptedUsername = this.cryptoService.encrypt(dto.gameUsername);
-  const encryptedPassword = this.cryptoService.encrypt(dto.gamePassword);
-  
-  // 3. Tạo request
-  const requestNumber = this.generateRequestNumber('TP');
-  const request = await this.prisma.topupRequest.create({
-    data: {
-      requestNumber,
-      userId,
-      serviceId: dto.serviceId,
-      gameUsername: encryptedUsername,
-      gamePassword: encryptedPassword,
-      gameServer: dto.gameServer,
-      topupAmount: dto.topupAmount,
-      price: selectedOption.price,
-      status: 'PENDING',
-    }
-  });
-  
-  // 4. Tạo payment
-  const payment = await this.prisma.payment.create({
-    data: {
-      topupRequestId: request.id,
-      userId,
-      method: dto.paymentMethod,
-      amount: selectedOption.price,
-      status: 'PENDING',
-    }
-  });
-  
-  // 5. Tạo checkout URL
-  const checkoutUrl = await this.createPaymentLink(payment, dto);
-  
-  return { request, payment, checkoutUrl };
-}
-```
+*(Giữ nguyên như cũ)*
 
 #### Bước 2: Xử lý webhook sau thanh toán
 ```typescript
 // Backend - PaymentsService.handleTopupPaymentSuccess()
 async handleTopupPaymentSuccess(payment: Payment) {
-  // 1. Update request status to PROCESSING
+  // 1. Update request status to PAID (Ready for processing)
   await this.prisma.topupRequest.update({
     where: { id: payment.topupRequestId },
-    data: { status: 'PROCESSING' }
+    data: { status: 'PAID' } // Or keep PENDING if PAID is not separate
   });
   
-  // 2. Push to Excel Online
-  await this.excelSyncService.pushTopupRequest(payment.topupRequestId);
-  
-  // 3. Notify admin via Socket/Email
-  await this.notifyAdmins({
-    type: 'NEW_TOPUP_REQUEST',
-    requestNumber: request.requestNumber,
-    message: `Có yêu cầu nạp game mới: ${request.requestNumber}`
+  // 2. Notify staff/admin via Socket (Real-time update on Portal)
+  this.socketGateway.server.to('staff-room').emit('new_topup_request', {
+    requestId: payment.topupRequestId,
+    message: 'New topup request received'
   });
   
-  // 4. Notify user
+  // 3. Notify user
   await this.notificationService.send({
     userId: payment.userId,
     type: 'TOPUP',
-    titleVi: 'Đang xử lý nạp game',
-    titleEn: 'Processing game top-up',
-    messageVi: `Yêu cầu ${request.requestNumber} đang được xử lý.`,
-    messageEn: `Request ${request.requestNumber} is being processed.`,
+    titleVi: 'Thanh toán thành công',
+    titleEn: 'Payment successful',
+    messageVi: `Yêu cầu đang chờ nhân viên xử lý.`,
+    messageEn: `Request is waiting for processing.`,
   });
 }
 ```
 
-#### Bước 3: Đồng bộ với Excel Online
+#### Bước 3: Staff xử lý trên Admin Portal
 ```typescript
-// Backend - ExcelSyncService
-class ExcelSyncService {
-  private readonly TOPUP_SHEET_ID = process.env.TOPUP_EXCEL_SHEET_ID;
-  private readonly TOPUP_SHEET_NAME = 'Topup Requests';
+// Backend - TopupController (Staff/Admin)
+
+// GET /api/v1/topup/admin/pending
+async getPendingRequests() {
+  return this.prisma.topupRequest.findMany({
+    where: { status: 'PAID' }, // Get orders that are paid but not done
+    orderBy: { createdAt: 'asc' }, // FIFO
+    include: { service: true, user: true }
+  });
+}
+
+// GET /api/v1/topup/admin/:id/credentials
+async getRequestCredentials(id: string, staffId: string) {
+  // Log access for security
+  await this.auditLogService.log({
+    action: 'VIEW_CREDENTIALS',
+    adminId: staffId,
+    targetId: id,
+  });
+
+  const request = await this.prisma.topupRequest.findUnique({ where: { id } });
   
-  // Push request to Excel
-  async pushTopupRequest(requestId: string) {
-    const request = await this.prisma.topupRequest.findUnique({
-      where: { id: requestId },
-      include: { user: true, service: true }
-    });
-    
-    // Decrypt credentials for admin
-    const decryptedUsername = this.cryptoService.decrypt(request.gameUsername);
-    const decryptedPassword = this.cryptoService.decrypt(request.gamePassword);
-    
-    // Prepare row data
-    const rowData = [
-      request.requestNumber,                    // A: Request Number
-      format(request.createdAt, 'dd/MM/yyyy HH:mm'), // B: Created At
-      request.user.email,                       // C: User Email
-      request.service.nameVi,                   // D: Game
-      request.gameServer || '',                 // E: Server
-      decryptedUsername,                        // F: Username
-      decryptedPassword,                        // G: Password
-      request.topupAmount,                      // H: Amount
-      Number(request.price),                    // I: Price (VND)
-      'PROCESSING',                             // J: Status
-      '',                                       // K: Admin Note
-      '',                                       // L: Processed At
-    ];
-    
-    // Append to Excel using Google Sheets API or Microsoft Graph API
-    const result = await this.sheetsApi.appendRow(
-      this.TOPUP_SHEET_ID,
-      this.TOPUP_SHEET_NAME,
-      rowData
-    );
-    
-    // Save row ID for later sync
-    await this.prisma.topupRequest.update({
-      where: { id: requestId },
-      data: { 
-        excelRowId: result.rowId,
-        excelSyncedAt: new Date()
-      }
-    });
-    
-    // Log sync
-    await this.prisma.excelSyncLog.create({
-      data: {
-        syncType: 'TOPUP',
-        direction: 'PUSH',
-        status: 'SUCCESS',
-        recordCount: 1,
-        requestIds: [requestId],
-        spreadsheetId: this.TOPUP_SHEET_ID,
-        sheetName: this.TOPUP_SHEET_NAME,
-      }
-    });
-  }
-  
-  // Pull updates from Excel (Cron job every 5 minutes)
-  @Cron('*/5 * * * *')
-  async pullTopupUpdates() {
-    // 1. Get all rows from Excel
-    const rows = await this.sheetsApi.getRows(
-      this.TOPUP_SHEET_ID,
-      this.TOPUP_SHEET_NAME
-    );
-    
-    for (const row of rows) {
-      const requestNumber = row[0]; // Column A
-      const excelStatus = row[9];   // Column J
-      const adminNote = row[10];    // Column K
-      const processedAt = row[11];  // Column L
-      
-      // 2. Find matching request
-      const request = await this.prisma.topupRequest.findUnique({
-        where: { requestNumber }
-      });
-      
-      if (!request) continue;
-      
-      // 3. Map Excel status to system status
-      let newStatus: TopupStatus;
-      if (excelStatus === 'COMPLETED' || excelStatus === 'DONE') {
-        newStatus = 'COMPLETED';
-      } else if (excelStatus === 'FAILED' || excelStatus === 'ERROR') {
-        newStatus = 'FAILED';
-      } else {
-        continue; // Still processing
-      }
-      
-      // 4. Update if status changed
-      if (request.status !== newStatus) {
-        await this.prisma.topupRequest.update({
-          where: { id: request.id },
-          data: {
-            status: newStatus,
-            adminNote,
-            processedAt: processedAt ? new Date(processedAt) : new Date(),
-          }
-        });
-        
-        // 5. Notify user
-        await this.notifyTopupComplete(request, newStatus);
-      }
+  return {
+    username: this.cryptoService.decrypt(request.gameUsername),
+    password: this.cryptoService.decrypt(request.gamePassword),
+  };
+}
+
+// PATCH /api/v1/topup/admin/:id/complete
+async completeRequest(id: string, staffId: string) {
+  await this.prisma.topupRequest.update({
+    where: { id },
+    data: { 
+      status: 'COMPLETED',
+      processedBy: staffId,
+      processedAt: new Date()
     }
-  }
+  });
   
-  private async notifyTopupComplete(request: TopupRequest, status: TopupStatus) {
-    const isSuccess = status === 'COMPLETED';
-    
-    await this.notificationService.send({
-      userId: request.userId,
-      type: 'TOPUP',
-      titleVi: isSuccess ? 'Nạp game thành công' : 'Nạp game thất bại',
-      titleEn: isSuccess ? 'Top-up successful' : 'Top-up failed',
-      messageVi: isSuccess 
-        ? `Yêu cầu ${request.requestNumber} đã hoàn thành.`
-        : `Yêu cầu ${request.requestNumber} không thể xử lý. Vui lòng liên hệ hỗ trợ.`,
-      messageEn: isSuccess
-        ? `Request ${request.requestNumber} has been completed.`
-        : `Request ${request.requestNumber} could not be processed. Please contact support.`,
-      data: { requestNumber: request.requestNumber }
-    });
-  }
+  // Notify user immediately
+  await this.notificationService.sendUserComplete(id);
 }
 ```
 
 ---
 
-## 💎 FLOW 3: Mua Skin CS2 (Trade Link + Manual Confirm)
+## 💎 FLOW 3: Mua Skin CS2 (Admin Portal Processing)
 
 ### Mô tả
-User cung cấp Steam Trade Link → Thanh toán → Admin gửi trade offer → Đồng bộ Excel.
+User cung cấp Steam Trade Link → Thanh toán → Staff gửi trade offer & confirm trên Admin Portal.
 
 ### Sequence Diagram
 ```
-┌──────┐      ┌──────────┐      ┌──────────┐      ┌─────────┐      ┌───────┐      ┌───────────┐
-│ User │      │ Frontend │      │ Backend  │      │ Payment │      │ Admin │      │Excel Sheet│
-└──┬───┘      └────┬─────┘      └────┬─────┘      └────┬────┘      └───┬───┘      └─────┬─────┘
-   │               │                 │                 │               │                │
-   │ Chọn skin     │                 │                 │               │                │
-   │──────────────>│                 │                 │               │                │
-   │               │                 │                 │               │                │
-   │ Nhập Trade    │                 │                 │               │                │
-   │ Link Steam    │                 │                 │               │                │
-   │──────────────>│                 │                 │               │                │
-   │               │ POST /skins/:id │                 │               │                │
-   │               │ /trade-request  │                 │               │                │
-   │               │────────────────>│                 │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Validate trade  │               │                │
-   │               │                 │ link format     │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Check skin      │               │                │
-   │               │                 │ availability    │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Create request  │               │                │
-   │               │                 │ Mark skin       │               │                │
-   │               │                 │ unavailable     │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Create payment  │               │                │
-   │               │                 │────────────────>│               │                │
-   │               │<────────────────│<────────────────│               │                │
-   │<──────────────│                 │                 │               │                │
-   │               │                 │                 │               │                │
-   │ Pay           │                 │                 │               │                │
-   │───────────────────────────────────────────────────>               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Webhook         │               │                │
-   │               │                 │<────────────────│               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Update to       │               │                │
-   │               │                 │ WAITING_TRADE   │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │ Push to Excel   │               │                │
-   │               │                 │─────────────────────────────────────────────────>│
-   │               │                 │                 │               │                │
-   │               │                 │ Notify Admin    │               │                │
-   │               │                 │────────────────────────────────>│                │
-   │               │                 │                 │               │                │
-   │               │                 │                 │               │ Admin sends    │
-   │               │                 │                 │               │ Steam trade    │
-   │               │                 │                 │               │ offer          │
-   │               │                 │                 │               │                │
-   │ User accepts trade offer on Steam                 │               │                │
-   │               │                 │                 │               │                │
-   │               │                 │                 │               │ Confirm in     │
-   │               │                 │                 │               │ Excel/Admin    │
-   │               │                 │                 │               │───────────────>│
-   │               │                 │                 │               │                │
-   │               │                 │ Pull Excel      │               │                │
-   │               │                 │ (cron)          │               │                │
-   │               │                 │<─────────────────────────────────────────────────│
-   │               │                 │                 │               │                │
-   │               │                 │ Update to       │               │                │
-   │               │                 │ COMPLETED       │               │                │
-   │               │                 │                 │               │                │
-   │ Notification  │<────────────────│                 │               │                │
-   │<──────────────│                 │                 │               │                │
+┌──────┐      ┌──────────┐      ┌──────────┐      ┌─────────┐      ┌──────────────┐
+│ User │      │ Frontend │      │ Backend  │      │ Payment │      │ Admin/Staff  │
+└──┬───┘      └────┬─────┘      └────┬─────┘      └────┬────┘      └──────┬───────┘
+   │               │                 │                 │                  │
+   │ Chọn skin     │                 │                 │                  │
+   │──────────────>│                 │                 │                  │
+   │               │                 │                 │                  │
+   │ Nhập Trade    │                 │                 │                  │
+   │ Link Steam    │                 │                 │                  │
+   │──────────────>│                 │                 │                  │
+   │               │ POST /skins/:id │                 │                  │
+   │               │ /trade-request  │                 │                  │
+   │               │────────────────>│                 │                  │
+   │               │                 │                 │                  │
+   │               │                 │ Validate trade  │                  │
+   │               │                 │ link format     │                  │
+   │               │                 │                 │                  │
+   │               │                 │ Check skin      │                  │
+   │               │                 │ availability    │                  │
+   │               │                 │                 │                  │
+   │               │                 │ Create request  │                  │
+   │               │                 │ Mark skin       │                  │
+   │               │                 │ unavailable     │                  │
+   │               │                 │                 │                  │
+   │               │                 │ Create payment  │                  │
+   │               │                 │────────────────>│                  │
+   │               │<────────────────│<────────────────│                  │
+   │<──────────────│                 │                 │                  │
+   │               │                 │                 │                  │
+   │ Pay           │                 │                 │                  │
+   │───────────────────────────────────────────────────>                  │
+   │               │                 │                 │                  │
+   │               │                 │ Webhook         │                  │
+   │               │                 │<────────────────│                  │
+   │               │                 │                 │                  │
+   │               │                 │ Update to       │                  │
+   │               │                 │ WAITING_TRADE   │                  │
+   │               │                 │                 │                  │
+   │ Push notif    │<────────────────│                 │                  │
+   │<──────────────│                 │                 │                  │
+   │               │                 │                 │   View Trade     │
+   │               │                 │                 │   Requests       │
+   │               │                 │<────────────────│<─────────────────│
+   │               │                 │                 │                  │
+   │               │                 │                 │   Send Steam     │
+   │               │                 │                 │   Trade Offer    │
+   │               │                 │                 │                  │
+   │ User accepts trade offer on Steam                 │                  │
+   │               │                 │                 │                  │
+   │               │                 │                 │   Confirm Done   │
+   │               │                 │<────────────────│<─────────────────│
+   │               │                 │                 │                  │
+   │               │                 │ Update to       │                  │
+   │               │                 │ COMPLETED       │                  │
+   │               │                 │                 │                  │
+   │ Notification  │<────────────────│                 │                  │
+   │<──────────────│                 │                 │                  │
 ```
 
 ### Chi tiết từng bước
 
 #### Bước 1: User tạo yêu cầu mua skin
+*(Giữ nguyên như cũ)*
+
+#### Bước 2: Staff xử lý trên Admin Portal
 ```typescript
-// Backend - SkinsService.createTradeRequest()
-async createTradeRequest(userId: string, skinId: string, dto: CreateTradeRequestDto) {
-  // 1. Validate Steam Trade Link format
-  const tradeLinkRegex = /^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d+&token=\w+$/;
-  if (!tradeLinkRegex.test(dto.steamTradeLink)) {
-    throw new BadRequestException('Invalid Steam Trade Link format');
-  }
-  
-  return this.prisma.$transaction(async (tx) => {
-    // 2. Check skin availability
-    const skin = await tx.cs2Skin.findUnique({
-      where: { id: skinId, isAvailable: true }
-    });
-    
-    if (!skin) {
-      throw new BadRequestException('Skin not available');
-    }
-    
-    // 3. Mark skin as unavailable
-    await tx.cs2Skin.update({
-      where: { id: skinId },
-      data: { isAvailable: false }
-    });
-    
-    // 4. Create trade request
-    const requestNumber = this.generateRequestNumber('SK');
-    const request = await tx.skinTradeRequest.create({
-      data: {
-        requestNumber,
-        userId,
-        skinId,
-        steamTradeLink: this.cryptoService.encrypt(dto.steamTradeLink),
-        price: skin.price,
-        status: 'PENDING',
-      }
-    });
-    
-    // 5. Create payment
-    const payment = await tx.payment.create({
-      data: {
-        skinTradeRequestId: request.id,
-        userId,
-        method: dto.paymentMethod,
-        amount: skin.price,
-        status: 'PENDING',
-      }
-    });
-    
-    // 6. Create checkout URL
-    const checkoutUrl = await this.createPaymentLink(payment, dto);
-    
-    return { request, payment, checkoutUrl };
+// Backend - SkinsController (Staff/Admin)
+
+// GET /api/v1/skins/admin/requests
+async getTradeRequests() {
+  return this.prisma.skinTradeRequest.findMany({
+    where: { status: { in: ['PAID', 'WAITING_TRADE'] } },
+    include: { skin: true, user: true }
   });
 }
-```
 
-#### Bước 2: Push to Excel sau thanh toán
-```typescript
-// Backend - ExcelSyncService.pushSkinTradeRequest()
-async pushSkinTradeRequest(requestId: string) {
-  const request = await this.prisma.skinTradeRequest.findUnique({
-    where: { id: requestId },
-    include: { user: true, skin: true }
+// PATCH /api/v1/skins/admin/requests/:id/complete
+async completeTradeRequest(id: string, staffId: string) {
+  // 1. Verify request valid
+  const request = await this.findOne(id);
+  
+  // 2. Mark complete
+  await this.prisma.skinTradeRequest.update({
+    where: { id },
+    data: { 
+      status: 'COMPLETED',
+      processedBy: staffId,
+      processedAt: new Date()
+    }
   });
   
+  // 3. Mark skin as SOLD permanently
+  await this.prisma.cs2Skin.update({
+    where: { id: request.skinId },
+    data: { isAvailable: false } // Actually sold now
+  });
+}
+```  
   // Decrypt trade link for admin
   const decryptedTradeLink = this.cryptoService.decrypt(request.steamTradeLink);
   

@@ -110,7 +110,37 @@ Frontend/
 
 ---
 
-## 📚 Documentation Files
+### AdminPortal
++
++```tsx
++// components/features/admin/AdminPortal.tsx (New)
++// Dashboard for Staff to process pending orders (Topup/Skins)
++```
++
++### TopupRequestList
++
++```tsx
++// components/features/admin/topup/TopupRequestList.tsx
++// Table listing pending topup requests with "Process" button
++```
++
++### TopupActionModal
++
++```tsx
++// components/features/admin/topup/TopupActionModal.tsx
++// Modal showing decrypted game user/pass for staff to copy & perform topup
++```
++
++### SkinTradeList
++
++```tsx
++// components/features/admin/skins/SkinTradeList.tsx
++// Table listing skin trade requests to send Steam offers
++```
++
++---
++
++## 📚 Documentation Files
 
 | File | Nội dung |
 |------|----------|

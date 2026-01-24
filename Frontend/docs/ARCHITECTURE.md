@@ -88,6 +88,19 @@ components/
 │       ├── NotificationBell.tsx
 │       └── NotificationDropdown.tsx
 │
+│   ├── admin/              # New Admin Portal Components
+│   │   ├── AdminSidebar.tsx
+│   │   ├── AdminHeader.tsx
+│   │   ├── DashboardStats.tsx
+│   │   ├── topup/
+│   │   │   ├── TopupRequestTable.tsx
+│   │   │   └── TopupActionModal.tsx  # View decrypted credentials
+│   │   ├── skins/
+│   │   │   ├── SkinRequestTable.tsx
+│   │   │   └── TradeConfirmModal.tsx
+│   │   └── users/
+│   │       └── UserListTable.tsx
+│
 ├── layouts/
 │   ├── Header.tsx
 │   ├── Footer.tsx
@@ -427,7 +440,44 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
 ---
 
-## 🪝 Custom Hooks
+### Admin Features (Portal)
++
++### TopupRequestTable
++
++```tsx
++// components/features/admin/topup/TopupRequestTable.tsx
++'use client';
++
++// Displays list of PENDING/PROCESSING topup requests.
++// Columns: Request ID, Game, Amount, Price, User, Status, Actions.
++// Action "Process": Opens TopupActionModal.
++```
++
++### TopupActionModal
++
++```tsx
++// components/features/admin/topup/TopupActionModal.tsx
++'use client';
++
++// 1. Call API GET /admin/:id/credentials to decrypt password.
++// 2. Display Username/Password for Staff to copy.
++// 3. Button "Mark Complete" -> PATCH /:id/status { status: 'COMPLETED' }.
++```
++
++### SkinRequestTable
++
++```tsx
++// components/features/admin/skins/SkinRequestTable.tsx
++'use client';
++
++// Displays list of PAID skin requests.
++// Shows: Skin Name, Steam Trade Link (Click to open).
++// Action "Confirm Sent": Updates status to WAITING_TRADE.
++```
++
++---
++
++## 🪝 Custom Hooks
 
 ### useAuth
 

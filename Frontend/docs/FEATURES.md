@@ -718,7 +718,162 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 
 ---
 
-## 🏆 Leaderboard Features
+---
++
++## 🛡️ Admin Features
++
++### TopupRequestTable
++
++```tsx
++// components/features/admin/topup/TopupRequestTable.tsx
++'use client';
++
++import { useQuery } from '@tanstack/react-query';
++import { adminTopupApi } from '@/lib/api/admin/topup.api';
++import { DataTable } from '@/components/ui/data-table';
++import { Badge } from '@/components/ui/badge';
++import { Button } from '@/components/ui/button';
++import { TopupActionModal } from './TopupActionModal';
++import { useState } from 'react';
++
++export function TopupRequestTable() {
++  const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
++  
++  const { data, isLoading, refetch } = useQuery({
++    queryKey: ['admin', 'topup', 'pending'],
++    queryFn: () => adminTopupApi.getPendingRequests(),
++  });
++
++  const columns = [
++    { accessorKey: 'requestNumber', header: 'Mã YC' },
++    { accessorKey: 'service.nameVi', header: 'Game' },
++    { 
++      accessorKey: 'topupAmount', 
++      header: 'Gói nạp',
++      cell: ({ row }) => <span className="font-bold">{row.original.topupAmount}</span>
++    },
++    {
++      accessorKey: 'status',
++      header: 'Trạng thái',
++      cell: ({ row }) => <Badge variant={row.original.status === 'PAID' ? 'warning' : 'default'}>{row.original.status}</Badge>
++    },
++    {
++      id: 'actions',
++      cell: ({ row }) => (
++        <Button size="sm" onClick={() => setSelectedRequest(row.original.id)}>
++          Xử lý
++        </Button>
++      )
++    }
++  ];
++
++  return (
++    <>
++      <DataTable columns={columns} data={data?.data || []} loading={isLoading} />
++      
++      {selectedRequest && (
++        <TopupActionModal 
++          requestId={selectedRequest} 
++          onClose={() => {
++            setSelectedRequest(null);
++            refetch();
++          }} 
++        />
++      )}
++    </>
++  );
++}
++```
++
++### TopupActionModal
++
++```tsx
++// components/features/admin/topup/TopupActionModal.tsx
++'use client';
++
++import { useQuery, useMutation } from '@tanstack/react-query';
++import { adminTopupApi } from '@/lib/api/admin/topup.api';
++import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
++import { Button } from '@/components/ui/button';
++import { toast } from 'sonner';
++import { Copy, CheckCircle } from 'lucide-react';
++
++interface Props {
++  requestId: string;
++  onClose: () => void;
++}
++
++export function TopupActionModal({ requestId, onClose }: Props) {
++  // 1. Fetch credentials securely
++  const { data, isLoading } = useQuery({
++    queryKey: ['admin', 'topup', requestId, 'credentials'],
++    queryFn: () => adminTopupApi.getCredentials(requestId),
++  });
++
++  // 2. Complete mutation
++  const completeMutation = useMutation({
++    mutationFn: () => adminTopupApi.completeRequest(requestId),
++    onSuccess: () => {
++      toast.success('Đơn hàng đã hoàn thành');
++      onClose();
++    }
++  });
++
++  const copyToClipboard = (text: string) => {
++    navigator.clipboard.writeText(text);
++    toast.success('Đã copy');
++  };
++
++  if (isLoading) return <div>Loading decrypted data...</div>;
++
++  return (
++    <Dialog open onOpenChange={onClose}>
++      <DialogContent>
++        <DialogHeader>
++          <DialogTitle>Xử lý đơn nạp</DialogTitle>
++        </DialogHeader>
++        
++        <div className="space-y-4 py-4">
++          <div className="flex justify-between items-center p-3 bg-muted rounded">
++            <div>
++              <p className="text-sm text-muted-foreground">Tài khoản</p>
++              <p className="font-mono font-bold text-lg">{data?.data.username}</p>
++            </div>
++            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(data?.data.username)}>
++              <Copy className="h-4 w-4" />
++            </Button>
++          </div>
++          
++          <div className="flex justify-between items-center p-3 bg-muted rounded">
++            <div>
++              <p className="text-sm text-muted-foreground">Mật khẩu</p>
++              <p className="font-mono font-bold text-lg">{data?.data.password}</p>
++            </div>
++            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(data?.data.password)}>
++              <Copy className="h-4 w-4" />
++            </Button>
++          </div>
++
++          <div className="pt-4 flex gap-3">
++             <Button 
++               className="w-full bg-green-600 hover:bg-green-700" 
++               onClick={() => completeMutation.mutate()}
++               loading={completeMutation.isPending}
++             >
++               <CheckCircle className="mr-2 h-4 w-4" />
++               Xác nhận đã nạp xong
++             </Button>
++          </div>
++        </div>
++      </DialogContent>
++    </Dialog>
++  );
++}
++```
++
++---
++
++## 🏆 Leaderboard Features
 
 ### LeaderboardTabs
 

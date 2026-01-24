@@ -267,6 +267,63 @@ export const leaderboardApi = {
 
 ---
 
+## 🛡️ Admin API
+
+### Topup Management
+
+```typescript
+// lib/api/admin/topup.api.ts
+import { apiClient } from '../client';
+import type { TopupRequest, TopupCredentials } from '@/types';
+
+export const adminTopupApi = {
+  // Get list of pending topup requests
+  async getPendingRequests() {
+    return apiClient.get<ApiResponse<TopupRequest[]>>('/topup/admin/pending');
+  },
+
+  // Get decrypted credentials for specific request
+  async getCredentials(requestId: string) {
+    return apiClient.get<ApiResponse<TopupCredentials>>(`/topup/admin/${requestId}/credentials`);
+  },
+
+  // Mark request as completed
+  async completeRequest(requestId: string) {
+    return apiClient.patch(`/topup/${requestId}/status`, { status: 'COMPLETED' });
+  },
+  
+  // Mark request as failed/cancelled
+  async failRequest(requestId: string, adminNote: string) {
+    return apiClient.patch(`/topup/${requestId}/status`, { 
+      status: 'DY', 
+      adminNote 
+    });
+  }
+};
+```
+
+### Skin Management
+
+```typescript
+// lib/api/admin/skins.api.ts
+import { apiClient } from '../client';
+import type { SkinTradeRequest } from '@/types';
+
+export const adminSkinsApi = {
+  // Get list of pending trade requests
+  async getTradeRequests() {
+    return apiClient.get<ApiResponse<SkinTradeRequest[]>>('/skins/admin/requests');
+  },
+
+  // Confirm trade offer sent/completed
+  async completeTrade(requestId: string) {
+    return apiClient.patch(`/skins/admin/requests/${requestId}/complete`);
+  }
+};
+```
+
+---
+
 ## ⚡ TanStack Query Setup
 
 ### Query Client
