@@ -40,14 +40,37 @@ I need you to write **End-to-End (E2E) Tests** for the [Module Name] module in m
 - [List specific flows, e.g., "User logs in, gets token, then requests profile"]
 ```
 
-## 5. Workflow Example
-To test the entire application, you would run:
-```bash
-# Run all e2e tests
-npm run test:e2e
+## 5. Advanced QA Strategies (Senior Level)
+
+### 🏎️ Concurrency & Race Conditions
+Financial systems MUST create tests for Race Conditions (e.g., Double Spending, Inventory Overselling).
+**How to test:**
+```typescript
+it('should prevent double spending on same order', async () => {
+  const payload = { ... };
+  // Execute simultaneous requests
+  const [res1, res2] = await Promise.all([
+    request(app.getHttpServer()).post('/pay').send(payload),
+    request(app.getHttpServer()).post('/pay').send(payload),
+  ]);
+  // Expect ONE success and ONE failure
+  expect(res1.status === 201 || res2.status === 201).toBe(true);
+  expect(res1.status === 409 || res2.status === 409).toBe(true);
+});
 ```
 
-## 6. Next Steps for You
+### 💰 Financial Data Integrity
+-   **Decimal Precision**: Never use JavaScript `number` for money. Tests must verify that `19.99 + 0.01 === 20.00` exactly. Use string comparisons or `Decimal.js` in assertions.
+-   **Historical Snapshots**: Verify that `OrderItem.unitPrice` captures the price *at the moment of purchase*, even if `Product.price` changes later.
+
+### 🛡️ Security & Webhooks
+-   **Signature Verification**: Tests must simulate malicious webhooks with invalid signatures (expect `401 Unauthorized`).
+-   **Idempotency**: Webhooks often retry. Ensure sending the same webhook payload twice does not credit the user twice.
+
+## 6. The "Senior QA" Prompt
+(See `AI_PROMPTS.md` for the upgraded prompt template).
+
+## 7. Workflow Example
 1.  **Setup Test Environment**: Ensure you have a `.env.test` file (optional, or just use dev DB with caution).
 2.  **Generate First Test**: Ask me to "Generate E2E tests for the Auth Module".
 3.  **Run & Refine**: Run the test, fix any bugs found, and repeat.

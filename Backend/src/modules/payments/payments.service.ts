@@ -53,10 +53,13 @@ export class PaymentsService {
       cancelUrl,
     });
 
-    // Update payment record with PayOS info
-    await this.prisma.payment.updateMany({
-      where: { orderId },
+    // Create new payment record
+    await this.prisma.payment.create({
       data: {
+        orderId,
+        userId,
+        method: 'PAYOS',
+        amount: Math.round(order.total.toNumber()),
         payosOrderCode: orderCode.toString(),
         payosCheckoutUrl: payosResponse.checkoutUrl,
         status: 'PENDING',

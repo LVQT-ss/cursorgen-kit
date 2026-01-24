@@ -5,10 +5,10 @@ export class CreatePayOSPaymentDto {
   orderId: string;
 
   @IsOptional()
-  @IsUrl()
+  // @IsUrl()
   returnUrl?: string;
 
   @IsOptional()
-  @IsUrl()
+  // @IsUrl()
   cancelUrl?: string;
 }

@@ -12,12 +12,13 @@ import { CreatePayOSPaymentDto } from './dto/create-payos-payment.dto';
 import { CreatePayPalPaymentDto } from './dto/create-paypal-payment.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 
 @ApiTags('payments')
 @Controller('payments')
 @UseGuards(JwtAuthGuard)
 export class PaymentsController {
-  constructor(private readonly paymentsService: PaymentsService) {}
+  constructor(private readonly paymentsService: PaymentsService) { }
 
   @Post('payos')
   @ApiBearerAuth('JWT-auth')
@@ -71,11 +72,13 @@ export class PaymentsController {
 
   // Webhook endpoints (no auth required)
   @Post('payos/webhook')
+  @Public()
   async handlePayOSWebhook(@Body() payload: any) {
     return this.paymentsService.handlePayOSWebhook(payload);
   }
 
   @Post('paypal/webhook')
+  @Public()
   async handlePayPalWebhook(@Body() payload: any) {
     return this.paymentsService.handlePayPalWebhook(payload);
   }

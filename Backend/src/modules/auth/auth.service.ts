@@ -15,7 +15,7 @@ export class AuthService {
     private jwtService: JwtService,
     private cryptoService: CryptoService,
     private configService: ConfigService,
-  ) {}
+  ) { }
 
   async register(dto: RegisterDto) {
     // Check if email already exists
@@ -93,6 +93,7 @@ export class AuthService {
     };
   }
 
+
   async refreshTokens(dto: RefreshTokenDto) {
     // Find and validate refresh token
     const storedToken = await this.prisma.refreshToken.findUnique({
@@ -164,13 +165,18 @@ export class AuthService {
   }
 
   private async saveRefreshToken(userId: string, refreshToken: string) {
-    await this.prisma.refreshToken.create({
-      data: {
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+    await this.prisma.refreshToken.upsert({
+      where: { userId },
+      update: {
         token: refreshToken,
+        expiresAt,
+      },
+      create: {
         userId,
-        expiresAt: new Date(
-          Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
-        ),
+        token: refreshToken,
+        expiresAt,
       },
     });
   }
