@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DailyAcc247 API Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .section h2 {
+            color: #2c3e50;
+            margin-top: 0;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        input {
+            width: 100%;
+            max-width: 300px;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .response {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success { border-color: #28a745; background: #d4edda; }
+        .error { border-color: #dc3545; background: #f8d7da; }
+        .info { border-color: #17a2b8; background: #d1ecf1; }
+        .token-display {
+            background: #e8f5e8;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-family: monospace;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 DailyAcc247 API Test Interface</h1>
+
+        <div class="token-display" id="tokenDisplay" style="display: none;">
+            <strong>Access Token:</strong> <span id="accessToken">None</span><br>
+            <strong>Refresh Token:</strong> <span id="refreshToken">None</span>
+        </div>
+
+        <div class="grid">
+            <!-- Authentication -->
+            <div class="section">
+                <h2>🔐 Authentication</h2>
+
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="authEmail" value="user@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label>Password:</label>
+                    <input type="password" id="authPassword" value="user123">
+                </div>
+
+                <button onclick="login()">Login</button>
+                <button onclick="register()">Register New User</button>
+                <button onclick="getMe()">Get My Profile</button>
+                <button onclick="logout()">Logout</button>
+
+                <div class="response" id="authResponse"></div>
+            </div>
+
+            <!-- Categories -->
+            <div class="section">
+                <h2>📁 Categories</h2>
+
+                <button onclick="getCategories()">Get All Categories</button>
+                <button onclick="getCategoryTree()">Get Category Tree</button>
+
+                <div class="form-group">
+                    <label>Category ID/Slug:</label>
+                    <input type="text" id="categoryId" placeholder="category-id or slug">
+                </div>
+
+                <button onclick="getCategoryById()">Get Category by ID</button>
+
+                <div class="response" id="categoriesResponse"></div>
+            </div>
+
+            <!-- Products -->
+            <div class="section">
+                <h2>🎮 Products</h2>
+
+                <button onclick="getProducts()">Get Products</button>
+
+                <div class="form-group">
+                    <label>Product ID/Slug:</label>
+                    <input type="text" id="productId" placeholder="product-id or slug">
+                </div>
+
+                <button onclick="getProductById()">Get Product by ID</button>
+                <button onclick="getProductPlans()">Get Product Plans</button>
+
+                <div class="response" id="productsResponse"></div>
+            </div>
+
+            <!-- Orders -->
+            <div class="section">
+                <h2>🛒 Orders</h2>
+
+                <button onclick="getMyOrders()">Get My Orders</button>
+
+                <div class="form-group">
+                    <label>Product ID for Order:</label>
+                    <input type="text" id="orderProductId" placeholder="product-id">
+                </div>
+
+                <button onclick="createOrder()">Create Order</button>
+
+                <div class="form-group">
+                    <label>Order Number:</label>
+                    <input type="text" id="orderNumber" placeholder="DA247-XXXX-XXXX">
+                </div>
+
+                <button onclick="getOrderByNumber()">Get Order Details</button>
+
+                <div class="response" id="ordersResponse"></div>
+            </div>
+
+            <!-- Payments -->
+            <div class="section">
+                <h2>💳 Payments</h2>
+
+                <div class="form-group">
+                    <label>Order ID for Payment:</label>
+                    <input type="text" id="paymentOrderId" placeholder="order-id">
+                </div>
+
+                <button onclick="createPayOSPayment()">Create PayOS Payment</button>
+                <button onclick="createPayPalPayment()">Create PayPal Payment</button>
+
+                <button onclick="getPaymentStatus()">Get Payment Status</button>
+
+                <div class="response" id="paymentsResponse"></div>
+            </div>
+
+            <!-- Wallet -->
+            <div class="section">
+                <h2>💰 Wallet</h2>
+
+                <button onclick="getWalletBalance()">Get Wallet Balance</button>
+                <button onclick="getWalletTransactions()">Get Transactions</button>
+                <button onclick="getWalletStats()">Get Wallet Stats</button>
+
+                <div class="response" id="walletResponse"></div>
+            </div>
+        </div>
+
+        <!-- API Info -->
+        <div class="section">
+            <h2>📚 API Information</h2>
+            <p><strong>Base URL:</strong> http://localhost:3001/api/v1</p>
+            <p><strong>Swagger Docs:</strong> <a href="http://localhost:3001/api/docs" target="_blank">http://localhost:3001/api/docs</a></p>
+            <p><strong>Test Accounts:</strong></p>
+            <ul>
+                <li>Admin: admin@dailyacc247.com / admin123</li>
+                <li>User: user@example.com / user123</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:3001/api/v1';
+        let accessToken = localStorage.getItem('accessToken') || '';
+        let refreshToken = localStorage.getItem('refreshToken') || '';
+
+        // Update token display
+        function updateTokenDisplay() {
+            document.getElementById('accessToken').textContent = accessToken ? accessToken.substring(0, 50) + '...' : 'None';
+            document.getElementById('refreshToken').textContent = refreshToken ? refreshToken.substring(0, 50) + '...' : 'None';
+            document.getElementById('tokenDisplay').style.display = accessToken ? 'block' : 'none';
+        }
+
+        updateTokenDisplay();
+
+        // Helper function to make API calls
+        async function apiCall(method, endpoint, data = null) {
+            const headers = {
+                'Content-Type': 'application/json',
+            };
+
+            if (accessToken) {
+                headers['Authorization'] = `Bearer ${accessToken}`;
+            }
+
+            const config = {
+                method,
+                headers,
+            };
+
+            if (data && (method === 'POST' || method === 'PATCH' || method === 'PUT')) {
+                config.body = JSON.stringify(data);
+            }
+
+            try {
+                const response = await fetch(`${BASE_URL}${endpoint}`, config);
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(`${response.status}: ${result.message || 'Unknown error'}`);
+                }
+
+                return result;
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        // Authentication functions
+        async function login() {
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+
+            try {
+                const result = await apiCall('POST', '/auth/login', { email, password });
+                accessToken = result.data.accessToken;
+                refreshToken = result.data.refreshToken;
+                localStorage.setItem('accessToken', accessToken);
+                localStorage.setItem('refreshToken', refreshToken);
+                updateTokenDisplay();
+                showResponse('authResponse', result, 'success');
+            } catch (error) {
+                showResponse('authResponse', error.message, 'error');
+            }
+        }
+
+        async function register() {
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+
+            try {
+                const result = await apiCall('POST', '/auth/register', {
+                    email,
+                    password,
+                    fullName: 'Test User',
+                    preferredLanguage: 'VI'
+                });
+                accessToken = result.data.accessToken;
+                refreshToken = result.data.refreshToken;
+                localStorage.setItem('accessToken', accessToken);
+                localStorage.setItem('refreshToken', refreshToken);
+                updateTokenDisplay();
+                showResponse('authResponse', result, 'success');
+            } catch (error) {
+                showResponse('authResponse', error.message, 'error');
+            }
+        }
+
+        async function getMe() {
+            try {
+                const result = await apiCall('GET', '/auth/me');
+                showResponse('authResponse', result, 'success');
+            } catch (error) {
+                showResponse('authResponse', error.message, 'error');
+            }
+        }
+
+        async function logout() {
+            try {
+                const result = await apiCall('POST', '/auth/logout');
+                accessToken = '';
+                refreshToken = '';
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                updateTokenDisplay();
+                showResponse('authResponse', result, 'success');
+            } catch (error) {
+                showResponse('authResponse', error.message, 'error');
+            }
+        }
+
+        // Categories functions
+        async function getCategories() {
+            try {
+                const result = await apiCall('GET', '/categories');
+                showResponse('categoriesResponse', result, 'success');
+            } catch (error) {
+                showResponse('categoriesResponse', error.message, 'error');
+            }
+        }
+
+        async function getCategoryTree() {
+            try {
+                const result = await apiCall('GET', '/categories/tree');
+                showResponse('categoriesResponse', result, 'success');
+            } catch (error) {
+                showResponse('categoriesResponse', error.message, 'error');
+            }
+        }
+
+        async function getCategoryById() {
+            const categoryId = document.getElementById('categoryId').value;
+            try {
+                const result = await apiCall('GET', `/categories/${categoryId}`);
+                showResponse('categoriesResponse', result, 'success');
+            } catch (error) {
+                showResponse('categoriesResponse', error.message, 'error');
+            }
+        }
+
+        // Products functions
+        async function getProducts() {
+            try {
+                const result = await apiCall('GET', '/products?page=1&limit=10');
+                showResponse('productsResponse', result, 'success');
+            } catch (error) {
+                showResponse('productsResponse', error.message, 'error');
+            }
+        }
+
+        async function getProductById() {
+            const productId = document.getElementById('productId').value;
+            try {
+                const result = await apiCall('GET', `/products/${productId}`);
+                showResponse('productsResponse', result, 'success');
+            } catch (error) {
+                showResponse('productsResponse', error.message, 'error');
+            }
+        }
+
+        async function getProductPlans() {
+            const productId = document.getElementById('productId').value;
+            try {
+                const result = await apiCall('GET', `/products/${productId}/plans`);
+                showResponse('productsResponse', result, 'success');
+            } catch (error) {
+                showResponse('productsResponse', error.message, 'error');
+            }
+        }
+
+        // Orders functions
+        async function getMyOrders() {
+            try {
+                const result = await apiCall('GET', '/orders?page=1&limit=10');
+                showResponse('ordersResponse', result, 'success');
+            } catch (error) {
+                showResponse('ordersResponse', error.message, 'error');
+            }
+        }
+
+        async function createOrder() {
+            const productId = document.getElementById('orderProductId').value;
+            if (!productId) {
+                showResponse('ordersResponse', 'Please enter Product ID', 'error');
+                return;
+            }
+
+            try {
+                const result = await apiCall('POST', '/orders', {
+                    items: [{
+                        productId,
+                        productName: 'Test Product',
+                        productSku: 'TEST-001',
+                        quantity: 1,
+                        unitPrice: 100000,
+                        totalPrice: 100000
+                    }],
+                    paymentMethod: 'PAYOS',
+                    subtotal: 100000,
+                    total: 100000
+                });
+                showResponse('ordersResponse', result, 'success');
+            } catch (error) {
+                showResponse('ordersResponse', error.message, 'error');
+            }
+        }
+
+        async function getOrderByNumber() {
+            const orderNumber = document.getElementById('orderNumber').value;
+            try {
+                const result = await apiCall('GET', `/orders/${orderNumber}`);
+                showResponse('ordersResponse', result, 'success');
+            } catch (error) {
+                showResponse('ordersResponse', error.message, 'error');
+            }
+        }
+
+        // Payments functions
+        async function createPayOSPayment() {
+            const orderId = document.getElementById('paymentOrderId').value;
+            try {
+                const result = await apiCall('POST', '/payments/payos', {
+                    orderId,
+                    returnUrl: 'http://localhost:3000/payment/success',
+                    cancelUrl: 'http://localhost:3000/payment/cancel'
+                });
+                showResponse('paymentsResponse', result, 'success');
+            } catch (error) {
+                showResponse('paymentsResponse', error.message, 'error');
+            }
+        }
+
+        async function createPayPalPayment() {
+            const orderId = document.getElementById('paymentOrderId').value;
+            try {
+                const result = await apiCall('POST', '/payments/paypal', {
+                    orderId,
+                    returnUrl: 'http://localhost:3000/payment/success',
+                    cancelUrl: 'http://localhost:3000/payment/cancel'
+                });
+                showResponse('paymentsResponse', result, 'success');
+            } catch (error) {
+                showResponse('paymentsResponse', error.message, 'error');
+            }
+        }
+
+        async function getPaymentStatus() {
+            const orderId = document.getElementById('paymentOrderId').value;
+            try {
+                const result = await apiCall('GET', `/payments/status/${orderId}`);
+                showResponse('paymentsResponse', result, 'success');
+            } catch (error) {
+                showResponse('paymentsResponse', error.message, 'error');
+            }
+        }
+
+        // Wallet functions
+        async function getWalletBalance() {
+            try {
+                const result = await apiCall('GET', '/wallet');
+                showResponse('walletResponse', result, 'success');
+            } catch (error) {
+                showResponse('walletResponse', error.message, 'error');
+            }
+        }
+
+        async function getWalletTransactions() {
+            try {
+                const result = await apiCall('GET', '/wallet/transactions?page=1&limit=10');
+                showResponse('walletResponse', result, 'success');
+            } catch (error) {
+                showResponse('walletResponse', error.message, 'error');
+            }
+        }
+
+        async function getWalletStats() {
+            try {
+                const result = await apiCall('GET', '/wallet/stats');
+                showResponse('walletResponse', result, 'success');
+            } catch (error) {
+                showResponse('walletResponse', error.message, 'error');
+            }
+        }
+
+        // Helper function to display responses
+        function showResponse(elementId, data, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.className = `response ${type}`;
+            element.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+        }
+
+        // Load tokens on page load
+        window.onload = function() {
+            updateTokenDisplay();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { ConfigModule } from './config/config.module';
+import { PrismaModule } from './database/prisma.module';
+import { CommonModule } from './common/common.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { CategoriesModule } from './modules/categories/categories.module';
+import { ProductsModule } from './modules/products/products.module';
+import { OrdersModule } from './modules/orders/orders.module';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { WalletModule } from './modules/wallet/wallet.module';
+import { WithdrawModule } from './modules/withdraw/withdraw.module';
+import { JobsModule } from './jobs/jobs.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+
+@Module({
+  imports: [
+    // Custom configuration with validation
+    ConfigModule,
+
+    // Rate limiting
+    ThrottlerModule.forRootAsync({
+      useFactory: (config) => [{
+        ttl: config.rateLimit.ttl,
+        limit: config.rateLimit.max,
+      }],
+      inject: ['CONFIG'],
+    }),
+
+    // Cron jobs
+    ScheduleModule.forRoot(),
+
+    // Database
+    PrismaModule,
+
+    // Common utilities
+    CommonModule,
+
+    // Authentication
+    AuthModule,
+
+    // Categories
+    CategoriesModule,
+
+    // Products
+    ProductsModule,
+
+    // Orders
+    OrdersModule,
+
+    // Payments
+    PaymentsModule,
+
+    // Wallet
+    WalletModule,
+
+    // Withdraw
+    WithdrawModule,
+
+    // Cron Jobs
+    JobsModule,
+  ],
+  controllers: [AppController],
+  providers: [
+    AppService,
+    // Global exception filter
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
+    },
+    // Global response interceptor
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ResponseInterceptor,
+    },
+  ],
+})
+export class AppModule { }

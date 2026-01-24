@@ -1,0 +1,206 @@
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log('🌱 Seeding database...');
+
+  // Create admin user
+  const admin = await prisma.user.upsert({
+    where: { email: 'admin@dailyacc247.com' },
+    update: {},
+    create: {
+      email: 'admin@dailyacc247.com',
+      passwordHash: '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/ahfHhGsKg7nYHf8e', // password: admin123
+      fullName: 'Administrator',
+      role: 'SUPER_ADMIN',
+      status: 'ACTIVE',
+    },
+  });
+
+  console.log('✅ Admin user created:', admin.email);
+
+  // Create sample categories
+  const gameAccountsCategory = await prisma.category.upsert({
+    where: { slugVi: 'tai-khoan-game' },
+    update: {},
+    create: {
+      slugVi: 'tai-khoan-game',
+      slugEn: 'game-accounts',
+      nameVi: 'Tài Khoản Game',
+      nameEn: 'Game Accounts',
+      descriptionVi: 'Mua bán tài khoản game chất lượng cao',
+      descriptionEn: 'High-quality game accounts for sale',
+      sortOrder: 1,
+    },
+  });
+
+  const topupCategory = await prisma.category.upsert({
+    where: { slugVi: 'nap-tien-game' },
+    update: {},
+    create: {
+      slugVi: 'nap-tien-game',
+      slugEn: 'game-topup',
+      nameVi: 'Nạp Tiền Game',
+      nameEn: 'Game Top-up',
+      descriptionVi: 'Dịch vụ nạp tiền game nhanh chóng',
+      descriptionEn: 'Fast game top-up services',
+      sortOrder: 2,
+    },
+  });
+
+  const skinsCategory = await prisma.category.upsert({
+    where: { slugVi: 'skin-cs2' },
+    update: {},
+    create: {
+      slugVi: 'skin-cs2',
+      slugEn: 'cs2-skins',
+      nameVi: 'Skin CS2',
+      nameEn: 'CS2 Skins',
+      descriptionVi: 'Mua bán skin Counter-Strike 2',
+      descriptionEn: 'Buy and sell Counter-Strike 2 skins',
+      sortOrder: 3,
+    },
+  });
+
+  console.log('✅ Categories created');
+
+  // Create sample products
+  const lolAccount = await prisma.product.upsert({
+    where: { sku: 'LOL-GOLD-001' },
+    update: {},
+    create: {
+      sku: 'LOL-GOLD-001',
+      slugVi: 'tai-khoan-lol-vang',
+      slugEn: 'lol-gold-account',
+      nameVi: 'Tài Khoản LOL Vàng',
+      nameEn: 'LOL Gold Account',
+      descriptionVi: 'Tài khoản Liên Minh Huyền Thoại rank Vàng với nhiều tướng',
+      descriptionEn: 'League of Legends Gold rank account with multiple champions',
+      price: 500000,
+      type: 'GAME_ACCOUNT',
+      categoryId: gameAccountsCategory.id,
+      status: 'ACTIVE',
+      gameInfo: {
+        server: 'VN',
+        rank: 'Gold',
+        level: 45,
+        champions: 25,
+        skins: 5,
+      },
+      stockCount: 10,
+    },
+  });
+
+  console.log('✅ Sample products created');
+
+  // Create sample game topup service
+  const lolTopup = await prisma.gameTopupService.upsert({
+    where: { slugVi: 'nap-rp-lien-minh' },
+    update: {},
+    create: {
+      slugVi: 'nap-rp-lien-minh',
+      slugEn: 'lol-rp-topup',
+      nameVi: 'Nạp RP Liên Minh',
+      nameEn: 'League of Legends RP',
+      gameCode: 'LIENMINH',
+      pricingOptions: [
+        { amount: 100, price: 22000 },
+        { amount: 520, price: 100000 },
+        { amount: 1080, price: 200000 },
+        { amount: 2180, price: 400000 },
+      ],
+      instructionsVi: 'Nhập tên tài khoản và mật khẩu game để nạp RP',
+      instructionsEn: 'Enter game username and password to top-up RP',
+      isActive: true,
+      sortOrder: 1,
+    },
+  });
+
+  console.log('✅ Game topup services created');
+
+  // Create sample CS2 skin
+  // Create sample CS2 skin
+  const existingSkin = await prisma.cs2Skin.findFirst({
+    where: { marketHashName: 'AK-47 | Asiimov (Field-Tested)' },
+  });
+
+  if (!existingSkin) {
+    await prisma.cs2Skin.create({
+      data: {
+        name: 'AK-47 | Asiimov',
+        marketHashName: 'AK-47 | Asiimov (Field-Tested)',
+        price: 1500000,
+        weapon: 'AK-47',
+        skinType: 'Covert',
+        exterior: 'Field-Tested',
+        statTrak: false,
+        float: 0.25,
+        isAvailable: true,
+        image: 'https://cdn.dailyacc247.com/skins/ak-asiimov.jpg',
+      },
+    });
+  }
+
+  console.log('✅ Sample CS2 skins created');
+
+  // Create chat scripts
+  const chatScripts = [
+    {
+      keywords: ['xin chào', 'hello', 'hi', 'chào'],
+      responseVi: 'Xin chào! Cảm ơn bạn đã liên hệ DailyAcc247. Mình có thể giúp gì cho bạn?',
+      responseEn: 'Hello! Thank you for contacting DailyAcc247. How can I help you?',
+      priority: 100,
+    },
+    {
+      keywords: ['thanh toán', 'payment', 'pay', 'trả tiền'],
+      responseVi: 'Về thanh toán, chúng tôi hỗ trợ:\n- PayOS (Banking, MoMo, ZaloPay)\n- PayPal (Quốc tế)\n\nBạn có câu hỏi cụ thể nào không?',
+      responseEn: 'For payment, we support:\n- PayOS (Vietnamese banks, MoMo, ZaloPay)\n- PayPal (International)\n\nDo you have any specific questions?',
+      priority: 90,
+    },
+    {
+      keywords: ['nạp game', 'nạp tiền', 'topup', 'top up'],
+      responseVi: 'Để nạp tiền game, bạn cần:\n1. Chọn game cần nạp\n2. Chọn mệnh giá\n3. Nhập thông tin tài khoản game\n4. Thanh toán\n\nThời gian xử lý: 5-30 phút trong giờ hành chính.',
+      responseEn: 'To top up your game:\n1. Select the game\n2. Choose the amount\n3. Enter your game account info\n4. Complete payment\n\nProcessing time: 5-30 minutes during business hours.',
+      priority: 85,
+    },
+    {
+      keywords: ['skin', 'cs2', 'trade', 'trade link'],
+      responseVi: 'Để mua skin CS2:\n1. Chọn skin bạn muốn\n2. Nhập Steam Trade Link\n3. Thanh toán\n4. Chờ admin gửi trade offer\n\nHướng dẫn lấy Trade Link: Steam > Inventory > Trade Offers > Who can send me offers?',
+      responseEn: 'To buy CS2 skins:\n1. Select your skin\n2. Enter Steam Trade Link\n3. Complete payment\n4. Wait for trade offer\n\nHow to get Trade Link: Steam > Inventory > Trade Offers > Who can send me offers?',
+      priority: 85,
+    },
+    {
+      keywords: ['đơn hàng', 'order', 'tình trạng', 'status'],
+      responseVi: 'Để kiểm tra đơn hàng, vui lòng vào: Menu > Đơn hàng của tôi.\n\nNếu cần hỗ trợ thêm, vui lòng cung cấp mã đơn hàng (VD: DA247-xxx).',
+      responseEn: 'To check your order, please go to: Menu > My Orders.\n\nIf you need further assistance, please provide your order number (e.g., DA247-xxx).',
+      priority: 80,
+    },
+  ];
+
+  for (const script of chatScripts) {
+    const existingScript = await prisma.chatScript.findFirst({
+      where: {
+        keywords: { has: script.keywords[0] }
+      }
+    });
+
+    if (!existingScript) {
+      await prisma.chatScript.create({
+        data: script,
+      });
+    }
+  }
+
+  console.log('✅ Chat scripts created');
+  console.log('🎉 Database seeded successfully!');
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
