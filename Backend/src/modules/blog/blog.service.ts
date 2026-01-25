@@ -11,7 +11,10 @@ export class BlogService {
     // --- Public ---
 
     async findAllPosts(query: any) {
-        const { page = 1, limit = 10, categorySlug } = query;
+        const page = Number(query.page) || 1;
+        const limit = Number(query.limit) || 10;
+        const categorySlug = query.categorySlug;
+
         const skip = (page - 1) * limit;
 
         const where: any = { publishedAt: { not: null } };

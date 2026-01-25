@@ -23,28 +23,15 @@ const MOCK_CATEGORIES: Category[] = [
     { id: 'cat-3', name: 'Genshin Impact', slug: 'genshin' },
 ];
 
+import { getCachedOrFetch } from '../db/cache-utils';
+import { getCachedQuery } from '../db/query-cache';
+
 export const productsApi = {
     async getProducts(filters: ProductFilters) {
-        const response: any = await apiClient.get<any, ApiResponse<Product[]>>('/products', { params: filters });
-
-        // Helper to map product fields
-        const mapProduct = (p: any) => ({
-            ...p,
-            name: p.nameVi || p.nameEn || p.name,
-            slug: p.slugVi || p.slugEn || p.slug,
+        const cacheKey = `products-${JSON.stringify(filters)}`;
+        return getCachedQuery(cacheKey, async () => {
+            return await apiClient.get<any, ApiResponse<Product[]>>('/products', { params: filters });
         });
-
-        // Handle various response structures
-        if (response.data && Array.isArray(response.data)) {
-            response.data = response.data.map(mapProduct);
-        } else if (response.data?.data && Array.isArray(response.data.data)) {
-            response.data.data = response.data.data.map(mapProduct);
-        } else if (Array.isArray(response)) {
-            // Response is the array directly
-            return response.map(mapProduct);
-        }
-
-        return response;
     },
 
     async getAdminProducts(filters: ProductFilters) {
@@ -52,32 +39,37 @@ export const productsApi = {
     },
 
     async getProductById(id: string) {
-        return await apiClient.get<any, ApiResponse<Product>>(`/products/${id}`);
+        return getCachedQuery(`product-${id}`, async () => {
+            return await apiClient.get<any, ApiResponse<Product>>(`/products/${id}`);
+        });
     },
 
     async getProductBySlug(slug: string) {
-        const response: any = await apiClient.get<any, ApiResponse<Product>>(`/products/slug/${slug}`);
+        return getCachedQuery(`product-slug-${slug}`, async () => {
+            const response: any = await apiClient.get<any, ApiResponse<Product>>(`/products/slug/${slug}`);
+            // ... unwrapping logic same as before ...
+            const mapProduct = (p: any) => ({
+                ...p,
+                name: p.nameVi || p.nameEn || p.name,
+                slug: p.slugVi || p.slugEn || p.slug,
+            });
 
-        const mapProduct = (p: any) => ({
-            ...p,
-            name: p.nameVi || p.nameEn || p.name,
-            slug: p.slugVi || p.slugEn || p.slug,
-        });
-
-        if (response && (response.slugVi || response.slugEn || response.id)) {
-            // It's the product object directly (unwrapped)
-            return mapProduct(response);
-        } else if (response?.data) {
-            // It's wrapped in a data property
-            const p = response.data;
-            response.data = mapProduct(p);
+            if (response && (response.slugVi || response.slugEn || response.id)) {
+                return mapProduct(response);
+            } else if (response?.data) {
+                const p = response.data;
+                response.data = mapProduct(p);
+                return response;
+            }
             return response;
-        }
-        return response;
+        });
     },
 
     async getCategories() {
-        return await apiClient.get<any, ApiResponse<Category[]>>('/categories');
+        return getCachedOrFetch('categories', async () => {
+            const res = await apiClient.get<any, ApiResponse<Category[]>>('/categories');
+            return res.data;
+        }).then(data => ({ success: true, data, message: 'From Cache' }));
     },
 
     async createProduct(data: any) {

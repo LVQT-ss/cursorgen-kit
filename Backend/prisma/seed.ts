@@ -209,6 +209,57 @@ async function main() {
       instructionsVi: 'Nhập tên tài khoản',
       instructionsEn: 'Enter username',
       sortOrder: 5,
+    },
+    {
+      slugVi: 'nap-fc-mobile',
+      slugEn: 'fc-mobile',
+      nameVi: 'Nạp FC Mobile (FIFA)',
+      nameEn: 'FC Mobile Top-up',
+      gameCode: 'FCMOBILE',
+      image: '/images/fc-mobile.png',
+      pricingOptions: [
+        { id: 'f1', name: '300 FC Points', price: 29000 },
+        { id: 'f2', name: '600 FC Points', price: 59000 },
+        { id: 'f3', name: '1500 FC Points', price: 149000 },
+        { id: 'f4', name: 'Star Pass', price: 129000, bonus: 'Season Pass' },
+      ],
+      instructionsVi: 'Nhập UID và Server (Ví dụ: 123456789 - Asia)',
+      instructionsEn: 'Enter UID and Server (e.g., 123456789 - Asia)',
+      sortOrder: 6,
+    },
+    {
+      slugVi: 'nap-steam-wallet',
+      slugEn: 'steam-wallet',
+      nameVi: 'Nạp Steam Wallet',
+      nameEn: 'Steam Wallet Code',
+      gameCode: 'STEAM',
+      image: '/images/steam.png',
+      pricingOptions: [
+        { id: 's1', name: 'Waitlet 50.000đ', price: 55000 },
+        { id: 's2', name: 'Wallet 100.000đ', price: 110000 },
+        { id: 's3', name: 'Wallet 200.000đ', price: 220000 },
+        { id: 's4', name: 'Wallet 500.000đ', price: 550000 },
+      ],
+      instructionsVi: 'Mã code sẽ được gửi tự động sau khi thanh toán',
+      instructionsEn: 'Code will be sent automatically after payment',
+      sortOrder: 7,
+    },
+    {
+      slugVi: 'nap-pubg-mobile',
+      slugEn: 'pubg-mobile',
+      nameVi: 'Nạp PUBG Mobile',
+      nameEn: 'PUBG Mobile UC',
+      gameCode: 'PUBGM',
+      image: '/images/pubg-mobile.png',
+      pricingOptions: [
+        { id: 'p1', name: '60 UC', price: 24000 },
+        { id: 'p2', name: '325 UC', price: 120000, bonus: '+15' },
+        { id: 'p3', name: '660 UC', price: 240000, bonus: '+60' },
+        { id: 'p4', name: '1800 UC', price: 600000, bonus: '+200' },
+      ],
+      instructionsVi: 'Nhập Player ID (UID)',
+      instructionsEn: 'Enter Player ID (UID)',
+      sortOrder: 8,
     }
   ];
 
@@ -261,6 +312,80 @@ async function main() {
   }
 
   console.log('✅ Sample CS2 skins created');
+
+  // Create sample Blog Categories
+  const newsCategory = await prisma.blogCategory.upsert({
+    where: { slugEn: 'news' },
+    update: {},
+    create: {
+      slugVi: 'tin-tuc',
+      slugEn: 'news',
+      nameVi: 'Tin Tức',
+      nameEn: 'News',
+      isActive: true,
+      sortOrder: 1,
+    }
+  });
+
+  const guidesCategory = await prisma.blogCategory.upsert({
+    where: { slugEn: 'guides' },
+    update: {},
+    create: {
+      slugVi: 'huong-dan',
+      slugEn: 'guides',
+      nameVi: 'Hướng Dẫn',
+      nameEn: 'Guides',
+      isActive: true,
+      sortOrder: 2,
+    }
+  });
+
+  console.log('✅ Blog categories created');
+
+  // Create sample Blog Posts
+  await prisma.blogPost.upsert({
+    where: { slugEn: 'welcome-to-dailyacc247' },
+    update: {},
+    create: {
+      titleVi: 'Chào mừng đến với DailyAcc247',
+      titleEn: 'Welcome to DailyAcc247',
+      slugVi: 'chao-mung-den-voi-dailyacc247',
+      slugEn: 'welcome-to-dailyacc247',
+      categoryId: newsCategory.id,
+      authorId: admin.id,
+      contentVi: '<p>Chào mừng bạn đến với DailyAcc247 - Nền tảng mua bán tài khoản game hàng đầu Việt Nam.</p>',
+      contentEn: '<p>Welcome to DailyAcc247 - The leading game account marketplace in Vietnam.</p>',
+      excerptVi: 'Giới thiệu về DailyAcc247',
+      excerptEn: 'Introduction to DailyAcc247',
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      thumbnail: '/images/product-placeholder.png',
+      createdAt: new Date(),
+    }
+  });
+
+  await prisma.blogPost.upsert({
+    where: { slugEn: 'how-to-topup' },
+    update: {},
+    create: {
+      titleVi: 'Hướng dẫn nạp tiền vào tài khoản',
+      titleEn: 'How to Top-up Your Account',
+      slugVi: 'huong-dan-nap-tien',
+      slugEn: 'how-to-topup',
+      categoryId: guidesCategory.id,
+      authorId: admin.id,
+      contentVi: '<p>Bước 1: Đăng nhập...<br>Bước 2: Chọn Nạp Tiền...</p>',
+      contentEn: '<p>Step 1: Login...<br>Step 2: Select Top-up...</p>',
+      excerptVi: 'Chi tiết cách nạp tiền nhanh chóng',
+      excerptEn: 'Detailed guide on fast top-up',
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      thumbnail: '/images/product-placeholder.png',
+      createdAt: new Date(),
+    }
+  });
+
+  console.log('✅ Blog posts created');
 
   // Create chat scripts
   const chatScripts = [

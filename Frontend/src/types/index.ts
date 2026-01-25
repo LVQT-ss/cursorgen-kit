@@ -147,3 +147,38 @@ export interface ApiErrorResponse {
         message: string;
     }[];
 }
+export interface BlogCategory {
+    id: string;
+    slugVi: string;
+    slugEn: string;
+    nameVi: string;
+    nameEn: string;
+    isActive: boolean;
+    sortOrder: number;
+}
+
+export interface BlogPost {
+    id: string;
+    slugVi: string;
+    slugEn: string;
+    categoryId: string;
+    authorId: string;
+    titleVi: string;
+    titleEn: string;
+    excerptVi?: string;
+    excerptEn?: string;
+    contentVi: string;
+    contentEn: string;
+    thumbnail?: string;
+    images?: string[];
+    metaTitleVi?: string;
+    metaTitleEn?: string;
+    metaDescVi?: string;
+    metaDescEn?: string;
+    status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+    publishedAt?: string;
+    viewCount: number;
+    createdAt: string;
+    category?: BlogCategory;
+    author?: { fullName: string }; // Partial user
+}
