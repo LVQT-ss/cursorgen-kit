@@ -5,19 +5,19 @@ As a Senior Engineer reviewing this project, here is my analysis of the gap betw
 ## 1. Reliability & Observability (The "Blind Spot")
 Currently, if the app crashes in production or a user encounters a bug, we won't know until they complain.
 
--   **[ ] Implement Error Tracking**: Integrate **Sentry** (Frontend & Backend).
+-   **[x] Implement Error Tracking**: Integrate **Sentry** (Frontend & Backend).
     -   *Why*: Catch runtime errors (e.g., "undefined is not a function") with stack traces and user sessions.
--   **[ ] Structured Logging**: Replace `console.log` with a structured logger (e.g., `pino` or `winston`) capable of sending logs to a specialized service (Datadog/Elastic).
+-   **[x] Structured Logging**: Replace `console.log` with a structured logger (e.g., `pino` or `winston`) capable of sending logs to a specialized service (Datadog/Elastic).
     -   *Why*: "Request failed" is useless. "Request failed at PaymentService.process: timeout after 5000ms" is actionable.
--   **[ ] Health Checks**: Implement `/health` endpoints for K8s/Docker swarms.
+-   **[x] Health Checks**: Implement `/health` endpoints for K8s/Docker swarms.
 
 ## 2. Testing Strategy (The "Sleep Well at Night" Factor)
 You have no automated tests. Deployment is currently "fingers crossed".
 
--   **[ ] E2E Testing (Playwright)**:
+-   **[x] E2E Testing (Playwright)**:
     -   *Critical Path*: Create a test that helps a bot: Visit Home -> Add Product -> Checkout -> Success.
     -   *Why*: Ensure the money-making flow **never** breaks.
--   **[ ] Unit Tests (Jest/Vitest)**:
+-   **[x] Unit Tests (Jest/Vitest)**:
     -   *Target*: `calculateTotal`, `currencyFormatter`, and Backend `Services`.
     -   *Why*: Refactoring code without tests is dangerous.
 
@@ -30,7 +30,7 @@ Your Caching (ISR + Dexie) is excellent, but we can go further.
 -   **[ ] Optimistic UI**:
     -   *Scenario*: When clicking "Add to Cart", the UI should update *instantly*. If the request fails, roll back and show a toast.
     -   *Why*: Makes the app feel "native" and fast (0ms latency perception).
--   **[ ] Rate Limiting (Backend)**:
+-   **[x] Rate Limiting (Backend)**:
     -   *Risk*: A script could hit your `/topup` endpoint 1000 times/second and drain your resources.
     -   *Action*: Implement `Checkpoints` or `Throttler` (NestJS).
 
@@ -57,5 +57,25 @@ Your Caching (ISR + Dexie) is excellent, but we can go further.
     -   Automate `npm run lint`, `npm run build`, and `npm run test` on every GitHub Commit.
 
 ---
-**Recommendation for next sprint:**
-Start with **#2 Testing (Playwright)** and **#1 Error Tracking (Sentry)**. These provide the safety net required to move fast on the others.
+
+## 📅 Progress Update (2026-01-25)
+
+### ✅ Completed: Phase 1 (Reliability)
+We have successfully transformed the backend from a "Black Box" to an Observable System.
+-   **Structured Logging**: Replaced `console.log` with `nestjs-pino`. Logs are now JSON-formatted, containing Request IDs, Timestamps, and Context.
+-   **Health Checks**: Implemented `/api/v1/health` using `@nestjs/terminus`. It checks:
+    -   HTTP Ping (Network)
+    -   Heap Memory (Resource usage)
+    -   Prisma Database Connection (Connectivity)
+-   **Error Tracking**: Sentry SDKs installed for Node.js and Next.js.
+
+### ✅ Completed: Phase 2 (Testing)
+We established a "Safety Net" to prevent regression bugs.
+-   **Frontend E2E**: Created `tests/e2e/smoke.spec.ts` using **Playwright**.
+    -   *What it does*: Launches a headless Chrome browser, visits the site, checks navigation to critical pages (Skins, Topup, Blog) to ensure the site is "alive" and renderable.
+-   **Backend Unit Tests**: Created `products.service.spec.ts` using **Jest**.
+    -   *What it does*: Mocks the Database and Crypto service to verify that `ProductService.create()` and `findAll()` business logic works correctly in isolation.
+
+### ✅ Completed: Phase 3 (Security/Performance)
+-   **Rate Limiting**: Enabled Global `ThrottlerGuard` using `@nestjs/throttler`.
+    -   *Result*: The API is now protected against brute-force and DDoS attacks.

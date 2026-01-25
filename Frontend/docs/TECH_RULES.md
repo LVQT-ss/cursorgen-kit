@@ -34,34 +34,49 @@ export async function getCachedQuery<T>(
     const ttl = options?.ttl || CACHE_TTL;
 
     // 1. Try to get from Cache
-    try {
-        const cachedItem = await table.get(key);
-        const isStale = cachedItem && (Date.now() - cachedItem.cachedAt > ttl);
+    const cachedItem = await table.get(key);
+    let shouldFetch = false;
 
-        // 2. Return Cache if valid
-        if (cachedItem && !isStale && !options?.forceRefresh) {
-            return cachedItem.data as T;
+    // 2. Check Expiry
+    if (!cachedItem) {
+        shouldFetch = true;
+    } else {
+        const isExpired = Date.now() - cachedItem.cachedAt > ttl;
+
+        if (isExpired) {
+            // 3. Version Check (Phase 1: Sync API)
+            // Ask backend: "What is the latest version of data?"
+            const versions = await syncApi.getVersions();
+            const remoteVersion = getVersionForKey(key, versions);
+
+            // Only fetch if Server Version > Local Cached Time
+            if (remoteVersion > cachedItem.cachedAt) {
+                console.log(`[Cache] Version mismatch. Fetching new data...`);
+                shouldFetch = true;
+            } else {
+                console.log(`[Cache] Data still fresh. Renewing TTL.`);
+                await table.update(key, { cachedAt: Date.now() });
+                return cachedItem.data;
+            }
         }
-    } catch (err) {
-        console.warn('[Cache] Dexie read failed', err);
     }
 
-    // 3. Fetch from Network
+    if (!shouldFetch && cachedItem) {
+        return cachedItem.data as T;
+    }
+
+    // 4. Fetch from Network (if needed)
     const freshData = await fetchFn();
-
-    // 4. Update Cache (Background)
-    table.put({
-        key,
-        data: freshData,
-        cachedAt: Date.now()
-    }).catch(console.error);
-
+    
+    // 5. Update Cache
+    table.put({ key, data: freshData, cachedAt: Date.now() });
+    
     return freshData;
 }
 ```
 
 ### **Cache Rules**
-- ✅ **Strategy**: Response Caching (Key-Value Store)
+- ✅ **Strategy**: Version-based Caching (Sync API Check)
 - ✅ **Uniqueness**: Cache key based on request parameters (e.g. `products-page1-cat5`)
 - ✅ **TTL**: 24 hours default, overrideable per query
 - ✅ **Storage**: IndexedDB (Dexie) `response_cache` table
