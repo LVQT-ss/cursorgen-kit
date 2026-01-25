@@ -1,0 +1,78 @@
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import { QueryProvider } from '@/providers/QueryProvider';
+import { Toaster } from 'sonner';
+import { locales } from '@/navigation';
+import { notFound } from 'next/navigation';
+import { getMessages } from 'next-intl/server';
+import { NextIntlClientProvider } from 'next-intl';
+
+const inter = Inter({ subsets: ['latin'] });
+
+export const metadata: Metadata = {
+  title: {
+    template: '%s | DailyAcc247',
+    default: 'DailyAcc247 - Premium Game Accounts & Services',
+  },
+  description: 'The #1 trusted marketplace for game accounts, skins, and topups. Instant delivery, lifetime warranty.',
+  keywords: ['game accounts', 'genshin impact', 'valorant', 'skins', 'topup', 'gaming marketplace'],
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: 'https://dailyacc247.com',
+    siteName: 'DailyAcc247',
+    images: [
+      {
+        url: '/og-image.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'DailyAcc247 Marketplace',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'DailyAcc247 - Premium Game Gaming Marketplace',
+    description: 'Buy & Sell Game Accounts, Skins, and Topups instantly.',
+    creator: '@dailyacc247',
+  },
+};
+
+
+
+// export function generateStaticParams() {
+//   return locales.map((locale) => ({ locale }));
+// }
+
+export default async function LocalizedLayout({
+  children,
+  params
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  // Validate that the incoming `locale` parameter is valid
+  if (!locales.includes(locale as any)) {
+    notFound();
+  }
+
+  // Providing all messages to the client
+  // side is the easiest way to get started
+  const messages = await getMessages();
+
+  return (
+    <html lang={locale}>
+      <body className={`${inter.className} antialiased`}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <QueryProvider>
+            {children}
+            <Toaster position="top-center" />
+          </QueryProvider>
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

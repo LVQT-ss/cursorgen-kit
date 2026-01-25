@@ -1,0 +1,33 @@
+{
+    "HomePage": {
+        "title": "DailyAcc247 - Shop Account Game",
+        "heroTitle": "Tài Khoản Game & Dịch Vụ Cao Cấp",
+        "heroDesc": "Mua tài khoản bảo mật, nạp game tức thì, và giao dịch skin CS2 với giá tốt nhất Việt Nam.",
+        "ctaBuy": "Mua Tài Khoản",
+        "ctaTopup": "Nạp Game Ngay",
+        "features": {
+            "instant": {
+                "title": "Giao Hàng Tức Thì",
+                "desc": "Nhận thông tin tài khoản và nạp tiền ngay sau khi thanh toán. Tự động 24/7."
+            },
+            "secure": {
+                "title": "Giao Dịch An Toàn",
+                "desc": "Thanh toán và dữ liệu của bạn được bảo vệ với tiêu chuẩn bảo mật ngân hàng."
+            },
+            "support": {
+                "title": "Hỗ Trợ 24/7",
+                "desc": "Đội ngũ hỗ trợ luôn sẵn sàng giúp đỡ bạn mọi lúc."
+            }
+        }
+    },
+    "Navigation": {
+        "home": "Trang chủ",
+        "accounts": "Tài khoản",
+        "topup": "Nạp game",
+        "login": "Đăng nhập"
+    },
+    "Product": {
+        "addToCart": "Thêm vào giỏ",
+        "outOfStock": "Hết hàng"
+    }
+}

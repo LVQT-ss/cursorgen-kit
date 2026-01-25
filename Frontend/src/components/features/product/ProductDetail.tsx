@@ -1,0 +1,121 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card } from '@/components/ui/card';
+import type { Product } from '@/types';
+import { useCartStore } from '@/stores/cart.store';
+
+interface ProductDetailProps {
+    product: Product;
+}
+
+export function ProductDetail({ product }: ProductDetailProps) {
+    const [selectedImage, setSelectedImage] = useState(0);
+    const images = [product.thumbnail, ...product.images].filter(Boolean);
+    const addItem = useCartStore((state) => state.addItem);
+
+    const formatPrice = (price: number) =>
+        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+
+    return (
+        <div className="grid gap-8 lg:grid-cols-2">
+            {/* Gallery */}
+            <div className="space-y-4">
+                <div className="relative aspect-video overflow-hidden rounded-lg border bg-muted">
+                    <Image
+                        src={images[selectedImage] || '/placeholder.png'}
+                        alt={product.name}
+                        fill
+                        className="object-cover"
+                        priority
+                    />
+                </div>
+                <div className="flex gap-4 overflow-x-auto pb-2">
+                    {images.map((img, i) => (
+                        <button
+                            key={i}
+                            onClick={() => setSelectedImage(i)}
+                            className={`relative aspect-video w-32 flex-shrink-0 overflow-hidden rounded-md border-2 transition-colors ${i === selectedImage ? 'border-primary' : 'border-transparent'
+                                }`}
+                        >
+                            <Image src={img} alt="" fill className="object-cover" />
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Info */}
+            <div className="space-y-6">
+                <div>
+                    <h1 className="text-3xl font-bold">{product.name}</h1>
+                    <div className="mt-4 flex items-baseline gap-4">
+                        <span className="text-4xl font-bold text-primary">
+                            {formatPrice(product.price)}
+                        </span>
+                        {product.originalPrice && product.originalPrice > product.price && (
+                            <span className="text-xl text-muted-foreground line-through">
+                                {formatPrice(product.originalPrice)}
+                            </span>
+                        )}
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-4">
+                    {product.status !== 'SOLD' ? (
+                        <Badge className="bg-green-500 hover:bg-green-600">Available</Badge>
+                    ) : (
+                        <Badge variant="destructive">Sold Out</Badge>
+                    )}
+                    <span className="text-sm text-muted-foreground">Instant Delivery via Email</span>
+                </div>
+
+                <Card className="p-4 bg-muted/50">
+                    <h3 className="font-semibold mb-2">Highlights</h3>
+                    <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+                        <li>Full Access (Email & Password change)</li>
+                        <li>Lifetime Warranty</li>
+                        <li>24/7 Support</li>
+                    </ul>
+                </Card>
+
+                <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button
+                        size="lg"
+                        className="flex-1"
+                        disabled={product.status === 'SOLD'}
+                        onClick={() => addItem(product)}
+                    >
+                        Add to Cart
+                    </Button>
+                    <Button size="lg" variant="secondary" className="flex-1">
+                        Buy Now
+                    </Button>
+                </div>
+
+                <Tabs defaultValue="description">
+                    <TabsList>
+                        <TabsTrigger value="description">Description</TabsTrigger>
+                        <TabsTrigger value="info">Account Info</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="description" className="mt-4 prose dark:prose-invert">
+                        <p>{product.description}</p>
+                    </TabsContent>
+                    <TabsContent value="info" className="mt-4">
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                            {product.attributes && Object.entries(product.attributes).map(([key, value]) => (
+                                <div key={key} className="flex justify-between border-b py-2">
+                                    <span className="text-muted-foreground capitalize">{key}</span>
+                                    <span className="font-medium">{String(value)}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </TabsContent>
+                </Tabs>
+            </div>
+        </div>
+    );
+}

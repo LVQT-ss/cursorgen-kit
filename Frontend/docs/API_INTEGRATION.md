@@ -181,6 +181,14 @@ export const productsApi = {
   async getCategoryTree() {
     return apiClient.get<{ data: CategoryTree[] }>('/categories/tree');
   },
+
+  async createProduct(data: any) {
+    return apiClient.post<ApiResponse<Product>>('/products', data);
+  },
+
+  async deleteProduct(id: string) {
+    return apiClient.delete<ApiResponse<void>>(`/products/${id}`);
+  },
 };
 ```
 
@@ -205,6 +213,10 @@ export const ordersApi = {
 
   async getOrderDetail(orderNumber: string) {
     return apiClient.get<ApiResponse<Order>>(`/orders/${orderNumber}`);
+  },
+
+  async getAdminOrders(params: { page?: number; limit?: number; status?: string }) {
+    return apiClient.get('/orders/admin', { params });
   },
 };
 ```
@@ -236,6 +248,10 @@ export const walletApi = {
   async getWithdrawRequests() {
     return apiClient.get('/wallet/withdraw-requests');
   },
+
+  async getStats() {
+    return apiClient.get('/wallet/stats');
+  },
 };
 ```
 
@@ -261,6 +277,82 @@ export const leaderboardApi = {
 
   async getMyRank() {
     return apiClient.get<{ data: UserRank }>('/leaderboard/me');
+  },
+};
+```
+
+### Services API (Topup & Skins)
+
+```typescript
+// lib/api/services.api.ts
+import { apiClient } from './client';
+
+export const servicesApi = {
+  // Topup
+  async createTopup(data: {
+    serviceId: string;
+    gameUsername: string;
+    gamePassword: string;
+    gameServer?: string;
+    topupAmount: number;
+    price: number;
+  }) {
+    return apiClient.post('/topup', data);
+  },
+
+  async getTopupServices() {
+    return apiClient.get('/topup/services');
+  },
+
+  // Skins
+  async createSkinTrade(data: {
+    skinId: string;
+    steamTradeLink: string;
+  }) {
+    return apiClient.post('/skins', data);
+  },
+
+  async getAvailableSkins() {
+    return apiClient.get('/skins');
+  },
+};
+```
+
+### Support API (Chat & Notification)
+
+```typescript
+// lib/api/support.api.ts
+import { apiClient } from './client';
+
+export const supportApi = {
+  // Chat
+  async getConversations() {
+    return apiClient.get('/chat/conversations');
+  },
+
+  async createConversation() {
+    return apiClient.post('/chat/conversations');
+  },
+
+  async getMessages(conversationId: string) {
+    return apiClient.get(`/chat/conversations/${conversationId}/messages`);
+  },
+
+  async sendMessage(conversationId: string, content: string) {
+    return apiClient.post('/chat/messages', { conversationId, content });
+  },
+
+  // Notifications
+  async getNotifications(page = 1) {
+    return apiClient.get('/notifications', { params: { page } });
+  },
+
+  async getUnreadCount() {
+    return apiClient.get('/notifications/unread-count');
+  },
+
+  async markAllRead() {
+    return apiClient.patch('/notifications/read-all');
   },
 };
 ```
@@ -295,7 +387,7 @@ export const adminTopupApi = {
   // Mark request as failed/cancelled
   async failRequest(requestId: string, adminNote: string) {
     return apiClient.patch(`/topup/${requestId}/status`, { 
-      status: 'DY', 
+      status: 'FAILED', 
       adminNote 
     });
   }

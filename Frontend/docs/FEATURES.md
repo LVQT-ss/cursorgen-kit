@@ -796,12 +796,6 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 +import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 +import { Button } from '@/components/ui/button';
 +import { toast } from 'sonner';
-+import { Copy, CheckCircle } from 'lucide-react';
-+
-+interface Props {
-+  requestId: string;
-+  onClose: () => void;
-+}
 +
 +export function TopupActionModal({ requestId, onClose }: Props) {
 +  // 1. Fetch credentials securely

@@ -136,10 +136,14 @@ export class ProductsService {
     });
   }
 
-  async findAll(filters: ProductFilterDto) {
-    const where: any = {
-      status: ProductStatus.ACTIVE,
-    };
+  async findAll(filters: ProductFilterDto, isAdmin: boolean = false) {
+    const where: any = {};
+
+    if (!isAdmin && !filters.status) {
+      where.status = ProductStatus.ACTIVE;
+    } else if (filters.status) {
+      where.status = filters.status;
+    }
 
     // Apply filters
     if (filters.categoryId) {

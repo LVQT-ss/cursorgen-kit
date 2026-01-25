@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -6,14 +7,17 @@ async function main() {
   console.log('🌱 Seeding database...');
 
   // Create admin user
+  const adminEmail = 'admin@dailyacc247.com';
+  const passwordHash = await bcrypt.hash('Admin@123', 10);
+
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@dailyacc247.com' },
+    where: { email: adminEmail },
     update: {},
     create: {
-      email: 'admin@dailyacc247.com',
-      passwordHash: '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/ahfHhGsKg7nYHf8e', // password: admin123
-      fullName: 'Administrator',
-      role: 'SUPER_ADMIN',
+      email: adminEmail,
+      passwordHash,
+      fullName: 'Super Admin',
+      role: 'ADMIN',
       status: 'ACTIVE',
     },
   });
@@ -91,6 +95,29 @@ async function main() {
       stockCount: 10,
     },
   });
+
+  // Create bulk products for grid verification
+  for (let i = 1; i <= 12; i++) {
+    await prisma.product.upsert({
+      where: { sku: `GAME-ACC-${i}` },
+      update: {},
+      create: {
+        sku: `GAME-ACC-${i}`,
+        slugVi: `tai-khoan-game-${i}`,
+        slugEn: `game-account-${i}`,
+        nameVi: `Tài Khoản Game Level ${i * 10 + 50}`,
+        nameEn: `Game Account Level ${i * 10 + 50}`,
+        descriptionVi: 'Full access, bảo hành trọn đời',
+        descriptionEn: 'Full access, lifetime warranty',
+        price: (i + 1) * 100000,
+        type: 'GAME_ACCOUNT',
+        categoryId: gameAccountsCategory.id,
+        status: 'ACTIVE',
+        stockCount: 1,
+        thumbnail: '/images/product-placeholder.png', // Add thumbnail
+      }
+    });
+  }
 
   console.log('✅ Sample products created');
 

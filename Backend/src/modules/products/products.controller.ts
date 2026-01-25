@@ -54,6 +54,14 @@ export class ProductsController {
     return this.productsService.findAll(filters);
   }
 
+  @Get('admin/all')
+  @Get('admin/all')
+  @ApiOperation({ summary: 'Get all products (Admin)' })
+  @ApiResponse({ status: 200, description: 'List of all products' })
+  findAllAdmin(@Query() filters: ProductFilterDto) {
+    return this.productsService.findAll(filters, true);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get product by ID' })
   @ApiResponse({ status: 200, description: 'Product details' })

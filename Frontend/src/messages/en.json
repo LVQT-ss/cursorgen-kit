@@ -1,0 +1,33 @@
+{
+    "HomePage": {
+        "title": "DailyAcc247 - Game Account Shop",
+        "heroTitle": "Game Accounts & Premium Services",
+        "heroDesc": "Buy secure accounts, top-up games instantly, and trade CS2 skins with the best rates in Vietnam.",
+        "ctaBuy": "Buy Accounts",
+        "ctaTopup": "Top Up",
+        "features": {
+            "instant": {
+                "title": "Instant Delivery",
+                "desc": "Get your accounts and top-ups immediately after payment. Automated 24/7."
+            },
+            "secure": {
+                "title": "Secure Transactions",
+                "desc": "Your payments and data are protected with bank-grade security."
+            },
+            "support": {
+                "title": "24/7 Support",
+                "desc": "Our support team is always ready to help you with any issues."
+            }
+        }
+    },
+    "Navigation": {
+        "home": "Home",
+        "accounts": "Accounts",
+        "topup": "Topup",
+        "login": "Login"
+    },
+    "Product": {
+        "addToCart": "Add to Cart",
+        "outOfStock": "Out of Stock"
+    }
+}

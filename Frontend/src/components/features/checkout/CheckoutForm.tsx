@@ -1,0 +1,146 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCartStore } from '@/stores/cart.store';
+import { useAuthStore } from '@/stores/auth.store';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
+import { PaymentMethodSelector } from './PaymentMethodSelector';
+import { toast } from 'sonner';
+import { ordersApi } from '@/lib/api/orders.api';
+
+export function CheckoutForm() {
+    const router = useRouter();
+    const { items, totalPrice, clearCart } = useCartStore();
+    const { isAuthenticated } = useAuthStore();
+
+    const [paymentMethod, setPaymentMethod] = useState('PAYOS');
+    const [agreed, setAgreed] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
+
+    const total = totalPrice();
+
+    const handleCheckout = async () => {
+        if (!isAuthenticated) {
+            toast.error('Please login to checkout');
+            router.push('/login?redirect=/checkout');
+            return;
+        }
+
+        if (!agreed) {
+            toast.error('Please agree to the Terms of Service');
+            return;
+        }
+
+        setIsProcessing(true);
+
+        try {
+            const orderData = {
+                items: items.map(item => ({
+                    productId: item.product.id,
+                    productName: item.product.name,
+                    productSku: item.product.sku || item.product.slug, // Fallback if sku missing
+                    quantity: 1, // Store only supports single item per row for now
+                    unitPrice: item.product.price,
+                    totalPrice: item.product.price // * quantity
+                })),
+                paymentMethod,
+                subtotal: total,
+                discount: 0,
+                total: total,
+                note: `Order via Checkout`
+            };
+
+            await ordersApi.createOrder(orderData);
+
+            toast.success('Order placed successfully!');
+            clearCart();
+            router.push('/orders');
+        } catch (error: any) {
+            console.error('Checkout failed:', error);
+            toast.error(error?.response?.data?.message || 'Failed to place order');
+        } finally {
+            setIsProcessing(false);
+        }
+    };
+
+    const formatPrice = (price: number) =>
+        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+
+    if (items.length === 0) {
+        return (
+            <div className="text-center py-10">
+                <h2 className="text-xl font-semibold mb-4">Your cart is empty</h2>
+                <Button onClick={() => router.push('/accounts')}>Browse Products</Button>
+            </div>
+        )
+    }
+
+    return (
+        <div className="grid gap-8 lg:grid-cols-2">
+            <div className="space-y-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Order Summary</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {items.map((item) => (
+                            <div key={item.product.id} className="flex justify-between text-sm">
+                                <span>{item.product.name}</span>
+                                <span className="font-medium">{formatPrice(item.product.price)}</span>
+                            </div>
+                        ))}
+                        <Separator />
+                        <div className="flex justify-between font-bold text-lg">
+                            <span>Total</span>
+                            <span className="text-primary">{formatPrice(total)}</span>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div className="space-y-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Payment Method</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
+
+                        <div className="flex items-start gap-3 rounded-lg border p-4 bg-muted/50">
+                            <Checkbox
+                                id="tos"
+                                checked={agreed}
+                                onCheckedChange={(c) => setAgreed(c as boolean)}
+                            />
+                            <div className="grid gap-1.5 leading-none">
+                                <label
+                                    htmlFor="tos"
+                                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                >
+                                    Confirm Purchase
+                                </label>
+                                <p className="text-xs text-muted-foreground">
+                                    I agree that these are digital goods and cannot be refunded once received.
+                                </p>
+                            </div>
+                        </div>
+                    </CardContent>
+                    <CardFooter>
+                        <Button
+                            className="w-full"
+                            size="lg"
+                            onClick={handleCheckout}
+                            disabled={isProcessing}
+                        >
+                            {isProcessing ? 'Processing...' : `Pay ${formatPrice(total)}`}
+                        </Button>
+                    </CardFooter>
+                </Card>
+            </div>
+        </div>
+    );
+}

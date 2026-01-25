@@ -1,0 +1,94 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { authApi } from '@/lib/api/auth.api';
+import type { User, Tokens, Wallet, Notification } from '@/types';
+
+interface AuthState {
+    user: User | null;
+    tokens: Tokens | null;
+    wallet: Wallet | null;
+    notifications: Notification[];
+    isAuthenticated: boolean;
+    isLoading: boolean;
+    isHydrated: boolean; // Add this
+
+    // Actions
+    login: (email: string, password: string) => Promise<void>;
+    register: (data: any) => Promise<void>;
+    logout: () => void;
+    setTokens: (tokens: Tokens) => void;
+    setUser: (user: User) => void;
+}
+
+export const useAuthStore = create<AuthState>()(
+    persist(
+        (set) => ({
+            user: null,
+            tokens: null,
+            wallet: null,
+            notifications: [],
+            isAuthenticated: false,
+            isLoading: false,
+            isHydrated: false, // Initial state
+
+            login: async (email, password) => {
+                set({ isLoading: true });
+                try {
+                    const response = await authApi.login({ email, password });
+                    const { user, tokens, wallet, notifications } = response.data;
+
+                    set({
+                        user,
+                        tokens,
+                        wallet,
+                        notifications: notifications || [],
+                        isAuthenticated: true,
+                        isLoading: false
+                    });
+                } catch (error) {
+                    set({ isLoading: false });
+                    throw error;
+                }
+            },
+
+            register: async (data) => {
+                set({ isLoading: true });
+                try {
+                    const response = await authApi.register(data);
+                    // Usually register logs you in or asks to verify email. 
+                    // Assuming auto-login or just redirect for now.
+                    set({ isLoading: false });
+                } catch (error) {
+                    set({ isLoading: false });
+                    throw error;
+                }
+            },
+
+            logout: () => {
+                // Call API to invalidate tokens on server if needed
+                // authApi.logout().catch(console.error);
+
+                set({
+                    user: null,
+                    tokens: null,
+                    wallet: null,
+                    notifications: [],
+                    isAuthenticated: false
+                });
+            },
+
+            setTokens: (tokens) => set({ tokens }),
+            setUser: (user) => set({ user }),
+        }),
+        {
+            name: 'auth-storage',
+            storage: createJSONStorage(() => typeof window !== 'undefined' ? localStorage : sessionStorage), // fallback to sessionStorage or dummy
+            partialize: (state) => ({ tokens: state.tokens, user: state.user, isAuthenticated: state.isAuthenticated }),
+            onRehydrateStorage: () => (state) => {
+                if (state) {
+                    state.isHydrated = true;
+                }
+            },
+        }
+    )
+);

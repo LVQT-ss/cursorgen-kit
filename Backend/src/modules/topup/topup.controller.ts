@@ -18,6 +18,12 @@ export class TopupController {
         return this.topupService.create(req.user.id, dto);
     }
 
+    @Get('services')
+    @Public()
+    findAllServices() {
+        return this.topupService.findAllServices();
+    }
+
     @Get()
     findAll(@Req() req) {
         // If admin, show all? For now, let's keep it simple: user sees own, admin sees all is separate?
