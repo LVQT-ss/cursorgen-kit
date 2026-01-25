@@ -26,8 +26,8 @@ export default function WalletPage() {
                 </p>
             </div>
             <WalletOverview
-                balance={walletData?.data?.balance || 0}
-                transactions={transactionsData?.data || []}
+                balance={(walletData as any)?.data?.balance || 0}
+                transactions={Array.isArray((transactionsData as any)?.data) ? (transactionsData as any).data : ((transactionsData as any)?.data?.data || [])}
             />
         </div>
     );

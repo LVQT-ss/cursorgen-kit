@@ -144,6 +144,97 @@ async function main() {
     },
   });
 
+  const otherServices = [
+    {
+      slugVi: 'nap-da-genshin',
+      slugEn: 'genshin-impact',
+      nameVi: 'Nạp Đá Sáng Thế Genshin',
+      nameEn: 'Genshin Impact Genesis Crystals',
+      gameCode: 'GENSHIN',
+      image: '/images/genshin.png',
+      pricingOptions: [
+        { id: 'g1', name: '60 Genesis Crystals', price: 25000, bonus: '+60' },
+        { id: 'g2', name: '300 Genesis Crystals', price: 125000, bonus: '+300' },
+        { id: 'g3', name: '980 Genesis Crystals', price: 350000, bonus: '+980' },
+        { id: 'g4', name: '1980 Genesis Crystals', price: 700000, bonus: '+1980' },
+      ],
+      instructionsVi: 'Nhập UID và Server',
+      instructionsEn: 'Enter UID and Server',
+      sortOrder: 2,
+    },
+    {
+      slugVi: 'nap-honkai-star-rail',
+      slugEn: 'honkai-star-rail',
+      nameVi: 'Nạp Honkai: Star Rail',
+      nameEn: 'Honkai: Star Rail',
+      gameCode: 'HSR',
+      image: '/images/honkai.png',
+      pricingOptions: [
+        { id: 'h1', name: '60 Oneiric Shards', price: 25000, bonus: '+60' },
+        { id: 'h2', name: '300 Oneiric Shards', price: 125000, bonus: '+300' },
+        { id: 'h3', name: '980 Oneiric Shards', price: 350000, bonus: '+980' },
+      ],
+      instructionsVi: 'Nhập UID và Server',
+      instructionsEn: 'Enter UID and Server',
+      sortOrder: 3,
+    },
+    {
+      slugVi: 'nap-valorant',
+      slugEn: 'valorant',
+      nameVi: 'Nạp Valorant Points',
+      nameEn: 'Valorant Points',
+      gameCode: 'VALORANT',
+      image: '/images/valorant.png',
+      pricingOptions: [
+        { id: 'v1', name: '475 VP', price: 115000, bonus: '' },
+        { id: 'v2', name: '1000 VP', price: 230000, bonus: '+50' },
+        { id: 'v3', name: '2050 VP', price: 460000, bonus: '+100' },
+      ],
+      instructionsVi: 'Nhập Riot ID',
+      instructionsEn: 'Enter Riot ID',
+      sortOrder: 4,
+    },
+    {
+      slugVi: 'nap-league-of-legends',
+      slugEn: 'league-of-legends',
+      nameVi: 'Nạp RP Liên Minh Huyền Thoại',
+      nameEn: 'League of Legends RP',
+      gameCode: 'LOL',
+      image: '/images/lol.png',
+      pricingOptions: [
+        { id: 'l1', name: '200 RP', price: 50000 },
+        { id: 'l2', name: '450 RP', price: 100000, bonus: '+20' },
+        { id: 'l3', name: '1000 RP', price: 200000, bonus: '+100' },
+      ],
+      instructionsVi: 'Nhập tên tài khoản',
+      instructionsEn: 'Enter username',
+      sortOrder: 5,
+    }
+  ];
+
+  for (const service of otherServices) {
+    await prisma.gameTopupService.upsert({
+      where: { slugEn: service.slugEn },
+      update: {
+        pricingOptions: service.pricingOptions, // Update pricing if exists
+        image: service.image
+      },
+      create: {
+        slugVi: service.slugVi,
+        slugEn: service.slugEn,
+        nameVi: service.nameVi,
+        nameEn: service.nameEn,
+        gameCode: service.gameCode,
+        image: service.image,
+        pricingOptions: service.pricingOptions,
+        instructionsVi: service.instructionsVi,
+        instructionsEn: service.instructionsEn,
+        isActive: true,
+        sortOrder: service.sortOrder,
+      }
+    });
+  }
+
   console.log('✅ Game topup services created');
 
   // Create sample CS2 skin

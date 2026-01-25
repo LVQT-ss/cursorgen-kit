@@ -220,4 +220,32 @@ export class PaymentService {
 
 ---
 
+## ⚡ Backend Performance & Scaling
+
+### Multi-Instance Configuration
+Để tận dụng tối đa CPU đa nhân, backend có thể chạy nhiều instance load balancing qua PM2 hoặc Kubernetes:
+
+| Port | Description |
+|------|-------------|
+| 3001 | **Main Instance** (API & Admin) |
+| 3002 | **Worker 1** (Background Jobs, Queue) |
+| 3003 | **Worker 2** (Websockets Chat) |
+| 3004 | **Worker 3** (Backup / Failover) |
+
+### ⚠️ Local Development Troubleshooting
+Khi chạy nhiều instance locally, có thể gặp lỗi **File Locking** với Prisma/SQLite/Filesystem:
+
+**Lỗi**: `EPERM: operation not permitted, rename ... query_engine-windows.dll.node`
+**Nguyên nhân**: Nhiều process cùng tranh chấp file binary của Prisma.
+
+**Khắc phục**:
+1. Chỉ chạy **1 instance** (Port 3001) khi đang dev/coding.
+2. Nếu gặp lỗi, tắt hết terminal và kill process:
+   ```powershell
+   # Kill all node processes on ports 3001-3004
+   Stop-Process -Name "node" -Force
+   ```
+
+---
+
 *Last updated: 2026-01-23*

@@ -12,7 +12,7 @@ export const servicesApi = {
         // Since backend doesn't have search by slug yet, we fetch all and find.
         // Optimization: Add backend endpoint later.
         const response = await this.getTopupServices();
-        const service = response.data.find((s: any) => s.slug === slug);
+        const service = response.data.find((s: any) => s.slugVi === slug || s.slugEn === slug);
         return {
             success: !!service,
             data: service || null,

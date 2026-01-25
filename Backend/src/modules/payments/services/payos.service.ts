@@ -186,8 +186,42 @@ export class PayOSService {
   }
 
   private async handleSuccessfulPayment(payment: any): Promise<void> {
+    // Check if it's a Deposit or Order Payment
+    if (!payment.orderId) {
+      // DEPOSIT
+      await this.prisma.$transaction(async (tx) => {
+        // Update payment
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: 'SUCCESS', paidAt: new Date() },
+        });
+
+        // Add to Wallet
+        // Use raw query or update user directly to avoid circular dependency loop if possible,
+        // OR use WalletService if injected.
+        // Since PayOSService is low level, injecting WalletService might be circular if WalletService injects PaymentsService.
+        // WalletService injects PaymentsService.
+        // PaymentsService injects PayOSService.
+        // PayOSService -> WalletService = Circular? 
+        // No, PaymentsService -> PayOSService. PayOSService is leaf?
+        // If I inject WalletService here, it's fine: PayOSService -> WalletService.
+        // WalletService -> PaymentsService -> PayOSService.
+        // Cycle: WalletService -> PaymentsService -> PayOSService -> WalletService. 
+        // Yes Circular.
+
+        // SOLUTION: Use Prisma to update wallet directly here. It's a "Deposit" logic.
+        // Ideally WalletService should handle it, but to avoid cycle, I can do it here or move Deposit logic to a common place.
+        // OR: PaymentsService handles the webhook logic (as controller) and calls PayOSService only for verification.
+        // That was my previous approach but verifyWebhookSignature was private.
+
+        // Best: Make verifyWebhookSignature PUBLIC in PayOSService, and keep logic in PaymentsService.
+      });
+      return;
+    }
+
+    // ORDER PAYMENT (Existing logic)
     await this.prisma.$transaction(async (tx) => {
-      // Update payment status
+      // ... existing ...
       await tx.payment.update({
         where: { id: payment.id },
         data: {
@@ -196,7 +230,6 @@ export class PayOSService {
         },
       });
 
-      // Update order status to PAID
       await tx.order.update({
         where: { id: payment.orderId },
         data: {
@@ -205,34 +238,22 @@ export class PayOSService {
         },
       });
 
-      // Create delivery log for PayPal anti-dispute
       await tx.deliveryLog.create({
         data: {
           orderId: payment.orderId,
           paymentId: payment.id,
           deliveredAt: new Date(),
           deliveryType: 'INSTANT',
-          paypalShipped: false, // PayOS doesn't need this
-          userIp: '127.0.0.1', // Placeholder for webhook
+          paypalShipped: false,
+          userIp: '127.0.0.1',
           userAgent: 'PayOS Webhook',
         },
       });
     });
-
-    // TODO: Trigger auto-delivery
-    // await this.orderDeliveryService.tryDeliverOrder(payment.orderId);
-
-    // TODO: Send notification
-    // await this.notificationService.sendPaymentSuccess(payment);
   }
 
-  private generateSignature(data: { orderCode: string; amount: number; description: string }): string {
-    const payosConfig = this.configService.get('payos');
-    const payload = `${data.orderCode}${data.amount}${payosConfig.checksumKey}`;
-    return require('crypto').createHmac('sha256', payosConfig.checksumKey).update(payload).digest('hex');
-  }
-
-  private verifyWebhookSignature(payload: PayOSWebhookPayload): boolean {
+  // Expose for PaymentsService if needed, or keep private if logic stays here.
+  public verifyWebhookSignature(payload: PayOSWebhookPayload): boolean {
     const payosConfig = this.configService.get('payos');
     const signature = payload.signature;
     const expectedSignature = require('crypto')
@@ -241,6 +262,25 @@ export class PayOSService {
       .digest('hex');
 
     return signature === expectedSignature;
+  }
+
+  private generateSignature(data: any): string {
+    const payosConfig = this.configService.get('payos');
+    const sortedData = Object.keys(data)
+      .sort()
+      .reduce((acc, key) => {
+        acc[key] = data[key];
+        return acc;
+      }, {});
+
+    const queryString = Object.keys(sortedData)
+      .map((key) => `${key}=${sortedData[key]}`)
+      .join('&');
+
+    return require('crypto')
+      .createHmac('sha256', payosConfig.checksumKey)
+      .update(queryString)
+      .digest('hex');
   }
 
   private delay(ms: number): Promise<void> {

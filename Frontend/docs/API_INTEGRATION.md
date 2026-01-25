@@ -81,6 +81,32 @@ apiClient.interceptors.response.use(
 );
 ```
 
+### ⚠️ Important: Response Double-Wrapping
+
+Hiện tại Backend sử dụng `ResponseInterceptor` để wrap tất cả response.
+Tuy nhiên, `OrdersService` và một số service khác đã return object dạng `{ data: [...], meta: ... }`.
+Kết quả là response trả về từ API sẽ bị **double-wrapped**:
+
+```json
+{
+  "success": true,
+  "data": {
+    "data": [ ... ], // Các items thực tế nằm ở đây
+    "meta": { ... }
+  },
+  "meta": { ... }
+}
+```
+
+**Cách xử lý ở Component (useQuery):**
+
+```typescript
+// ✅ Correct way to access data
+const { data } = useQuery(...);
+// Check if direct array or nested object
+const items = Array.isArray(data?.data) ? data.data : (data?.data?.data || []);
+```
+
 ### Type Definitions
 
 ```typescript

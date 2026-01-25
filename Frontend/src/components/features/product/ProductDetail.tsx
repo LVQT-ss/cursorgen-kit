@@ -27,7 +27,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
             <div className="space-y-4">
                 <div className="relative aspect-video overflow-hidden rounded-lg border bg-muted">
                     <Image
-                        src={images[selectedImage] || '/placeholder.png'}
+                        src={images[selectedImage] || '/images/product-placeholder.png'}
                         alt={product.name}
                         fill
                         className="object-cover"

@@ -44,24 +44,53 @@ export function CheckoutForm() {
                     productName: item.product.name,
                     productSku: item.product.sku || item.product.slug, // Fallback if sku missing
                     quantity: 1, // Store only supports single item per row for now
-                    unitPrice: item.product.price,
-                    totalPrice: item.product.price // * quantity
+                    unitPrice: Number(item.product.price),
+                    totalPrice: Number(item.product.price) // * quantity
                 })),
                 paymentMethod,
-                subtotal: total,
+                subtotal: Number(total),
                 discount: 0,
-                total: total,
+                total: Number(total),
                 note: `Order via Checkout`
             };
 
-            await ordersApi.createOrder(orderData);
+            const response = await ordersApi.createOrder(orderData);
 
-            toast.success('Order placed successfully!');
-            clearCart();
-            router.push('/orders');
+            if (response.data?.payment?.checkoutUrl) {
+                // Redirect to Payment Gateway (PayOS/PayPal)
+                window.location.href = response.data.payment.checkoutUrl;
+            } else {
+                // Wallet Payment (Instant Success)
+                toast.success('Order placed successfully!');
+                clearCart();
+                router.push('/orders');
+            }
         } catch (error: any) {
             console.error('Checkout failed:', error);
-            toast.error(error?.response?.data?.message || 'Failed to place order');
+            // Log full error details for debugging
+            if (error.response) {
+                console.error('Error Status:', error.response.status);
+                console.error('Error Data:', error.response.data);
+
+                // Handle Stale/Missing Products
+                if (error.response.status === 404) {
+                    toast.error('Một số sản phẩm trong giỏ hàng không còn tồn tại. Giỏ hàng đã được cập nhật.', {
+                        description: 'Vui lòng chọn lại sản phẩm.',
+                        duration: 5000,
+                    });
+                    clearCart();
+                    setTimeout(() => {
+                        window.location.href = '/accounts'; // Force reload/redirect to listings
+                    }, 2000);
+                    return;
+                }
+            }
+            toast.error(error?.response?.data?.message || 'Failed to place order', {
+                action: {
+                    label: 'Clear Cart',
+                    onClick: () => clearCart()
+                }
+            });
         } finally {
             setIsProcessing(false);
         }

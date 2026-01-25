@@ -47,7 +47,7 @@ export const userApi = {
     },
 
     async updateProfile(data: Partial<User>) {
-        return apiClient.patch<any, ApiResponse<User>>('/auth/me', data);
+        return apiClient.patch<any, ApiResponse<User>>('/users/profile', data);
     },
 
     async getOrders() {

@@ -29,5 +29,29 @@
     "Product": {
         "addToCart": "Add to Cart",
         "outOfStock": "Out of Stock"
+    },
+    "Auth": {
+        "loginTitle": "Login",
+        "loginDesc": "Login to your DailyAcc247 account",
+        "registerTitle": "Register",
+        "registerDesc": "Create a new account",
+        "emailLabel": "Email",
+        "passwordLabel": "Password",
+        "loginButton": "Login",
+        "registerButton": "Register",
+        "forgotPassword": "Forgot password?",
+        "noAccount": "No account?",
+        "registerLink": "Register now",
+        "haveAccount": "Already have an account?",
+        "loginLink": "Login now",
+        "fullNameLabel": "Full Name",
+        "phoneLabel": "Phone Number (optional)"
+    },
+    "Wallet": {
+        "title": "My Wallet",
+        "balance": "Balance",
+        "deposit": "Deposit",
+        "transactions": "Transactions",
+        "withdraw": "Withdraw"
     }
 }

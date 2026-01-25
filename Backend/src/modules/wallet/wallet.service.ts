@@ -1,12 +1,18 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, forwardRef, Inject } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { PaymentsService } from '../payments/payments.service';
+import { CreateDepositDto } from './dto/create-deposit.dto';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { WalletFilterDto } from './dto/wallet-filter.dto';
 import { WalletTransactionType } from '@prisma/client';
 
 @Injectable()
 export class WalletService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => PaymentsService))
+    private paymentsService: PaymentsService,
+  ) { }
 
   async getWalletBalance(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -89,6 +95,16 @@ export class WalletService {
         totalPages: Math.ceil(total / filters.limit!),
       },
     };
+  }
+
+  async createDeposit(userId: string, dto: CreateDepositDto) {
+    return this.paymentsService.createDepositPayment(
+      userId,
+      dto.amount,
+      dto.paymentMethod,
+      dto.returnUrl,
+      dto.cancelUrl,
+    );
   }
 
   async createTransaction(userId: string, dto: CreateTransactionDto) {

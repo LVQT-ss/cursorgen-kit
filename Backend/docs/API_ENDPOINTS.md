@@ -354,7 +354,7 @@ Lấy chi tiết. Chấp nhận cả `slugVi` hoặc `slugEn`.
 // Request
 {
   "items": [{ "productId": "prod1", "quantity": 1 }],
-  "paymentMethod": "PAYOS",
+  "paymentMethod": "PAYOS | WALLET",
   "note": "..."
 }
 
@@ -500,6 +500,32 @@ Chấp nhận cả `slugVi` hoặc `slugEn`
 ### GET /wallet/transactions
 
 🔒 **Protected** - Lịch sử giao dịch ví
+
+
+
+### POST /wallet/deposit
+
+🔒 **Protected**
+
+```typescript
+// Request
+{
+  "amount": 100000,
+  "paymentMethod": "PAYOS",
+  "returnUrl": "...",
+  "cancelUrl": "..."
+}
+
+// Response 201
+{
+  "data": {
+    "paymentId": "pay123",
+    "checkoutUrl": "https://pay.payos.vn/web/...",
+    "qrCode": "...",
+    "orderCode": 123456
+  }
+}
+```
 
 ### POST /wallet/withdraw
 

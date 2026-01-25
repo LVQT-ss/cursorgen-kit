@@ -96,9 +96,13 @@ export interface Transaction {
 
 export interface TopupService {
     id: string;
-    name: string; // Frontend display name
-    slug: string;
-    icon: string;
+    name?: string; // Optional (legacy/mock)
+    slug?: string; // Optional (legacy/mock)
+    nameVi: string;
+    nameEn: string;
+    slugVi: string;
+    slugEn: string;
+    image?: string; // Was icon
     pricingOptions: TopupPackage[]; // Was packages
 }
 

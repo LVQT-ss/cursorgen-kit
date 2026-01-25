@@ -145,3 +145,9 @@ The application is **Feature Complete** for the verified scope.
 | **Wallet** | Wallet Page displays real Balance & Transactions | ✅ **PASSED** |
 | **Admin Products**| Create Product form works; Delete Product works | ✅ **PASSED** |
 | **Admin Orders** | Admin can view all orders & update status | ✅ **PASSED** |
+
+### Phase 9: Full API Integration (Topup & Profile)
+| Feature | Check | Status |
+|---------|-------|--------|
+| **Topup Services** | `/topup` fetches real services from Backend | ✅ **PASSED** |
+| **Profile Update** | `PATCH /users/profile` updates real user data | ✅ **PASSED** |

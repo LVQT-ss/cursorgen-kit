@@ -62,6 +62,7 @@ class DailyAccDB extends Dexie {
     skins!: Table<CachedSkin>;
     topupServices!: Table<CachedTopupService>;
     blogPosts!: Table<CachedBlogPost>;
+    response_cache!: Table<ResponseCache>;
 
     constructor() {
         super('DailyAcc247DB');
@@ -73,7 +74,27 @@ class DailyAccDB extends Dexie {
             topupServices: 'id, slug, gameCode, cachedAt',
             blogPosts: 'id, slug, categoryId, publishedAt, cachedAt'
         });
+
+        this.version(2).stores({
+            categories: 'id, slug, parentId, cachedAt',
+            products: 'id, slug, sku, categoryId, price, cachedAt',
+            skins: 'id, weapon, skinType, price, isAvailable, cachedAt',
+            topupServices: 'id, slug, gameCode, cachedAt',
+            blogPosts: 'id, slug, categoryId, publishedAt, cachedAt'
+        }).upgrade(tx => {
+            return tx.table('products').clear();
+        });
+
+        this.version(3).stores({
+            response_cache: 'key, cachedAt' // Simple Key-Value store
+        });
     }
+}
+
+export interface ResponseCache {
+    key: string;
+    data: any;
+    cachedAt: number;
 }
 
 export const db = new DailyAccDB();

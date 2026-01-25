@@ -20,71 +20,52 @@
 
 ## 🗄️ **1. CACHING SYSTEM (Version-based Caching)**
 
-### **Version Cache Manager Implementation**
+### **Response Query Cache Implementation**
 ```typescript
-// lib/cache/version-cache.ts
-export class VersionCacheManager {
-  private readonly CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
-  private readonly VERSION_KEY_PREFIX = 'version_';
+// lib/db/query-cache.ts
+import { db, CACHE_TTL } from './index';
 
-  async getCachedOrFetch<T>(
-    tableName: string,
-    fetchFn: () => Promise<T[]>,
-    options?: { forceRefresh?: boolean }
-  ): Promise<T[]> {
-    // Check cache first
-    const cached = await this.getCachedData(tableName);
+export async function getCachedQuery<T>(
+    key: string,
+    fetchFn: () => Promise<T>,
+    options?: { forceRefresh?: boolean; ttl?: number }
+): Promise<T> {
+    const table = db.response_cache;
+    const ttl = options?.ttl || CACHE_TTL;
 
-    if (cached && !this.isExpired(cached) && !options?.forceRefresh) {
-      return cached.data;
-    }
-
-    // Check version from backend
-    const needsUpdate = await this.checkVersion(tableName);
-
-    if (!needsUpdate && cached) {
-      // Version same, extend TTL
-      await this.extendCacheTTL(tableName);
-      return cached.data;
-    }
-
-    // Fetch fresh data
-    return await this.fetchAndCache(tableName, fetchFn);
-  }
-
-  private async checkVersion(tableName: string): Promise<boolean> {
+    // 1. Try to get from Cache
     try {
-      const response = await apiClient.get(`/${tableName}/version`);
-      const serverVersion = response.data.version;
-      const localVersion = localStorage.getItem(`${this.VERSION_KEY_PREFIX}${tableName}`);
+        const cachedItem = await table.get(key);
+        const isStale = cachedItem && (Date.now() - cachedItem.cachedAt > ttl);
 
-      return serverVersion !== localVersion;
-    } catch {
-      return true; // Assume needs update on error
+        // 2. Return Cache if valid
+        if (cachedItem && !isStale && !options?.forceRefresh) {
+            return cachedItem.data as T;
+        }
+    } catch (err) {
+        console.warn('[Cache] Dexie read failed', err);
     }
-  }
 
-  private async getCachedData(tableName: string) {
-    try {
-      const stored = localStorage.getItem(`cache_${tableName}`);
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  }
+    // 3. Fetch from Network
+    const freshData = await fetchFn();
 
-  private isExpired(cached: any): boolean {
-    return Date.now() - cached.timestamp > this.CACHE_TTL;
-  }
+    // 4. Update Cache (Background)
+    table.put({
+        key,
+        data: freshData,
+        cachedAt: Date.now()
+    }).catch(console.error);
+
+    return freshData;
 }
 ```
 
 ### **Cache Rules**
-- ✅ **TTL**: 24 hours cho static data (products, categories)
-- ✅ **Version checking**: Trước khi fetch, check version từ backend
-- ✅ **Storage**: IndexedDB primary, localStorage fallback
-- ✅ **Invalidation**: Business events trigger cache invalidation
-- ✅ **Offline**: Cache hoạt động offline
+- ✅ **Strategy**: Response Caching (Key-Value Store)
+- ✅ **Uniqueness**: Cache key based on request parameters (e.g. `products-page1-cat5`)
+- ✅ **TTL**: 24 hours default, overrideable per query
+- ✅ **Storage**: IndexedDB (Dexie) `response_cache` table
+- ✅ **Offline**: Serves stale cache if network fails
 
 ---
 

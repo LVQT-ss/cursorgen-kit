@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
+import { userApi } from '@/lib/api/user.api';
 
 const profileSchema = z.object({
     fullName: z.string().min(2, 'Name must be at least 2 characters'),
@@ -40,11 +41,20 @@ export function ProfileForm() {
         }
     }, [user, form]);
 
-    const onSubmit = (data: ProfileFormValues) => {
-        // Simulate API update
-        setTimeout(() => {
+    const { setUser } = useAuthStore();
+    const [isLoading, setIsLoading] = useState(false);
+
+    const onSubmit = async (data: ProfileFormValues) => {
+        setIsLoading(true);
+        try {
+            const response = await userApi.updateProfile(data);
+            setUser(response.data); // Update store with new data
             toast.success('Profile updated successfully');
-        }, 1000);
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message || 'Failed to update profile');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -92,7 +102,9 @@ export function ProfileForm() {
                     )}
                 />
 
-                <Button type="submit">Update Profile</Button>
+                <Button type="submit" disabled={isLoading}>
+                    {isLoading ? 'Updating...' : 'Update Profile'}
+                </Button>
             </form>
         </Form>
     );

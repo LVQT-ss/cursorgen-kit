@@ -7,9 +7,12 @@ export const metadata: Metadata = {
     description: 'Tạo tài khoản mới tại DailyAcc247',
 };
 
+import { useTranslations } from 'next-intl';
+
 export default function RegisterPage() {
+    const t = useTranslations('Auth');
     return (
-        <AuthLayout title="Đăng ký tài khoản">
+        <AuthLayout title={t('registerTitle')}>
             <RegisterForm />
         </AuthLayout>
     );

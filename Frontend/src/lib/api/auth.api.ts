@@ -6,7 +6,8 @@ export const authApi = {
     async login(data: LoginFormData) {
         return apiClient.post<any, ApiResponse<{
             user: User;
-            tokens: Tokens;
+            accessToken: string;
+            refreshToken: string;
             wallet: any;
             notifications: any[];
         }>>('/auth/login', data);

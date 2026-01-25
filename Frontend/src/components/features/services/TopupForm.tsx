@@ -13,6 +13,7 @@ import { useMutation } from '@tanstack/react-query';
 import { servicesApi } from '@/lib/api/services.api';
 import type { TopupService, TopupPackage } from '@/types';
 import { toast } from 'sonner';
+import { useLocale } from 'next-intl';
 
 const topupSchema = z.object({
     userId: z.string().min(1, 'User ID is required'),
@@ -25,6 +26,8 @@ interface Props {
 }
 
 export function TopupForm({ service }: Props) {
+    const locale = useLocale();
+    const serviceName = locale === 'vi' ? service.nameVi : service.nameEn;
     const [selectedPackage, setSelectedPackage] = useState<TopupPackage | null>(null);
     // const addItem = useCartStore((state) => state.addItem);
 
@@ -154,7 +157,7 @@ export function TopupForm({ service }: Props) {
                     <div className="space-y-4">
                         <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Service</span>
-                            <span className="font-medium">{service.name}</span>
+                            <span className="font-medium">{serviceName}</span>
                         </div>
                         <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Package</span>

@@ -83,6 +83,7 @@ enum PaymentMethod {
   PAYOS           // Nội địa VN
   PAYPAL          // Quốc tế
   BANK_TRANSFER   // Chuyển khoản thủ công
+  WALLET          // Ví nội bộ dailacc247
 }
 
 enum PaymentStatus {
@@ -550,7 +551,7 @@ model DeliveryLog {
 
 model Payment {
   id                String          @id @default(cuid())
-  orderId           String          @map("order_id")
+  orderId           String?         @map("order_id") // Optional for deposits
   userId            String          @map("user_id")
   
   method            PaymentMethod

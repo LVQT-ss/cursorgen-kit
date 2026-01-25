@@ -703,6 +703,12 @@ interface CachedChatMessage {
   cachedAt: number;
 }
 
+interface ResponseCache {
+    key: string;
+    data: any;
+    cachedAt: number; // TTL check
+}
+
 interface PendingAction {
   id: string;
   type: 'ADD_TO_CART' | 'REMOVE_FROM_CART' | 'UPDATE_CART';
@@ -720,6 +726,7 @@ class DailyAccDB extends Dexie {
   blogPosts!: Table<CachedBlogPost>;
   chatMessages!: Table<CachedChatMessage>;
   pendingActions!: Table<PendingAction>;
+  response_cache!: Table<ResponseCache>;
 
   constructor() {
     super('DailyAcc247DB');
@@ -734,6 +741,10 @@ class DailyAccDB extends Dexie {
       chatMessages: 'id, conversationId, createdAt, cachedAt',
       pendingActions: 'id, type, synced, createdAt',
     });
+
+    this.version(3).stores({
+      response_cache: 'key, cachedAt' // Simple Key-Value store
+    });
   }
 }
 
@@ -743,52 +754,44 @@ export const db = new DailyAccDB();
 export const CACHE_TTL = 12 * 60 * 60 * 1000; // 12 hours in ms
 ```
 
-### Cache Strategy: Stale-While-Revalidate
+### Cache Strategy: Response Query Cache (Key-Value)
 
 ```typescript
-// lib/db/cache-utils.ts
+// lib/db/query-cache.ts
 import { db, CACHE_TTL } from './index';
 
-export function isCacheStale(cachedAt: number): boolean {
-  return Date.now() - cachedAt > CACHE_TTL;
-}
+export async function getCachedQuery<T>(
+    key: string,
+    fetchFn: () => Promise<T>,
+    options?: { forceRefresh?: boolean; ttl?: number }
+): Promise<T> {
+    const table = db.response_cache;
+    const ttl = options?.ttl || CACHE_TTL;
 
-export async function getCachedOrFetch<T>(
-  tableName: keyof typeof db,
-  fetchFn: () => Promise<T[]>,
-  options?: { forceRefresh?: boolean }
-): Promise<T[]> {
-  const table = db[tableName] as any;
+    // 1. Try to get from Cache
+    try {
+        const cachedItem = await table.get(key);
+        const isStale = cachedItem && (Date.now() - cachedItem.cachedAt > ttl);
 
-  // 1. Get cached data
-  const cached = await table.toArray();
-  const hasCache = cached.length > 0;
-  const isStale = hasCache && isCacheStale(cached[0].cachedAt);
-
-  // 2. Return cache immediately if fresh
-  if (hasCache && !isStale && !options?.forceRefresh) {
-    return cached;
-  }
-
-  // 3. Fetch fresh data
-  try {
-    const fresh = await fetchFn();
-
-    // 4. Update cache
-    await table.clear();
-    await table.bulkPut(
-      fresh.map((item: any) => ({ ...item, cachedAt: Date.now() }))
-    );
-
-    return fresh;
-  } catch (error) {
-    // 5. Return stale cache if fetch fails (offline)
-    if (hasCache) {
-      console.warn('Using stale cache due to fetch error');
-      return cached;
+        // 2. Return Cache if valid
+        if (cachedItem && !isStale && !options?.forceRefresh) {
+            return cachedItem.data as T;
+        }
+    } catch (err) {
+        console.warn('[Cache] Dexie read failed', err);
     }
-    throw error;
-  }
+
+    // 3. Fetch from Network
+    const freshData = await fetchFn();
+
+    // 4. Update Cache (Background)
+    table.put({
+        key,
+        data: freshData,
+        cachedAt: Date.now()
+    }).catch(console.error);
+
+    return freshData;
 }
 ```
 

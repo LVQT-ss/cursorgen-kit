@@ -18,7 +18,16 @@ function ProductContent() {
     const { data: products, isLoading } = useCachedProducts({ page, categoryId, minPrice, maxPrice, search });
 
     return (
-        <ProductGrid products={products || []} isLoading={isLoading} />
+        <ProductGrid
+            products={
+                Array.isArray(products)
+                    ? products
+                    : (Array.isArray((products as any)?.data)
+                        ? (products as any).data
+                        : ((products as any)?.data?.data || []))
+            }
+            isLoading={isLoading}
+        />
     );
 }
 

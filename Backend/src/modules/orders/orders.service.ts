@@ -1,51 +1,56 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import { OrderDeliveryService } from './order-delivery.service';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderFilterDto } from './dto/order-filter.dto';
-import { OrderStatus } from '@prisma/client';
+import { OrderStatus, PaymentMethod } from '@prisma/client';
+import { WalletService } from '../wallet/wallet.service';
+import { PaymentsService } from '../payments/payments.service';
 
 @Injectable()
 export class OrdersService {
-  constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => WalletService))
+    private walletService: WalletService,
+    @Inject(forwardRef(() => PaymentsService))
+    private paymentsService: PaymentsService,
+    private orderDeliveryService: OrderDeliveryService,
+  ) { }
 
   async createOrder(userId: string, dto: CreateOrderDto) {
-    // Validate order items exist and prices are correct
+    console.log('Creating Order:', { userId, paymentMethod: dto.paymentMethod, total: dto.total });
+    if (dto.paymentMethod === PaymentMethod.WALLET) {
+      const userWallet = await this.walletService.getWalletBalance(userId);
+      console.log('Wallet Check:', { balance: userWallet.balance, required: dto.total });
+
+      if (userWallet.balance < dto.total) {
+        console.error('Insufficient wallet balance');
+        throw new BadRequestException('Insufficient wallet balance');
+      }
+    }
+
+    // Validate order items
     for (const item of dto.items) {
       const product = await this.prisma.product.findUnique({
         where: { id: item.productId },
-        select: {
-          id: true,
-          price: true,
-          status: true,
-          nameVi: true,
-          nameEn: true,
-        },
       });
 
-      if (!product) {
-        throw new NotFoundException(`Product ${item.productId} not found`);
-      }
-
-      if (product.status !== 'ACTIVE') {
-        throw new BadRequestException(`Product ${product.nameVi} is not available`);
-      }
-
-      // Price validation will be done in payment service with Redis cache
-      // For now, we trust the frontend price
+      if (!product) throw new NotFoundException(`Product ${item.productId} not found`);
+      if (product.status !== 'ACTIVE') throw new BadRequestException(`Product ${product.nameVi} is not available`);
     }
 
     let retries = 3;
+    let orderResult: any;
+
     while (retries > 0) {
       try {
-        // Generate order number
         const orderNumber = await this.generateOrderNumber();
 
-        return await this.prisma.$transaction(async (tx) => {
-          // Check if order number already exists in this transaction scope (safety double check)
+        orderResult = await this.prisma.$transaction(async (tx) => {
           const existing = await tx.order.findUnique({ where: { orderNumber } });
-          if (existing) throw new Error('Retry'); // Trigger retry
+          if (existing) throw new Error('Retry');
 
-          // Create order (PENDING status)
           const order = await tx.order.create({
             data: {
               orderNumber,
@@ -54,7 +59,7 @@ export class OrdersService {
               subtotal: dto.subtotal,
               discount: dto.discount || 0,
               total: dto.total,
-              customerEmail: '', // Will be filled from user data
+              customerEmail: '',
               note: dto.note,
               items: {
                 create: dto.items.map(item => ({
@@ -67,50 +72,99 @@ export class OrdersService {
                 })),
               },
             },
-            include: {
-              items: {
-                include: {
-                  product: {
-                    select: {
-                      id: true,
-                      nameVi: true,
-                      nameEn: true,
-                      thumbnail: true,
-                    },
-                  },
-                },
+            include: { items: true },
+          });
+
+          // Handle Wallet Payment Immediately
+          if (dto.paymentMethod === PaymentMethod.WALLET) {
+            // Create Payment Success
+            const payment = await tx.payment.create({
+              data: {
+                orderId: order.id,
+                userId,
+                method: PaymentMethod.WALLET,
+                amount: order.total,
+                status: 'SUCCESS',
+                paidAt: new Date(),
               },
-            },
-          });
+            });
 
-          // Create payment record
-          const payment = await tx.payment.create({
-            data: {
-              orderId: order.id,
-              userId,
-              method: dto.paymentMethod as any,
+            // Deduct Balance
+            await tx.user.update({
+              where: { id: userId },
+              data: { walletBalance: { decrement: order.total } }
+            });
+
+            await tx.walletTransaction.create({
+              data: {
+                userId,
+                type: 'PURCHASE',
+                amount: order.total.toNumber() * -1,
+                balanceBefore: 0,
+                balanceAfter: 0,
+                orderId: order.id,
+                paymentId: payment.id,
+                note: `Order ${order.orderNumber}`
+              }
+            });
+
+            // Update Order
+            await tx.order.update({
+              where: { id: order.id },
+              data: { status: 'PAID', paidAt: new Date() }
+            });
+
+            return {
+              order,
+              payment: { ...payment, checkoutUrl: null }, // No redirect needed
+              orderNumber: order.orderNumber,
               amount: order.total,
-              status: 'PENDING',
-            },
-          });
+            };
+          }
 
+          // For external payments, we return only the order
+          // The payment record will be created by the Payment Service
           return {
             order,
-            payment,
+            payment: null, // Will be filled later
             orderNumber: order.orderNumber,
             amount: order.total,
           };
         });
+
+        break; // Success
       } catch (error) {
         if (error.code === 'P2002' || error.message === 'Retry') {
           retries--;
-          await new Promise(res => setTimeout(res, 50)); // Small delay to desync
+          await new Promise(res => setTimeout(res, 50));
           continue;
         }
         throw error;
       }
     }
-    throw new BadRequestException('System busy, please try again.');
+
+    if (!orderResult) throw new BadRequestException('System busy, please try again.');
+
+    // If Wallet, return immediately
+    if (dto.paymentMethod === PaymentMethod.WALLET) {
+      // Trigger instant delivery
+      // We don't await this to keep response fast, or we can await to ensure it's done
+      this.orderDeliveryService.deliverOrder(orderResult.order).catch(err => {
+        console.error(`Instant delivery failed for order ${orderResult.order.orderNumber}:`, err);
+      });
+      return orderResult;
+    }
+
+    // Call Payment Service
+    if (dto.paymentMethod === 'PAYOS') {
+      const paymentResult = await this.paymentsService.createPayOSPayment(orderResult.order.id, userId);
+      return { ...orderResult, payment: paymentResult };
+    } else if (dto.paymentMethod === 'PAYPAL') {
+      const paymentResult = await this.paymentsService.createPayPalPayment(orderResult.order.id, userId);
+      return { ...orderResult, payment: paymentResult };
+    }
+
+    return orderResult;
   }
 
   async findUserOrders(userId: string, filters: OrderFilterDto) {
@@ -242,12 +296,6 @@ export class OrdersService {
 
     if (!order) {
       throw new NotFoundException('Order not found');
-    }
-
-    // Decrypt delivered data if order is completed
-    if (order.status === OrderStatus.COMPLETED) {
-      // This will be handled by delivery service
-      // For now, return as is
     }
 
     return order;

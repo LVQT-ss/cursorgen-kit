@@ -517,6 +517,34 @@ async approveWithdraw(requestId: string, adminId: string) {
 
 ---
 
+## 💳 FLOW 6: Nạp Ví & Mua bằng Ví
+
+### 1. Nạp Tiền (Deposit)
+
+```
+User → Nạp 100k → PayOS Gateway → Webhook → Update Wallet Balance (+100k)
+```
+
+**Webhook Logic:**
+- Nếu `payment.orderId` is NULL → Đây là Deposit.
+- `WalletService.addToWallet(userId, amount)`.
+
+### 2. Mua bằng Ví (Wallet Payment)
+
+```
+User → Checkout (Method: WALLET) → Server check Balance ≥ Total
+      ↓
+   Đủ tiền?
+      ↓ Yes
+- Deduct Balance (-Total)
+- Order Status = PAID (Ngay lập tức)
+- Auto Delivery (Ngay lập tức)
+      ↓ No
+- Error "Không đủ số dư"
+```
+
+---
+
 ## ⏰ Cron Jobs Summary
 
 | Job | Schedule | Description |

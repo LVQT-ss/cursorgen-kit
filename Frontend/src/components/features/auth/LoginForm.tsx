@@ -13,7 +13,10 @@ import { ApiErrorResponse } from '@/types';
 import axios from 'axios';
 import Link from 'next/link';
 
+import { useTranslations } from 'next-intl';
+
 export function LoginForm() {
+    const t = useTranslations('Auth');
     const { login, isLoading } = useAuthStore();
     const router = useRouter();
 
@@ -54,7 +57,7 @@ export function LoginForm() {
                     name="email"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Email</FormLabel>
+                            <FormLabel>{t('emailLabel')}</FormLabel>
                             <FormControl>
                                 <Input placeholder="name@example.com" {...field} />
                             </FormControl>
@@ -69,12 +72,12 @@ export function LoginForm() {
                     render={({ field }) => (
                         <FormItem>
                             <div className="flex items-center justify-between">
-                                <FormLabel>Mật khẩu</FormLabel>
+                                <FormLabel>{t('passwordLabel')}</FormLabel>
                                 <Link
                                     href="/reset-password"
                                     className="text-xs text-primary hover:underline"
                                 >
-                                    Quên mật khẩu?
+                                    {t('forgotPassword')}
                                 </Link>
                             </div>
                             <FormControl>
@@ -86,13 +89,13 @@ export function LoginForm() {
                 />
 
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? 'Đang xử lý...' : 'Đăng nhập'}
+                    {isLoading ? '...' : t('loginButton')}
                 </Button>
 
                 <div className="text-center text-sm">
-                    Chưa có tài khoản?{' '}
+                    {t('noAccount')}{' '}
                     <Link href="/register" className="font-medium text-primary hover:underline">
-                        Đăng ký ngay
+                        {t('registerLink')}
                     </Link>
                 </div>
             </form>

@@ -29,7 +29,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
 }
 
+// Set revalidate time to 24 hours (86400 seconds)
+export const revalidate = 86400;
+
 export default async function ProductPage({ params }: Props) {
     const { slug } = await params;
-    return <ProductPageContent slug={slug} />;
+
+    // Fetch data on server side for ISR/SEO
+    // If this fails (e.g. backend offline), Next.js might show stale cache if available,
+    // or render without data (dependent on error handling).
+    let initialData = null;
+    try {
+        const res = await productsApi.getProductBySlug(slug);
+        initialData = res?.data || res; // Handle both wrapped and unwrapped responses
+    } catch (error) {
+        console.error(`[ISR] Failed to fetch product ${slug}:`, error);
+    }
+
+    return <ProductPageContent slug={slug} initialData={initialData} />;
 }

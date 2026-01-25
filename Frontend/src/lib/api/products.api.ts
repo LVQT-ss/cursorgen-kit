@@ -25,51 +25,26 @@ const MOCK_CATEGORIES: Category[] = [
 
 export const productsApi = {
     async getProducts(filters: ProductFilters) {
-        try {
-            return await apiClient.get<any, ApiResponse<Product[]>>('/products', { params: filters });
-        } catch (error) {
-            // Return mock data on error (or if endpoint doesn't exist yet)
-            console.warn('Using MOCK data for getProducts', error);
+        const response: any = await apiClient.get<any, ApiResponse<Product[]>>('/products', { params: filters });
 
-            let filteredProducts = [...MOCK_PRODUCTS];
+        // Helper to map product fields
+        const mapProduct = (p: any) => ({
+            ...p,
+            name: p.nameVi || p.nameEn || p.name,
+            slug: p.slugVi || p.slugEn || p.slug,
+        });
 
-            // 1. Filter by Category
-            if (filters.categoryId) {
-                filteredProducts = filteredProducts.filter(p => p.categoryId === filters.categoryId);
-            }
-
-            // 2. Filter by Search (Name)
-            if (filters.search) {
-                const query = filters.search.toLowerCase();
-                filteredProducts = filteredProducts.filter(p => p.name.toLowerCase().includes(query));
-            }
-
-            // 3. Filter by Price
-            if (filters.minPrice !== undefined) {
-                filteredProducts = filteredProducts.filter(p => p.price >= filters.minPrice!);
-            }
-            if (filters.maxPrice !== undefined) {
-                filteredProducts = filteredProducts.filter(p => p.price <= filters.maxPrice!);
-            }
-
-            // 4. Pagination
-            const page = filters.page || 1;
-            const limit = filters.limit || 12;
-            const start = (page - 1) * limit;
-            const end = start + limit;
-
-            return {
-                success: true,
-                data: filteredProducts.slice(start, end),
-                message: 'Success',
-                meta: {
-                    page,
-                    limit,
-                    total: filteredProducts.length,
-                    totalPages: Math.ceil(filteredProducts.length / limit),
-                } as PaginationMeta
-            };
+        // Handle various response structures
+        if (response.data && Array.isArray(response.data)) {
+            response.data = response.data.map(mapProduct);
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+            response.data.data = response.data.data.map(mapProduct);
+        } else if (Array.isArray(response)) {
+            // Response is the array directly
+            return response.map(mapProduct);
         }
+
+        return response;
     },
 
     async getAdminProducts(filters: ProductFilters) {
@@ -77,44 +52,32 @@ export const productsApi = {
     },
 
     async getProductById(id: string) {
-        try {
-            return await apiClient.get<any, ApiResponse<Product>>(`/products/${id}`);
-        } catch (error) {
-            console.warn('Using MOCK data for getProductById', error);
-            const product = MOCK_PRODUCTS.find(p => p.id === id) || MOCK_PRODUCTS[0];
-            return {
-                success: true,
-                data: product,
-                message: 'Success'
-            };
-        }
+        return await apiClient.get<any, ApiResponse<Product>>(`/products/${id}`);
     },
 
     async getProductBySlug(slug: string) {
-        try {
-            return await apiClient.get<any, ApiResponse<Product>>(`/products/${slug}`);
-        } catch (error) {
-            console.warn('Using MOCK data for getProductBySlug', error);
-            const product = MOCK_PRODUCTS.find(p => p.slug === slug) || MOCK_PRODUCTS[0];
-            return {
-                success: true,
-                data: product,
-                message: 'Success'
-            };
+        const response: any = await apiClient.get<any, ApiResponse<Product>>(`/products/slug/${slug}`);
+
+        const mapProduct = (p: any) => ({
+            ...p,
+            name: p.nameVi || p.nameEn || p.name,
+            slug: p.slugVi || p.slugEn || p.slug,
+        });
+
+        if (response && (response.slugVi || response.slugEn || response.id)) {
+            // It's the product object directly (unwrapped)
+            return mapProduct(response);
+        } else if (response?.data) {
+            // It's wrapped in a data property
+            const p = response.data;
+            response.data = mapProduct(p);
+            return response;
         }
+        return response;
     },
 
     async getCategories() {
-        try {
-            return await apiClient.get<any, ApiResponse<Category[]>>('/categories');
-        } catch (error) {
-            console.warn('Using MOCK data for getCategories', error);
-            return {
-                success: true,
-                data: MOCK_CATEGORIES,
-                message: 'Success'
-            };
-        }
+        return await apiClient.get<any, ApiResponse<Category[]>>('/categories');
     },
 
     async createProduct(data: any) {

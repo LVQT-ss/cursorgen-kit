@@ -1,5 +1,7 @@
 'use client';
 
+
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/stores/auth.store';
@@ -14,6 +16,7 @@ import axios from 'axios';
 import Link from 'next/link';
 
 export function RegisterForm() {
+    const t = useTranslations('Auth');
     const { register, isLoading } = useAuthStore();
     const router = useRouter();
 
@@ -56,7 +59,7 @@ export function RegisterForm() {
                     name="fullName"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Họ và tên</FormLabel>
+                            <FormLabel>{t('fullNameLabel')}</FormLabel>
                             <FormControl>
                                 <Input placeholder="Nguyễn Văn A" {...field} />
                             </FormControl>
@@ -70,7 +73,7 @@ export function RegisterForm() {
                     name="email"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Email</FormLabel>
+                            <FormLabel>{t('emailLabel')}</FormLabel>
                             <FormControl>
                                 <Input placeholder="name@example.com" {...field} />
                             </FormControl>
@@ -84,7 +87,7 @@ export function RegisterForm() {
                     name="phone"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Số điện thoại (tùy chọn)</FormLabel>
+                            <FormLabel>{t('phoneLabel')}</FormLabel>
                             <FormControl>
                                 <Input placeholder="0912345678" {...field} />
                             </FormControl>
@@ -98,7 +101,7 @@ export function RegisterForm() {
                     name="password"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Mật khẩu</FormLabel>
+                            <FormLabel>{t('passwordLabel')}</FormLabel>
                             <FormControl>
                                 <Input type="password" placeholder="••••••••" {...field} />
                             </FormControl>
@@ -108,13 +111,13 @@ export function RegisterForm() {
                 />
 
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? 'Đang xử lý...' : 'Đăng ký'}
+                    {isLoading ? '...' : t('registerButton')}
                 </Button>
 
                 <div className="text-center text-sm">
-                    Đã có tài khoản?{' '}
+                    {t('haveAccount')}{' '}
                     <Link href="/login" className="font-medium text-primary hover:underline">
-                        Đăng nhập
+                        {t('loginLink')}
                     </Link>
                 </div>
             </form>

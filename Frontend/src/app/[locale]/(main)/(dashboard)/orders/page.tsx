@@ -20,7 +20,8 @@ export default function OrdersPage() {
                     View your past purchases and their status.
                 </p>
             </div>
-            <OrderList orders={data?.data || []} />
+            {/* Handle both direct array (if changed later) and nested paginated object */}
+            <OrderList orders={Array.isArray((data as any)?.data) ? (data as any).data : ((data as any)?.data?.data || [])} />
         </div>
     );
 }

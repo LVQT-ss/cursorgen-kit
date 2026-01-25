@@ -35,11 +35,11 @@ export const useAuthStore = create<AuthState>()(
                 set({ isLoading: true });
                 try {
                     const response = await authApi.login({ email, password });
-                    const { user, tokens, wallet, notifications } = response.data;
+                    const { user, accessToken, refreshToken, wallet, notifications } = response.data as any;
 
                     set({
                         user,
-                        tokens,
+                        tokens: { accessToken, refreshToken },
                         wallet,
                         notifications: notifications || [],
                         isAuthenticated: true,

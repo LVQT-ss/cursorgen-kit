@@ -21,10 +21,20 @@ export interface CreateOrderDto {
     cancelUrl?: string;
 }
 
+export interface CreateOrderResponse {
+    order: Order;
+    payment: {
+        checkoutUrl?: string | null;
+        [key: string]: any;
+    } | null;
+    orderNumber: string;
+    amount: number;
+}
+
 export const ordersApi = {
     // Create a new order
     async createOrder(data: CreateOrderDto) {
-        return apiClient.post<any, ApiResponse<Order>>('/orders', data);
+        return apiClient.post<any, ApiResponse<CreateOrderResponse>>('/orders', data);
     },
 
     // Get user's order history

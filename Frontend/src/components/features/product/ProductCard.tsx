@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -21,16 +21,20 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     const formatPrice = (price: number) =>
         new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
+    const PLACEHOLDER_IMAGE = '/images/product-placeholder.png';
+    const [imgSrc, setImgSrc] = useState(product.thumbnail || PLACEHOLDER_IMAGE);
+
     return (
         <Card className="group overflow-hidden transition-all hover:shadow-lg">
             <Link href={`/accounts/${product.slug}`}>
                 <div className="relative aspect-video overflow-hidden bg-muted">
                     <Image
-                        src={product.thumbnail}
+                        src={imgSrc || PLACEHOLDER_IMAGE}
                         alt={product.name}
                         fill
                         className="object-cover transition-transform group-hover:scale-105"
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        onError={() => setImgSrc(PLACEHOLDER_IMAGE)}
                     />
                     {product.originalPrice && product.originalPrice > product.price && (
                         <Badge className="absolute left-2 top-2 bg-red-500 hover:bg-red-600">

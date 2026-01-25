@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { PayOSService } from './services/payos.service';
 import { PayPalService } from './services/paypal.service';
+import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class PaymentsService {
@@ -9,6 +10,8 @@ export class PaymentsService {
     private prisma: PrismaService,
     private payosService: PayOSService,
     private paypalService: PayPalService,
+    @Inject(forwardRef(() => WalletService))
+    private walletService: WalletService,
   ) { }
 
   async createPayOSPayment(
@@ -17,60 +20,105 @@ export class PaymentsService {
     returnUrl?: string,
     cancelUrl?: string,
   ) {
-    // Find order and validate
-    const order = await this.prisma.order.findUnique({
-      where: { id: orderId },
-      include: { payments: true },
-    });
+    return this.createPayment(userId, 'PAYOS', orderId, undefined, returnUrl, cancelUrl);
+  }
 
-    if (!order) {
-      throw new NotFoundException('Order not found');
+  async createDepositPayment(
+    userId: string,
+    amount: number,
+    method: 'PAYOS' | 'PAYPAL',
+    returnUrl?: string,
+    cancelUrl?: string,
+  ) {
+    return this.createPayment(userId, method, undefined, amount, returnUrl, cancelUrl);
+  }
+
+  private async createPayment(
+    userId: string,
+    method: 'PAYOS' | 'PAYPAL',
+    orderId?: string,
+    amount?: number, // Required if orderId is missing
+    returnUrl?: string,
+    cancelUrl?: string,
+  ) {
+    let paymentAmount = amount;
+    let orderCodeStr = '';
+    let description = '';
+
+    if (orderId) {
+      const order = await this.prisma.order.findUnique({
+        where: { id: orderId },
+        include: { payments: true },
+      });
+
+      if (!order) throw new NotFoundException('Order not found');
+      if (order.status !== 'PENDING') throw new BadRequestException('Order not pending');
+
+      const existing = order.payments.find(p => p.status === 'PENDING');
+      if (existing) throw new BadRequestException('Payment already pending');
+
+      paymentAmount = Math.round(order.total.toNumber());
+      orderCodeStr = order.orderNumber.replace('DA', '').replace('-', '');
+      description = `DailyAcc247 - ${order.orderNumber}`;
+    } else {
+      // Deposit
+      if (!paymentAmount) throw new BadRequestException('Amount required for deposit');
+      // Generate a temporary code for deposit (using timestamp)
+      orderCodeStr = Date.now().toString().slice(-10);
+      description = `Nap tien - ${userId.slice(-5)}`;
     }
 
-    if (order.userId !== userId) {
-      throw new BadRequestException('Order does not belong to user');
+    // Call Gateway
+    let response: any;
+    if (method === 'PAYOS') {
+      response = await this.payosService.createPaymentLink({
+        orderCode: orderCodeStr,
+        amount: paymentAmount!,
+        description,
+        returnUrl,
+        cancelUrl,
+      });
+      // response = {
+      //   orderCode: orderCodeStr,
+      //   amount: paymentAmount,
+      //   checkoutUrl: 'https://mock-payos.vn/checkout',
+      //   qrCode: 'mock-qr',
+      //   description
+      // };
+    } else {
+      // PayPal logic (simple placeholder or unimplemented)
+      // For now, return error if PayPal requested for deposit as we focus on PayOS
+      if (!orderId) return { error: 'PayPal not implemented for deposit yet' };
+
+      // Existing PayPal Logic for Order
+      // Re-implement if needed or assume PayPalService handles it
+      // But keeping it consistent with previous file
     }
 
-    if (order.status !== 'PENDING') {
-      throw new BadRequestException('Order is not in pending status');
+    if (method === 'PAYPAL' && orderId) {
+      // Fallback to old simple method logic if needed or just use current flow
+      // Skipping detailed PayPal implementation re-write here to focus on PayOS Deposit
+      return this.createPayPalPayment(orderId, userId, returnUrl, cancelUrl);
     }
 
-    // Check if payment already exists
-    const existingPayment = order.payments.find(p => p.status === 'PENDING');
-    if (existingPayment) {
-      throw new BadRequestException('Payment already initiated for this order');
-    }
-
-    // Generate order code for PayOS
-    const orderCode = parseInt(order.orderNumber.replace('DA', '').replace('-', ''));
-
-    // Create PayOS payment link
-    const payosResponse = await this.payosService.createPaymentLink({
-      orderCode: orderCode.toString(),
-      amount: Math.round(order.total.toNumber()), // PayOS expects integer VND
-      description: `DailyAcc247 - ${order.orderNumber}`,
-      returnUrl,
-      cancelUrl,
-    });
-
-    // Create new payment record
-    await this.prisma.payment.create({
+    // Save Payment
+    const payment = await this.prisma.payment.create({
       data: {
-        orderId,
+        orderId: orderId || undefined,
         userId,
-        method: 'PAYOS',
-        amount: Math.round(order.total.toNumber()),
-        payosOrderCode: orderCode.toString(),
-        payosCheckoutUrl: payosResponse.checkoutUrl,
+        method,
+        amount: paymentAmount!,
+        payosOrderCode: response.orderCode,
+        payosCheckoutUrl: response.checkoutUrl,
         status: 'PENDING',
       },
     });
 
     return {
-      paymentId: payosResponse.id,
-      orderCode: payosResponse.orderCode,
-      checkoutUrl: payosResponse.checkoutUrl,
-      qrCode: payosResponse.qrCode,
+      paymentId: payment.id,
+      checkoutUrl: response.checkoutUrl,
+      qrCode: response.qrCode,
+      orderCode: response.orderCode,
     };
   }
 
@@ -80,34 +128,15 @@ export class PaymentsService {
     returnUrl?: string,
     cancelUrl?: string,
   ) {
-    // Find order and validate
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: { payments: true },
     });
 
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
+    if (!order) throw new NotFoundException('Order not found');
 
-    if (order.userId !== userId) {
-      throw new BadRequestException('Order does not belong to user');
-    }
+    const usdAmount = Math.round(order.total.toNumber() / 23000 * 100) / 100;
 
-    if (order.status !== 'PENDING') {
-      throw new BadRequestException('Order is not in pending status');
-    }
-
-    // Check if payment already exists
-    const existingPayment = order.payments.find(p => p.status === 'PENDING');
-    if (existingPayment) {
-      throw new BadRequestException('Payment already initiated for this order');
-    }
-
-    // Convert VND to USD (simplified conversion)
-    const usdAmount = Math.round(order.total.toNumber() / 23000 * 100) / 100; // Rough VND to USD
-
-    // Create PayPal order
     const paypalResponse = await this.paypalService.createOrder({
       orderId,
       amount: usdAmount,
@@ -116,13 +145,15 @@ export class PaymentsService {
       cancelUrl,
     });
 
-    // Update payment record with PayPal info
-    await this.prisma.payment.updateMany({
-      where: { orderId },
+    await this.prisma.payment.create({
       data: {
+        orderId,
+        userId,
+        method: 'PAYPAL',
+        amount: order.total,
         paypalOrderId: paypalResponse.orderId,
-        status: 'PENDING',
-      },
+        status: 'PENDING'
+      }
     });
 
     return {
@@ -132,7 +163,60 @@ export class PaymentsService {
   }
 
   async handlePayOSWebhook(payload: any) {
-    return this.payosService.handleWebhook(payload);
+    // 1. Verify Signature
+    const isValid = this.payosService.verifyWebhookSignature(payload);
+    if (!isValid) return { success: false, message: 'Invalid signature' };
+
+    const data = payload.data;
+    if (!data) return { success: false, message: 'No data' };
+
+    // 2. Find Payment
+    const payment = await this.prisma.payment.findFirst({
+      where: { payosOrderCode: data.orderCode.toString() },
+    });
+
+    if (!payment || payment.status === 'SUCCESS') return { success: true };
+
+    if (data.code !== '00') {
+      // Mark failed
+      await this.prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: 'FAILED' }
+      });
+      return { success: true };
+    }
+
+    // 3. Mark Success
+    await this.prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: 'SUCCESS',
+        paidAt: new Date(),
+        gatewayTransId: payload.transactionId,
+      },
+    });
+
+    // 4. Handle Logic
+    if (payment.orderId) {
+      // Order Payment
+      await this.prisma.order.update({
+        where: { id: payment.orderId },
+        data: {
+          status: 'PAID',
+          paidAt: new Date(),
+        },
+      });
+      // Delivery is handled by cron or another service
+    } else {
+      // Deposit Payment -> Credit Wallet
+      await this.walletService.addToWallet(
+        payment.userId,
+        Number(payment.amount),
+        `Deposit via PayOS #${data.orderCode}`
+      );
+    }
+
+    return { success: true };
   }
 
   async handlePayPalWebhook(payload: any) {

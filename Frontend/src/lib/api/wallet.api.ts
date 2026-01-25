@@ -12,5 +12,14 @@ export const walletApi = {
 
     async getStats() {
         return apiClient.get<any, ApiResponse<any>>('/wallet/stats');
+    },
+
+    async createDeposit(data: {
+        amount: number;
+        paymentMethod: 'PAYOS' | 'PAYPAL';
+        returnUrl?: string;
+        cancelUrl?: string;
+    }) {
+        return apiClient.post<any, ApiResponse<any>>('/wallet/deposit', data);
     }
 };

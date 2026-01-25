@@ -1548,6 +1548,49 @@ export class LeaderboardController {
 
 ---
 
+---
+
+## 💰 Wallet Module
+
+### Files
+
+```
+modules/wallet/
+├── dto/
+│   ├── deposit.dto.ts
+│   ├── withdraw.dto.ts
+├── wallet.controller.ts
+├── wallet.service.ts
+└── wallet.module.ts
+```
+
+### Key Logic
+
+```typescript
+// wallet.service.ts
+@Injectable()
+export class WalletService {
+  async deposit(userId: string, amount: number) {
+    // 1. Create PayOS Link specific for Deposit
+    // 2. No Order ID attached
+  }
+
+  async processDepositWebhook(payment: Payment) {
+    // 1. Verify Payment
+    // 2. Update User Balance (Atomic Increment)
+    // 3. Log WalletTransaction (DEPOSIT)
+  }
+
+  async deductForOrder(userId: string, amount: number, orderId: string) {
+    // 1. Check Balance
+    // 2. Deduct Balance
+    // 3. Log WalletTransaction (PURCHASE)
+  }
+}
+```
+
+---
+
 ## 🛡️ Admin Audit System
 
 ### Files

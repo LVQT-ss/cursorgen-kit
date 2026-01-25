@@ -5,10 +5,11 @@ import { productsApi } from '@/lib/api/products.api';
 import { ProductDetail } from '@/components/features/product/ProductDetail';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export function ProductPageContent({ slug }: { slug: string }) {
+export function ProductPageContent({ slug, initialData }: { slug: string; initialData?: any }) {
     const { data, isLoading } = useQuery({
         queryKey: ['product', slug],
         queryFn: () => productsApi.getProductBySlug(slug),
+        initialData: initialData ? { data: initialData } : undefined
     });
 
     if (isLoading) {

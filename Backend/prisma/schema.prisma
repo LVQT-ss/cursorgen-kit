@@ -38,6 +38,7 @@ enum PaymentMethod {
   PAYOS
   PAYPAL
   BANK_TRANSFER
+  WALLET
 }
 
 enum PaymentStatus {
@@ -422,7 +423,7 @@ model OrderItem {
 
 model Payment {
   id                String          @id @default(cuid())
-  orderId           String          @map("order_id")
+  orderId           String?         @map("order_id")
   userId            String          @map("user_id")
 
   method            PaymentMethod
@@ -446,9 +447,10 @@ model Payment {
   createdAt         DateTime        @default(now()) @map("created_at")
   updatedAt         DateTime        @updatedAt @map("updated_at")
 
-  order             Order           @relation(fields: [orderId], references: [id])
+  order             Order?          @relation(fields: [orderId], references: [id])
   user              User            @relation(fields: [userId], references: [id])
   refundReports     RefundReport[]
+  walletTransactions WalletTransaction[]
 
   @@index([orderId])
   @@index([userId])
@@ -677,11 +679,13 @@ model WalletTransaction {
   // Reference
   orderId         String?                 @map("order_id")
   withdrawId      String?                 @map("withdraw_id")
+  paymentId       String?                 @map("payment_id")
 
   note            String?
   createdAt       DateTime                @default(now()) @map("created_at")
 
   user            User                    @relation(fields: [userId], references: [id])
+  payment         Payment?                @relation(fields: [paymentId], references: [id])
 
   @@index([userId])
   @@index([type])

@@ -29,5 +29,22 @@
     "Product": {
         "addToCart": "Thêm vào giỏ",
         "outOfStock": "Hết hàng"
+    },
+    "Auth": {
+        "loginTitle": "Đăng nhập",
+        "loginDesc": "Đăng nhập vào tài khoản DailyAcc247",
+        "registerTitle": "Đăng ký",
+        "registerDesc": "Tạo tài khoản mới",
+        "emailLabel": "Email",
+        "passwordLabel": "Mật khẩu",
+        "loginButton": "Đăng nhập",
+        "registerButton": "Đăng ký",
+        "forgotPassword": "Quên mật khẩu?",
+        "noAccount": "Chưa có tài khoản?",
+        "registerLink": "Đăng ký ngay",
+        "haveAccount": "Đã có tài khoản?",
+        "loginLink": "Đăng nhập ngay",
+        "fullNameLabel": "Họ và tên",
+        "phoneLabel": "Số điện thoại (tùy chọn)"
     }
 }
