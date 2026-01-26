@@ -6,13 +6,14 @@ import { OrderDeliveryService } from '../modules/orders/order-delivery.service';
 export class OrderDeliveryJob {
   private readonly logger = new Logger(OrderDeliveryJob.name);
 
-  constructor(private readonly orderDeliveryService: OrderDeliveryService) {}
+  constructor(private readonly orderDeliveryService: OrderDeliveryService) { }
 
   /**
    * Auto-deliver pending orders every hour
    * Runs at minute 0 of every hour
    */
-  @Cron(CronExpression.EVERY_HOUR)
+  // Legacy Cron - Replaced by Queue
+  // @Cron(CronExpression.EVERY_HOUR)
   async handleAutoDelivery() {
     this.logger.log('Starting auto-delivery cron job');
 

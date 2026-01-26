@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { OrderDeliveryService } from './order-delivery.service';
+import { OrderQueueService } from '../../jobs/queues/order.queue';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderFilterDto } from './dto/order-filter.dto';
@@ -16,6 +17,7 @@ export class OrdersService {
     @Inject(forwardRef(() => PaymentsService))
     private paymentsService: PaymentsService,
     private orderDeliveryService: OrderDeliveryService,
+    private orderQueueService: OrderQueueService,
   ) { }
 
   async createOrder(userId: string, dto: CreateOrderDto) {
@@ -147,11 +149,11 @@ export class OrdersService {
 
     // If Wallet, return immediately
     if (dto.paymentMethod === PaymentMethod.WALLET) {
-      // Trigger instant delivery
-      // We don't await this to keep response fast, or we can await to ensure it's done
-      this.orderDeliveryService.deliverOrder(orderResult.order).catch(err => {
-        console.error(`Instant delivery failed for order ${orderResult.order.orderNumber}:`, err);
+      // Trigger delivery via Queue (Event-driven)
+      this.orderQueueService.addDeliveryJob(orderResult.order.id).catch(err => {
+        console.error(`Queue add failed for order ${orderResult.order.orderNumber}:`, err);
       });
+
       return orderResult;
     }
 

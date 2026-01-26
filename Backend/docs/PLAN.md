@@ -127,3 +127,25 @@
     - Docker configuration
     - CI/CD pipeline
     - Production environment
+
+---
+
+## 📅 PHASE 6: INFRASTRUCTURE & AI UPGRADE (Post-Launch)
+
+### 🚀 High-Performance Infrastructure (Redis)
+- [ ] **21. Job Queues (BullMQ)**
+    - Replace Cron Jobs with Event-driven Queues
+    - Real-time Order Processing (< 1s latency)
+    - Robust Email Delivery with Retries
+- [ ] **22. Distributed System**
+    - Redis-based Rate Limiting (DDoS Protection)
+    - Socket.io Redis Adapter (Scale to multiple instances)
+
+### 🧠 AI Inventory Agent (Vector Database)
+- [ ] **23. Vector Search Foundation**
+    - Install Redis Stack (JSON + Search + Graph)
+    - Implement `VectorSyncService`: Sync Products -> Vectors
+- [ ] **24. AI Brain**
+    - Semantic Search API (RAG): "Tìm acc giá rẻ bắn ngon"
+    - Chat Context Memory (Redis Stream)
+    - Semantic Caching (Save costs)

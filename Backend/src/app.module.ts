@@ -6,6 +6,8 @@ import { LoggerModule } from 'nestjs-pino';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from './config/config.module';
+import { ConfigService } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
 import { PrismaModule } from './database/prisma.module';
 import { CommonModule } from './common/common.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -26,6 +28,7 @@ import { HealthModule } from './modules/health/health.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
 
 @Module({
   imports: [
@@ -44,16 +47,33 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
       },
     }),
 
+    // Queue Config
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        connection: {
+          host: configService.get('redis.host'),
+          port: configService.get('redis.port'),
+          password: configService.get('redis.password'),
+        },
+      }),
+      inject: [ConfigService],
+    }),
+
     // Custom configuration with validation
     ConfigModule,
 
     // Rate limiting
     ThrottlerModule.forRootAsync({
-      useFactory: (config) => [{
-        ttl: config.rateLimit.ttl,
-        limit: config.rateLimit.max,
-      }],
-      inject: ['CONFIG'],
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [{
+          ttl: config.get('rateLimit.ttl'),
+          limit: config.get('rateLimit.max'),
+        }],
+        storage: new RedisThrottlerStorageService(config),
+      }),
     }),
 
     // Cron jobs
