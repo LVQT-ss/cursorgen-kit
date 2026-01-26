@@ -667,43 +667,30 @@ Top users theo số đơn hàng
 
 🔒 **ADMIN role required**
 
-### GET /admin/dashboard/stats
+### 1. Topup Management
+`GET /topup/admin/pending` - List pending topup requests
+`GET /topup/admin/:id/credentials` - View credentials for processing
+`PATCH /topup/:id/status` - Update status (Approve/Reject)
 
-### GET /admin/topup-requests
+### 2. Withdrawal Management
+`GET /withdraw/admin/all` - List all withdrawal requests
+`POST /withdraw/admin/:id/approve` - Approve request (Move to Processing)
+`POST /withdraw/admin/:id/reject` - Reject request (Refund balance)
+`POST /withdraw/admin/:id/complete` - Mark as Transferred
 
-### PUT /admin/topup-requests/:id
+### 3. User Management
+`GET /users/admin/list` - List all users (with search & filtering)
+`PATCH /users/admin/:id/status` - Ban or Unban user
 
-### GET /admin/skin-trade-requests
+### 4. Order Management
+`GET /orders/admin/all` - List all orders
+`PATCH /orders/admin/:id/status` - Force update order status (Refund/Complete)
 
-### PUT /admin/skin-trade-requests/:id
-
-### POST /admin/products/:id/import-accounts
-
-```typescript
-// Request
-{
-  "accounts": [
-    { "username": "acc001", "password": "pass001", "extraInfo": "..." }
-  ]
-}
-
-// Response
-{
-  "data": {
-    "imported": 10,
-    "delivered": 5,      // Trigger auto-delivery
-    "stillPending": 95
-  }
-}
-```
-
-### GET /admin/orders/pending-delivery
-
-### GET /admin/withdraw-requests
-
-### PUT /admin/withdraw-requests/:id/approve
-
-### PUT /admin/withdraw-requests/:id/reject
+### 5. Blog Management
+`GET /blog/admin/posts` - List all posts (including drafts)
+`POST /blog/admin/posts` - Create new post
+`PUT /blog/admin/posts/:id` - Update post
+`DELETE /blog/admin/posts/:id` - Delete post
 
 ---
 
@@ -782,4 +769,4 @@ const socket = io('wss://api.dailyacc247.com', {
 
 ---
 
-*Last updated: 2026-01-23*
+*Last updated: 2026-01-26*

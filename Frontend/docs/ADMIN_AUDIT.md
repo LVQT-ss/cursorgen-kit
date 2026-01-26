@@ -1,33 +1,34 @@
 # Admin Capabilities Audit
 
-**Status**: ⚠️ **Incomplete** - Critical Management Flows Missing
+**Status**: 🏗️ **Implemented** - Ready for Verification
 
 ## 1. Product Management (✅ Ready)
 -   **Backend**: `Create`, `Update`, `Delete` endpoints exist.
--   **Frontend**: `products.api.ts` has the methods. UI exists in `(admin)/products`.
+-   **Frontend**: UI exists in `(admin)/products`.
 
-## 2. Order Management (⚠️ Partial)
--   **View**: ✅ Admins can list all orders.
--   **Action**: ❌ No API method to `updateStatus` (e.g., mark as "Completed" or "Refunded").
-    -   *Risk*: Orders will get stuck in "Processing" forever.
+## 2. Order Management (✅ Ready)
+-   **View**: Admins can list all orders.
+-   **Action**: API `PATCH /orders/admin/:id/status` implemented.
+-   **Frontend**: UI exists in `(admin)/orders`.
 
-## 3. Topup Requests (❌ Missing)
--   **View**: ❌ No Admin UI to view pending topups.
--   **Action**: ❌ No API to Approve/Reject topups.
-    -   *Risk*: Users pay money but never get their game credits.
+## 3. Topup Requests (✅ Ready)
+-   **View**: Admins can view pending topups.
+-   **Action**: API `PATCH /topup/:id/status` implemented.
+-   **Frontend**: UI exists in `(admin)/topup`.
 
-## 4. Withdrawal Management (❌ Missing)
--   **View**: ❌ No Admin UI.
--   **Action**: ❌ No API to Process withdrawals.
-    -   *Risk*: Users cannot cash out their money.
+## 4. Withdrawal Management (✅ Ready)
+-   **View**: Admins can view requests.
+-   **Action**: API `POST /withdraw/admin/:id/approve` implemented.
+-   **Frontend**: UI exists in `(admin)/withdraw`.
 
-## 5. Blog & Content (❌ Missing)
--   **Manage**: ❌ Blog posts are currently "Read-Only" (Seeded from DB). No Admin UI to write new posts.
+## 5. Blog & Content (✅ Ready)
+-   **Manage**: Admin Blog UI exists in `(admin)/blog`.
+-   **API**: `POST`, `PUT`, `DELETE` endpoints active.
 
 ---
 
-## 🛑 Critical Action Items
-We must implement these **Admin Flows** immediately before going live, or you will not be able to operate the business:
-1.  **Topup Approval Interface**: Build a table to see requests -> Click "Approve".
-2.  **Order Status Update**: Allow Admins to manually complete/cancel orders.
-3.  **Withdrawal Processing**: View lists of bank transfers to make.
+## 🏁 Verification Steps
+1.  Login as Admin.
+2.  Navigate to each section.
+3.  Perform CRUD actions.
+4.  Verify database updates.
