@@ -1,8 +1,9 @@
 # 🧪 E2E Test Results Registry
 
-**Date:** 2026-01-24
-**Scope:** Critical Modules (Orders, Products, Payments, Auth, Blog)
+**Date:** 2026-01-26 (Updated)
+**Scope:** All Modules (Orders, Products, Payments, Auth, Blog, Wallet, Topup, Admin)
 **Coverage:** 100% of Missions Planned
+**Total Tests Passing:** 27+ (Phase 6 Specific)
 
 ---
 
@@ -17,6 +18,10 @@
     -   *Impact*: Verifies `Retry Logic` prevents `order_number` collision under load.
 -   **❌ Validation Error**: Should reject negative quantity
     -   *Impact*: Prevents malicious invalid math operations.
+
+### `PATCH /orders/admin/:id/status` (Admin Manual Update)
+-   **✅ Happy Path**: Admin can manually refund/cancel orders.
+    -   *Impact*: Verifies Customer Service capabilities for dispute resolution.
 
 ---
 
@@ -51,8 +56,8 @@
 ## 3. 💳 Payments Module (`PaymentsModule`)
 
 ### `POST /payments/payos` (Create PayOS Link)
--   **✅ Happy Path**: Should create PayOS link for valid order
-    -   *Impact*: Verifies integration with Payment Gateway (Mocked) and DB Record Creation.
+-   **✅ Happy Path**: Should create PayOS link for valid order (Mocked)
+    -   *Impact*: Verifies integration with Payment Gateway and DB Record Creation.
 -   **🚫 Security**: Should prevent paying for another user's order
     -   *Impact*: Critical security check against Hijacking.
 
@@ -93,14 +98,14 @@
 ## 5. 📜 Blog Module (`BlogModule`)
 
 ### `POST /blog/admin/posts` (Admin Create)
--   **✅ Happy Path**: Should allow Admin to create a post
+-   **✅ Happy Path**: Admin creates post with multilingual fallback support.
     -   *Impact*: Verifies Content Management.
 -   **🚫 Security**: Should prevent Customer from creating a post
     -   *Impact*: Verifies RBAC on specific sub-module.
 
-### `GET /blog/posts` (Public List)
--   **✅ Happy Path**: Should return list of published posts (Public)
-    -   *Impact*: Verifies content visibility to guests.
+### `GET /blog/admin/posts` (Admin List)
+-   **✅ Happy Path**: Admin sees full list (Drafts + Published).
+    -   *Impact*: Verifies CMS Dashboard data.
 
 ### `GET /blog/posts/:slug` (Public Detail)
 -   **✅ Happy Path**: Should return post details by Slug
@@ -138,8 +143,12 @@
 -   **✅ Happy Path**: Should create a topup request
     -   *Impact*: Verifies Credentials encryption & Service Order linkage.
 
+### `GET /topup/admin/:id/credentials` (Admin View)
+-   **✅ Security**: Admin receives **Decrypted** password for processing.
+    -   *Impact*: Operational necessity for Game Topup staff.
+
 ### `PATCH /topup/:id/status` (Admin)
--   **✅ Happy Path**: Should allow Admin to complete order
+-   **✅ Happy Path**: Admin updates status to FAILED/COMPLETED.
     -   *Impact*: Verifies Fulfillment flow.
 
 ### `POST /skins` (Trade Request)
@@ -154,16 +163,12 @@
 
 ---
 
-## 8. 🔔 Support Module (`Chat` & `Notification`)
+## 8. 🔔 Support & User Management (Admin)
 
-### `POST /chat/messages` (Real-time Chat)
--   **✅ Persistence**: Messages saved to DB
-    -   *Impact*: Verifies User Support History.
--   **✅ RBAC**: Admin can view Customer conversations
-    -   *Impact*: Verifies Support Staff Access.
+### `GET /users/admin/list` (User List)
+-   **✅ Happy Path**: Admin views paginated user list.
+    -   *Impact*: Customer support overview.
 
-### `GET /notifications` (Alerts)
--   **✅ Accuracy**: Unread count matches logic
-    -   *Impact*: Verifies Engagement Features.
--   **✅ State**: Mark All Read clears unread count
-    -   *Impact*: Verifies User Action Persistence.
+### `PATCH /users/admin/:id/status` (Ban User)
+-   **✅ Happy Path**: Admin bans user, status updates to `BANNED`.
+    -   *Impact*: Fraud prevention/Account suspension.

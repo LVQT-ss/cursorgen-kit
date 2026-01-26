@@ -5,10 +5,13 @@ import { OrdersController } from './orders.controller';
 import { WalletModule } from '../wallet/wallet.module';
 import { PaymentsModule } from '../payments/payments.module';
 
+import { JobsModule } from '../../jobs/jobs.module';
+
 @Module({
   imports: [
     forwardRef(() => WalletModule),
     forwardRef(() => PaymentsModule),
+    forwardRef(() => JobsModule),
   ],
   controllers: [OrdersController],
   providers: [OrdersService, OrderDeliveryService],

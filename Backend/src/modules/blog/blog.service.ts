@@ -60,16 +60,50 @@ export class BlogService {
 
     // --- Admin ---
 
+    // --- Admin ---
     async createPost(userId: string, dto: CreateBlogPostDto) {
         const { isPublished, tags, ...rest } = dto;
         return this.prisma.blogPost.create({
             data: {
                 ...rest,
+                slugEn: rest.slugEn || rest.slugVi, // Fallback
+                titleEn: rest.titleEn || rest.titleVi, // Fallback
+                contentEn: rest.contentEn || rest.contentVi, // Fallback
                 authorId: userId,
                 publishedAt: isPublished ? new Date() : null
             }
         });
     }
 
-    // Additional admin methods (update, delete) could be added here
+    async updatePost(id: string, dto: UpdateBlogPostDto) {
+        const { isPublished, tags, ...rest } = dto;
+        return this.prisma.blogPost.update({
+            where: { id },
+            data: {
+                ...rest,
+                ...(isPublished !== undefined && { publishedAt: isPublished ? new Date() : null })
+            }
+        });
+    }
+
+    async deletePost(id: string) {
+        return this.prisma.blogPost.delete({ where: { id } });
+    }
+
+    async getAdminPosts(page = 1, limit = 20) {
+        const skip = (page - 1) * limit;
+        const [posts, total] = await Promise.all([
+            this.prisma.blogPost.findMany({
+                include: { category: true, author: { select: { fullName: true } } },
+                orderBy: { createdAt: 'desc' },
+                skip,
+                take: limit,
+            }),
+            this.prisma.blogPost.count()
+        ]);
+        return {
+            data: posts,
+            meta: { page, limit, total, totalPages: Math.ceil(total / limit) }
+        };
+    }
 }

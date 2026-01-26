@@ -23,9 +23,24 @@ const navItems = [
         icon: Package,
     },
     {
-        title: 'Customers',
-        href: '/admin/customers',
+        title: 'Topup Requests',
+        href: '/admin/topup',
+        icon: ShoppingBag,
+    },
+    {
+        title: 'Withdrawals',
+        href: '/admin/withdraw',
+        icon: ShoppingBag, // Or Banknote
+    },
+    {
+        title: 'Users',
+        href: '/admin/users',
         icon: Users,
+    },
+    {
+        title: 'News / Blog',
+        href: '/admin/blog',
+        icon: Package, // Or FileText
     },
     {
         title: 'Settings',

@@ -50,5 +50,10 @@ export const ordersApi = {
     // Admin: Get all orders
     async getAdminOrders(params?: { page?: number; limit?: number; status?: string }) {
         return apiClient.get<any, ApiResponse<Order[]>>('/orders/admin/all', { params });
+    },
+
+    // Admin: Manual Update Status
+    async updateStatus(id: string, status: string, adminNote?: string) {
+        return apiClient.patch<any, ApiResponse<Order>>(`/orders/admin/${id}/status`, { status, adminNote });
     }
 };

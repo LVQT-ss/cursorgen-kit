@@ -31,10 +31,33 @@ export class BlogController {
 
     // --- Admin ---
 
+    @Get('admin/posts')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF)
+    findAllAdminPosts(@Query() query) {
+        const page = parseInt(query.page) || 1;
+        const limit = parseInt(query.limit) || 20;
+        return this.blogService.getAdminPosts(page, limit);
+    }
+
     @Post('admin/posts')
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN, UserRole.STAFF)
     createPost(@Req() req, @Body() dto: CreateBlogPostDto) {
         return this.blogService.createPost(req.user.id, dto);
+    }
+
+    @Put('admin/posts/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF)
+    updatePost(@Param('id') id: string, @Body() dto: any) { // Use UpdateDto
+        return this.blogService.updatePost(id, dto);
+    }
+
+    @Delete('admin/posts/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF)
+    deletePost(@Param('id') id: string) {
+        return this.blogService.deletePost(id);
     }
 }

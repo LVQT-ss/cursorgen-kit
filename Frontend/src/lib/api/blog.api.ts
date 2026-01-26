@@ -20,5 +20,22 @@ export const blogApi = {
         return getCachedQuery('blog-categories', async () => {
             return apiClient.get<any, ApiResponse<BlogCategory[]>>('/blog/categories');
         });
+    },
+
+    // --- Admin ---
+    async getAdminPosts(params?: { page?: number; limit?: number }) {
+        return apiClient.get('/blog/admin/posts', { params });
+    },
+
+    async createPost(data: any) {
+        return apiClient.post('/blog/admin/posts', data);
+    },
+
+    async updatePost(id: string, data: any) {
+        return apiClient.put(`/blog/admin/posts/${id}`, data);
+    },
+
+    async deletePost(id: string) {
+        return apiClient.delete(`/blog/admin/posts/${id}`);
     }
 };

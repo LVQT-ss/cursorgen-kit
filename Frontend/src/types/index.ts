@@ -182,3 +182,87 @@ export interface BlogPost {
     category?: BlogCategory;
     author?: { fullName: string }; // Partial user
 }
+
+// --- NEW INTERFACES FOR PHASE 6 ---
+
+export interface TopupRequest {
+    id: string;
+    requestNumber: string;
+    userId: string;
+    serviceId: string;
+    topupAmount: number;
+    price: number;
+    status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+    createdAt: string;
+    service?: TopupService;
+    user?: User; // For Admin view
+}
+
+export interface TopupCredentials {
+    username: string; // Decrypted
+    password?: string; // Decrypted
+}
+
+export interface SkinTradeRequest {
+    id: string;
+    requestNumber: string;
+    userId: string;
+    skinId: string;
+    price: number;
+    status: 'PENDING' | 'PAID' | 'WAITING_TRADE' | 'COMPLETED' | 'CANCELLED';
+    steamTradeLink?: string; // Encrypted in DB, but might not be returned openly
+    createdAt: string;
+    skin?: Skin;
+    user?: User;
+}
+
+export interface LeaderboardEntry {
+    userId: string;
+    walletBalance?: number;
+    totalOrders?: number;
+    totalSpent?: number;
+    // Computed ranks
+    walletRank?: number;
+    spendingRank?: number;
+    purchaseRank?: number;
+    user: {
+        fullName: string;
+        avatar?: string;
+    };
+}
+
+export interface UserRank {
+    walletRank: number | null;
+    spendingRank: number | null;
+    purchaseRank: number | null;
+}
+
+export interface WithdrawRequest {
+    id: string;
+    requestNumber: string;
+    amount: number;
+    bankName: string;
+    bankAccount: string;
+    bankHolder: string;
+    status: 'PENDING' | 'APPROVED' | 'COMPLETED' | 'REJECTED';
+    adminNote?: string;
+    createdAt: string;
+    user?: User;
+}
+
+export interface Conversation {
+    id: string;
+    status: 'OPEN' | 'CLOSED';
+    unreadCount: number;
+    lastMessageAt: string;
+    user?: User;
+}
+
+export interface Message {
+    id: string;
+    content: string;
+    senderType: 'USER' | 'ADMIN' | 'SYSTEM';
+    createdAt: string;
+    isRead: boolean;
+}
+

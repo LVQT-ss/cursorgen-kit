@@ -119,7 +119,7 @@ export default function DepositPage() {
                                     </div>
                                 </Label>
 
-                                <Label className={`flex cursor-pointer items-center justify-between rounded-lg border p-4 hover:bg-accent ${method === 'PAYPAY' ? 'border-primary bg-accent/50' : ''}`}>
+                                <Label className={`flex cursor-pointer items-center justify-between rounded-lg border p-4 hover:bg-accent ${method === 'PAYPAL' ? 'border-primary bg-accent/50' : ''}`}>
                                     <div className="flex items-center gap-4">
                                         <RadioGroupItem value="PAYPAL" disabled />
                                         <div className="flex items-center gap-4">

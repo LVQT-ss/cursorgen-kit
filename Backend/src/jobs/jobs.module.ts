@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { OrdersModule } from '../modules/orders/orders.module';
 import { OrderDeliveryJob } from './order-delivery.job';
@@ -8,7 +8,7 @@ import { PrismaModule } from '../database/prisma.module';
 
 @Module({
   imports: [
-    OrdersModule,
+    forwardRef(() => OrdersModule),
     PrismaModule,
     BullModule.registerQueue({
       name: 'orders',

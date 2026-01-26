@@ -6,6 +6,7 @@ import {
   Param,
   Query,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
@@ -25,7 +26,7 @@ export class OrdersController {
   constructor(
     private readonly ordersService: OrdersService,
     private readonly orderDeliveryService: OrderDeliveryService,
-  ) {}
+  ) { }
 
   @Post()
   @ApiBearerAuth('JWT-auth')
@@ -73,5 +74,17 @@ export class OrdersController {
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   triggerDelivery() {
     return this.orderDeliveryService.deliverPendingOrders();
+  }
+
+  @Patch('admin/:id/status')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Manually update order status' })
+  updateStatus(
+    @Param('id') id: string,
+    @Body('status') status: any,
+    @Body('adminNote') adminNote?: string,
+  ) {
+    return this.ordersService.updateOrderStatus(id, status, adminNote);
   }
 }

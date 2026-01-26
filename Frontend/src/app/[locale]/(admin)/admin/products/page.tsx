@@ -60,8 +60,8 @@ export default function AdminProductsPage() {
     if (isLoading) return <div>Loading products...</div>;
 
     const products = Array.isArray(data) ? data :
-        Array.isArray(data?.data) ? data.data :
-            (Array.isArray(data?.data?.data) ? data.data.data : []);
+        Array.isArray((data as any)?.data) ? (data as any).data :
+            (Array.isArray((data as any)?.data?.data) ? (data as any).data.data : []);
 
     return (
         <div className="space-y-6">
@@ -89,7 +89,7 @@ export default function AdminProductsPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {products.map((product) => (
+                        {products.map((product: any) => (
                             <TableRow key={product.id}>
                                 <TableCell className="font-medium">{product.sku}</TableCell>
                                 <TableCell>{product.name}</TableCell>
