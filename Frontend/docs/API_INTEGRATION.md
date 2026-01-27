@@ -215,6 +215,14 @@ export const productsApi = {
   async deleteProduct(id: string) {
     return apiClient.delete<ApiResponse<void>>(`/products/${id}`);
   },
+
+  async createProductWithPlans(data: any) {
+    return apiClient.post<ApiResponse<Product>>('/products/with-plans', data);
+  },
+
+  async importAccounts(id: string, data: { accounts: any[] }) {
+    return apiClient.post(`/products/${id}/import-accounts`, data);
+  },
 };
 ```
 
@@ -385,58 +393,81 @@ export const supportApi = {
 
 ---
 
-## 🛡️ Admin API
-
-### Topup Management
+### Sync API (New Phase 4)
 
 ```typescript
-// lib/api/admin/topup.api.ts
-import { apiClient } from '../client';
-import type { TopupRequest, TopupCredentials } from '@/types';
+// lib/api/sync.api.ts
+export const syncApi = {
+    async getVersions() {
+        return apiClient.get('/sync/versions');
+    },
 
-export const adminTopupApi = {
-  // Get list of pending topup requests
-  async getPendingRequests() {
-    return apiClient.get<ApiResponse<TopupRequest[]>>('/topup/admin/pending');
-  },
-
-  // Get decrypted credentials for specific request
-  async getCredentials(requestId: string) {
-    return apiClient.get<ApiResponse<TopupCredentials>>(`/topup/admin/${requestId}/credentials`);
-  },
-
-  // Mark request as completed
-  async completeRequest(requestId: string) {
-    return apiClient.patch(`/topup/${requestId}/status`, { status: 'COMPLETED' });
-  },
-  
-  // Mark request as failed/cancelled
-  async failRequest(requestId: string, adminNote: string) {
-    return apiClient.patch(`/topup/${requestId}/status`, { 
-      status: 'FAILED', 
-      adminNote 
-    });
-  }
+    async getFullDump() {
+        // Returns ALL active Categories, Products, Skins, Topups, BlogPosts
+        // Payload size: Large (cached in IndexedDB)
+        return apiClient.get('/sync/full-dump');
+    }
 };
 ```
 
-### Skin Management
+---
+
+## 🛡️ Admin API
+
+### Topup Management (Phase 6)
 
 ```typescript
-// lib/api/admin/skins.api.ts
-import { apiClient } from '../client';
-import type { SkinTradeRequest } from '@/types';
+// lib/api/admin/topup.api.ts
+export const adminTopupApi = {
+    async getPendingRequests() {
+        return apiClient.get('/topup/admin/pending');
+    },
+    async getCredentials(id: string) {
+        return apiClient.get(`/topup/admin/${id}/credentials`);
+    },
+    async updateStatus(id: string, data: { status: string; adminNote?: string }) {
+        return apiClient.patch(`/topup/${id}/status`, data);
+    }
+};
+```
 
-export const adminSkinsApi = {
-  // Get list of pending trade requests
-  async getTradeRequests() {
-    return apiClient.get<ApiResponse<SkinTradeRequest[]>>('/skins/admin/requests');
-  },
+### Withdraw Management (Phase 6)
 
-  // Confirm trade offer sent/completed
-  async completeTrade(requestId: string) {
-    return apiClient.patch(`/skins/admin/requests/${requestId}/complete`);
-  }
+```typescript
+// lib/api/admin/withdraw.api.ts
+export const adminWithdrawApi = {
+    async getAllRequests(filters?: any) {
+        return apiClient.get('/withdraw/admin/all', { params: filters });
+    },
+    async approve(id: string, adminNote?: string) {
+        return apiClient.post(`/withdraw/admin/${id}/approve`, { adminNote });
+    },
+    async reject(id: string, adminNote: string) {
+        return apiClient.post(`/withdraw/admin/${id}/reject`, { adminNote });
+    },
+    async complete(id: string) {
+        return apiClient.post(`/withdraw/admin/${id}/complete`);
+    }
+};
+```
+
+### Blog Management (Phase 6)
+
+```typescript
+// lib/api/admin/blog.api.ts
+export const adminBlogApi = {
+    async getPosts() {
+        return apiClient.get('/blog/admin/posts');
+    },
+    async createPost(data: any) {
+        return apiClient.post('/blog/admin/posts', data);
+    },
+    async updatePost(id: string, data: any) {
+        return apiClient.put(`/blog/admin/posts/${id}`, data);
+    },
+    async deletePost(id: string) {
+        return apiClient.delete(`/blog/admin/posts/${id}`);
+    }
 };
 ```
 

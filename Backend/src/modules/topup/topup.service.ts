@@ -85,9 +85,12 @@ export class TopupService {
         });
     }
 
-    async findOne(id: string) {
+    async findOne(id: string, userId?: string) {
+        const where: any = { id };
+        if (userId) where.userId = userId;
+
         const request = await this.prisma.topupRequest.findUnique({
-            where: { id },
+            where,
             include: { service: true },
         });
 

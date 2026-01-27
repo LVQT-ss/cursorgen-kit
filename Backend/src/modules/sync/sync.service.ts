@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { ProductStatus } from '@prisma/client';
 
 @Injectable()
 export class SyncService {
@@ -41,6 +42,46 @@ export class SyncService {
             blog: lastPost?.updatedAt.getTime() || 0,
             skins: lastSkin?.updatedAt.getTime() || 0,
             topupServices: lastTopupService?.updatedAt.getTime() || 0
+        };
+    }
+
+    async getFullDump() {
+        const [
+            categories,
+            products,
+            skins,
+            topupServices,
+            blogPosts
+        ] = await Promise.all([
+            this.prisma.category.findMany(),
+            this.prisma.product.findMany({
+                where: { status: ProductStatus.ACTIVE },
+                include: {
+                    category: true, // Needed for frontend filters
+                    _count: { select: { accounts: true } } // needed for stock display
+                }
+            }),
+            this.prisma.cs2Skin.findMany({
+                where: { isAvailable: true }
+            }),
+            this.prisma.gameTopupService.findMany(),
+            this.prisma.blogPost.findMany({
+                where: { status: 'PUBLISHED' },
+                include: { category: true }
+            })
+        ]);
+
+        return {
+            version: Date.now(),
+            categories,
+            products: products.map(p => ({
+                ...p,
+                stockCount: p.stockCount || p._count.accounts, // Ensure stock is consistent
+                // Compact data if needed, but for now sending full object per user request
+            })),
+            skins,
+            topupServices,
+            blogPosts
         };
     }
 }

@@ -16,8 +16,14 @@ export async function getCachedQuery<T>(
     fetchFn: () => Promise<T>,
     options?: { forceRefresh?: boolean; ttl?: number }
 ): Promise<T> {
-    const table = db.response_cache;
     const ttl = options?.ttl || CACHE_TTL;
+
+    // 0. Server-Side Safety Check
+    if (!db) {
+        return fetchFn();
+    }
+
+    const table = db.response_cache;
 
     // 1. Try to get from Cache
     let cachedItem = await table.get(key);

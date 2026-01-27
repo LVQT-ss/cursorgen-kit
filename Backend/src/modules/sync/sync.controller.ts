@@ -13,4 +13,13 @@ export class SyncController {
             message: 'Latest data versions retrieved successfully'
         };
     }
+    @Get('full-dump')
+    async getFullDump() {
+        const data = await this.syncService.getFullDump();
+        return {
+            success: true,
+            data,
+            message: 'Full database sync retrieved successfully'
+        };
+    }
 }

@@ -7,6 +7,7 @@ import { locales } from '@/navigation';
 import { notFound } from 'next/navigation';
 import { getMessages } from 'next-intl/server';
 import { NextIntlClientProvider } from 'next-intl';
+import { InitSync } from '@/components/layout/InitSync';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -68,6 +69,7 @@ export default async function LocalizedLayout({
       <body className={`${inter.className} antialiased`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <QueryProvider>
+            <InitSync />
             {children}
             <Toaster position="top-center" />
           </QueryProvider>

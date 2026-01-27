@@ -55,7 +55,9 @@ export class ProductsController {
   }
 
   @Get('admin/all')
-  @Get('admin/all')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get all products (Admin)' })
   @ApiResponse({ status: 200, description: 'List of all products' })
   findAllAdmin(@Query() filters: ProductFilterDto) {

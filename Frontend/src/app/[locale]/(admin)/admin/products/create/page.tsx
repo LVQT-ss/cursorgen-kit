@@ -30,7 +30,7 @@ export default function CreateProductPage() {
             type: 'GAME_ACCOUNT',
             descriptionVi: '',
             descriptionEn: '',
-            sku: '', // Optional in DTO?
+            // sku removed
         }
     });
 
@@ -54,13 +54,18 @@ export default function CreateProductPage() {
 
     const onSubmit = (data: any) => {
         // Transform data to DTO
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { sku, ...rest } = data; // Destructure to remove sku if present
         const payload = {
-            ...data,
+            ...rest,
+            nameVi: data.nameVi,
+            nameEn: data.nameEn || data.nameVi, // Fallback if empty
             price: Number(data.price),
             stockCount: 1, // Default
             images: [],
             currency: 'VND'
         };
+        console.log('Submitting Payload:', payload);
         createMutation.mutate(payload);
     };
 
@@ -100,8 +105,8 @@ export default function CreateProductPage() {
                                 <SelectValue placeholder="Select Category" />
                             </SelectTrigger>
                             <SelectContent>
-                                {categoriesData?.data?.map((cat) => (
-                                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                                {Array.isArray(categoriesData?.data) && categoriesData.data.map((cat: any) => (
+                                    <SelectItem key={cat.id} value={cat.id}>{cat.nameVi || cat.name}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>

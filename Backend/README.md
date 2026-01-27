@@ -13,6 +13,8 @@ NestJS backend API for DailyAcc247 gaming marketplace.
 - 🔐 JWT authentication
 - 📧 Email notifications
 - 🔄 Excel/Google Sheets sync
+- 🚀 **High Performance**: Redis Caching enabled
+- 🛡️ **Secure**: Atomic Wallet Transactions (Race Condition Proof)
 
 ## Quick Start
 
@@ -137,8 +139,15 @@ npm run start:dev
 
 3. **Configure Environment**
    ```bash
+   ```bash
+   # Windows
+   copy .env.example .env
+   
+   # Linux/Mac
    cp .env.example .env
-   # Edit .env with your credentials
+   
+   # Edit .env and ensure REDIS_HOST is configured
+   ```
    ```
 
 4. **Seed Test Data**
@@ -175,7 +184,27 @@ src/
 
 ## Environment Variables
 
-See `.env.example` for all required environment variables.
+Copy `.env.example` to `.env` and configure accordingly:
+```bash
+cp .env.example .env
+```
+Key configurations:
+- `DATABASE_URL`: PostgreSQL connection string.
+- `REDIS_HOST`: Redis Host (default: localhost).
+- `JWT_SECRET`: Secure key for Auth.
+
+## 🚀 Performance & Optimizations
+This backend has been optimized for high traffic:
+1.  **Redis Caching**:
+    - `findAll` (Listings): Cached for **1 minute**.
+    - `findOne` (Details): Cached for **5 minutes**.
+    - **Smart Invalidation**: Cache is automatically cleared when Admin updates/deletes products.
+2.  **Atomic Transactions**:
+    - Wallet payments use **Atomic Decrement** logic to prevent "Race Conditions" (Double Spending).
+3.  **View Counts**:
+    - Deferred updates to prevent Database Locking during traffic spikes.
+4.  **Cloudflare Ready**:
+    - `API_URL` is configurable via `NEXT_PUBLIC_API_URL` for Tunnel deployments.
 
 ## Testing Your API
 

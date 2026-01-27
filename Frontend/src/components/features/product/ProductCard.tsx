@@ -14,6 +14,8 @@ interface ProductCardProps {
 }
 
 export const ProductCard = memo(function ProductCard({ product }: ProductCardProps) {
+    if (!product) return null;
+
     const isOutOfStock = product.status === 'SOLD';
     const addItem = useCartStore((state) => state.addItem);
 
@@ -30,7 +32,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                 <div className="relative aspect-video overflow-hidden bg-muted">
                     <Image
                         src={imgSrc || PLACEHOLDER_IMAGE}
-                        alt={product.name}
+                        alt={product?.name || 'Product Image'}
                         fill
                         className="object-cover transition-transform group-hover:scale-105"
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

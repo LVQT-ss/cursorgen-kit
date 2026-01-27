@@ -61,28 +61,42 @@ export class BlogService {
     // --- Admin ---
 
     // --- Admin ---
+    // --- Admin ---
     async createPost(userId: string, dto: CreateBlogPostDto) {
-        const { isPublished, tags, ...rest } = dto;
+        const { status, tags, ...rest } = dto;
+
+        // Map status to publishedAt logic
+        let publishedAt = null;
+        if (status === 'PUBLISHED') {
+            publishedAt = new Date();
+        }
+
         return this.prisma.blogPost.create({
             data: {
                 ...rest,
-                slugEn: rest.slugEn || rest.slugVi, // Fallback
-                titleEn: rest.titleEn || rest.titleVi, // Fallback
-                contentEn: rest.contentEn || rest.contentVi, // Fallback
+                status: status || 'DRAFT', // Ensure status is set
                 authorId: userId,
-                publishedAt: isPublished ? new Date() : null
+                publishedAt
             }
         });
     }
 
     async updatePost(id: string, dto: UpdateBlogPostDto) {
-        const { isPublished, tags, ...rest } = dto;
+        const { status, tags, ...rest } = dto;
+
+        const updateData: any = { ...rest };
+        if (status) {
+            updateData.status = status;
+            if (status === 'PUBLISHED') {
+                updateData.publishedAt = new Date();
+            } else if (status === 'DRAFT' || status === 'ARCHIVED') {
+                updateData.publishedAt = null;
+            }
+        }
+
         return this.prisma.blogPost.update({
             where: { id },
-            data: {
-                ...rest,
-                ...(isPublished !== undefined && { publishedAt: isPublished ? new Date() : null })
-            }
+            data: updateData
         });
     }
 

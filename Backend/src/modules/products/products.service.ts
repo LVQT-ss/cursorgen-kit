@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Inject } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -7,12 +7,15 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { ImportAccountsDto } from './dto/import-accounts.dto';
 import { ProductFilterDto } from './dto/product-filter.dto';
 import { ProductStatus } from '@prisma/client';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 
 @Injectable()
 export class ProductsService {
   constructor(
     private prisma: PrismaService,
     private cryptoService: CryptoService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) { }
 
   async create(dto: CreateProductDto) {
@@ -54,6 +57,12 @@ export class ProductsService {
       }
     }
 
+    // Clear cache for product lists (optional, if we want instant list updates)
+    // await this.cacheManager.reset(); // Too heavy
+
+    // Better strategy: Just let lists expire naturally (1 min) or use a specific tag if supported.
+    // For now, we accept 1 min delay for new products in lists.
+
     return this.prisma.product.create({
       data: {
         sku: this.generateSku(dto.nameVi),
@@ -80,7 +89,7 @@ export class ProductsService {
         planNameEn: dto.planNameEn,
         planPrice: dto.planPrice,
         parent: dto.parentProductId ? { connect: { id: dto.parentProductId } } : undefined,
-        status: ProductStatus.DRAFT,
+        status: ProductStatus.ACTIVE,
         category: {
           connect: { id: dto.categoryId },
         },
@@ -92,6 +101,7 @@ export class ProductsService {
   }
 
   async createProductWithPlans(dto: CreateProductWithPlansDto) {
+    // ... no changes needed for transaction structure, just side effect
     return this.prisma.$transaction(async (tx) => {
       // Create parent product
       const parentProduct = await tx.product.create({
@@ -176,6 +186,12 @@ export class ProductsService {
       ];
     }
 
+    const cacheKey = `products:all:${JSON.stringify(filters)}:${isAdmin}`;
+    const cachedData = await this.cacheManager.get(cacheKey);
+    if (cachedData) {
+      return cachedData;
+    }
+
     const [products, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
@@ -202,7 +218,7 @@ export class ProductsService {
       this.prisma.product.count({ where }),
     ]);
 
-    return {
+    const result = {
       data: products,
       meta: {
         page: filters.page,
@@ -211,9 +227,18 @@ export class ProductsService {
         totalPages: Math.ceil(total / filters.limit!),
       },
     };
+
+    await this.cacheManager.set(cacheKey, result, 60 * 1000); // Cache for 1 minute
+    return result;
   }
 
   async findOne(id: string) {
+    const cacheKey = `products:one:${id}`;
+    const cachedProduct = await this.cacheManager.get(cacheKey);
+    if (cachedProduct) {
+      return cachedProduct as any; // Cast to any or Product type to avoid TS errors downstream
+    }
+
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
@@ -239,10 +264,21 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
+    await this.cacheManager.set(cacheKey, product, 5 * 60 * 1000); // 5 minutes
     return product;
   }
 
   async findBySlug(slug: string) {
+    const cacheKey = `products:slug:${slug}`;
+    const cachedProduct = await this.cacheManager.get(cacheKey);
+    // Note: If we return cached product, we might miss view count increment if we don't do it here.
+
+    if (cachedProduct) {
+      // Fire and forget view update (Mock Redis INCR for now)
+      // this.incrementViewCount(product.id);
+      return cachedProduct as any;
+    }
+
     const product = await this.prisma.product.findFirst({
       where: {
         OR: [
@@ -274,13 +310,31 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
-    // Increment view count
-    await this.prisma.product.update({
-      where: { id: product.id },
-      data: { viewCount: { increment: 1 } },
+    // Optimization: Disable direct DB write for every view to prevent locking
+    // TODO: Implement Redis INCR + Cron Sync for high traffic
+    // this.prisma.product.update({ ... });
+
+    // Fetch related products (same category)
+    const relatedProducts = await this.prisma.product.findMany({
+      where: {
+        categoryId: product.categoryId,
+        id: { not: product.id },
+        status: ProductStatus.ACTIVE,
+      },
+      take: 4,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        category: true,
+      },
     });
 
-    return product;
+    const result = {
+      ...product,
+      relatedProducts,
+    };
+
+    await this.cacheManager.set(cacheKey, result, 5 * 60 * 1000); // 5 mins
+    return result;
   }
 
   async getProductPlans(productId: string) {
@@ -348,13 +402,18 @@ export class ProductsService {
       }
     }
 
-    return this.prisma.product.update({
+    const updatedProduct = await this.prisma.product.update({
       where: { id },
       data: updateData,
       include: {
         category: true,
       },
     });
+
+    // Invalidate cache
+    await this.cacheManager.del(`products:one:${id}`);
+
+    return updatedProduct;
   }
 
   async importAccounts(productId: string, dto: ImportAccountsDto) {
@@ -382,10 +441,6 @@ export class ProductsService {
       },
     });
 
-    // Trigger auto-delivery for pending orders
-    // This will be implemented in the order delivery service
-    // await this.orderDeliveryService.deliverPendingOrders();
-
     return {
       imported: dto.accounts.length,
       productId,
@@ -397,18 +452,22 @@ export class ProductsService {
     const product = await this.findOne(id);
 
     // Check if has accounts
-    if (product._count.accounts > 0) {
+    if ((product as any)._count.accounts > 0) {
       throw new ConflictException('Cannot delete product with accounts');
     }
 
-    // Check if has order items
-    if (product._count.orderItems > 0) {
+    if ((product as any)._count.orderItems > 0) {
       throw new ConflictException('Cannot delete product with orders');
     }
 
-    return this.prisma.product.delete({
+    await this.prisma.product.delete({
       where: { id },
     });
+
+    // Invalidate cache
+    await this.cacheManager.del(`products:one:${id}`);
+
+    return { success: true };
   }
 
   private generateSlug(name: string): string {

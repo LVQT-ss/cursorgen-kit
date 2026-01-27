@@ -124,6 +124,21 @@ interface ApiResponse<T> {
     totalPages: number;
   };
 }
+
+### 6. Testing Requirements
+
+```typescript
+// ❌ KHÔNG commit chức năng quan trọng mà thiếu test
+class PaymentService {
+  processPayment() { ... } // Logic tiền bạc -> Rủi ro cao
+}
+
+// ✅ LUÔN viết Unit Test cho logic nghiệp vụ
+// payment.service.spec.ts phải cover các cases:
+// - Balance đủ -> Trừ tiền, Success
+// - Balance thiếu -> Throw Exception
+// - Concurrency -> Xử lý double spending
+```
 ```
 
 ---

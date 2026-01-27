@@ -10,7 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { toast } from 'sonner';
-import { ordersApi } from '@/lib/api/orders.api';
+import { ordersApi, CreateOrderDto } from '@/lib/api/orders.api';
 
 export function CheckoutForm() {
     const router = useRouter();
@@ -38,21 +38,28 @@ export function CheckoutForm() {
         setIsProcessing(true);
 
         try {
-            const orderData = {
-                items: items.map(item => ({
-                    productId: item.product.id,
-                    productName: item.product.name,
-                    productSku: item.product.sku || item.product.slug, // Fallback if sku missing
-                    quantity: 1, // Store only supports single item per row for now
-                    unitPrice: Number(item.product.price),
-                    totalPrice: Number(item.product.price) // * quantity
-                })),
-                paymentMethod,
-                subtotal: Number(total),
+            const orderPoints = Math.floor(total / 1000); // 1 point per 1000 VND
+
+            const orderData: CreateOrderDto = {
+                items: items.map(item => {
+                    const saneItem = {
+                        productId: item.product.id,
+                        productName: item.product.name || (item.product as any).nameVi || (item.product as any).nameEn || 'Unknown Product',
+                        productSku: item.product.sku || item.product.slug, // Fallback if sku missing
+                        quantity: 1, // Store only supports single item per row for now
+                        unitPrice: Number(item.product.price),
+                        totalPrice: Number(item.product.price) // * quantity
+                    };
+                    return saneItem;
+                }),
+                paymentMethod: paymentMethod, // Changed from selectedMethod to paymentMethod
+                subtotal: Number(total), // Changed from totalAmount to total
                 discount: 0,
-                total: Number(total),
-                note: `Order via Checkout`
+                total: Number(total), // Changed from totalAmount to total, and added comment
+                note: 'Order via Website', // Changed from `Order via Checkout`
             };
+
+            console.log('Submitting Order Payload:', JSON.stringify(orderData, null, 2));
 
             const response = await ordersApi.createOrder(orderData);
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { servicesApi } from '@/lib/api/services.api';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 import { ServiceSelector } from '@/components/features/services/ServiceSelector';
 import type { TopupService } from '@/types';
 
@@ -10,11 +10,8 @@ interface Props {
 }
 
 export function TopupPageContent({ initialData }: Props) {
-    const { data, isLoading } = useQuery({
-        queryKey: ['topup-services'],
-        queryFn: servicesApi.getTopupServices,
-        initialData: initialData ? { success: true, message: 'Initial ISR', data: initialData } : undefined,
-    });
+    const data = useLiveQuery(() => db.topupServices.toArray()) || [];
+    const isLoading = false; // LiveQuery is always "loading" until data appears, or we can assume hydration from SyncManager
 
     return (
         <div className="container py-8">
@@ -26,7 +23,7 @@ export function TopupPageContent({ initialData }: Props) {
             {isLoading ? (
                 <div>Loading services...</div>
             ) : (
-                <ServiceSelector services={data?.data || []} />
+                <ServiceSelector services={data} />
             )}
         </div>
     );

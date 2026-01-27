@@ -33,8 +33,9 @@ export class TopupController {
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.topupService.findOne(id);
+    findOne(@Param('id') id: string, @Req() req) {
+        const userId = req.user.role === UserRole.ADMIN ? undefined : req.user.id;
+        return this.topupService.findOne(id, userId);
     }
 
     @Patch(':id/status')

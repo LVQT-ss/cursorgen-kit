@@ -16,6 +16,11 @@ export async function getCachedOrFetch<T>(
     fetchFn: () => Promise<T[]>,
     options?: { forceRefresh?: boolean }
 ): Promise<T[]> {
+    // 0. Server-Side Safety Check
+    if (!db) {
+        return fetchFn();
+    }
+
     const table = db[tableName] as any;
 
     // 1. Try to get from Cache

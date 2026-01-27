@@ -32,14 +32,21 @@ export interface CachedSkin {
     price: number;
     image?: string;
     isAvailable: boolean;
+    rarity: string;
+    wear: string;
+    float: number;
+    stickers?: string[];
     cachedAt: number;
 }
 
 export interface CachedTopupService {
     id: string;
-    slug: string;
-    name: string;
+    slugVi: string;
+    slugEn: string;
+    nameVi: string;
+    nameEn: string;
     gameCode: string;
+    image?: string;
     pricingOptions: any[]; // Store JSON as object
     cachedAt: number;
 }
@@ -97,7 +104,14 @@ export interface ResponseCache {
     cachedAt: number;
 }
 
-export const db = new DailyAccDB();
+// Safe DB Access
+let dbInstance: DailyAccDB | null = null;
+
+if (typeof window !== 'undefined') {
+    dbInstance = new DailyAccDB();
+}
+
+export const db = dbInstance as DailyAccDB;
 
 // --- Configuration ---
 export const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 Hours

@@ -78,4 +78,13 @@ We established a "Safety Net" to prevent regression bugs.
 
 ### ✅ Completed: Phase 3 (Security/Performance)
 -   **Rate Limiting**: Enabled Global `ThrottlerGuard` using `@nestjs/throttler`.
-    -   *Result*: The API is now protected against brute-force and DDoS attacks.
+
+### ✅ Completed: Phase 4 (Data Optimization - Sync Everything)
+-   **Global Sync Endpoint**: Implemented `/api/v1/sync/full-dump` to deliver Categories, Products, Skins, Topup Services, and Blog Posts in a single request.
+-   **SyncManager (Frontend)**: Implemented logic to fetch and hydrate **IndexedDB** on app launch.
+-   **Offline-First Architecture**: Refactored Topup, Skins, and Blog pages to read directly from local DB provided by Dexie.js. Zero API calls for browsing.
+
+### ✅ Completed: Phase 6 (Admin Operations)
+-   **Topup Management**: built `/admin/topup` with pending requests table and approval workflow (decrypted credentials view).
+-   **Withdraw Management**: built `/admin/withdraw` to payout requests with Approve/Reject/Complete actions.
+-   **Blog Editor**: built `/admin/blog` with bilingual (Vi/En) editor, SEO fields, and publishing controls.

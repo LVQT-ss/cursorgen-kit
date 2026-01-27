@@ -90,7 +90,9 @@ describe('Phase 6: Admin Blog (E2E)', () => {
                 .set('Authorization', `Bearer ${adminToken}`)
                 .send({
                     titleVi: 'Tin tuc', slugVi: 'tin-tuc',
-                    contentVi: '...', isPublished: true,
+                    titleEn: 'News', slugEn: 'news', // Required fields
+                    contentVi: '...', contentEn: '...', // Required fields
+                    status: 'PUBLISHED',
                     categoryId: blogCategoryId
                 })
                 .expect(201);

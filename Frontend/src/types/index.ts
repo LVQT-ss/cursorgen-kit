@@ -44,6 +44,24 @@ export interface Product {
     category?: Category;
     attributes?: Record<string, any>;
     createdAt: string;
+    relatedProducts?: Product[];
+    // Plan fields
+    planType?: string;
+    planNameVi?: string;
+    planNameEn?: string;
+    planPrice?: number;
+    parentProductId?: string;
+}
+
+export interface ProductPlan {
+    id: string;
+    planType: string;
+    planNameVi: string;
+    planNameEn: string;
+    planPrice: number;
+    price: number;
+    stockCount: number;
+    soldCount: number;
 }
 
 export interface Category {

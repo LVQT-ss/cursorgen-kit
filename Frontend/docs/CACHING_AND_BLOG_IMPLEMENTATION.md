@@ -1,27 +1,60 @@
 # Caching & Blog Implementation (2026-01-25)
 
-## 1. Caching System Architecture
+## 1. Hybrid Sync Architecture (Offline-First + SSR)
 
-We have implemented a **hybrid caching strategy** to ensure high performance (SEO) and offline capability.
+We have evolved from simple caching to a **"Sync Everything" Architecture**. This ensures the best of both worlds: **SEO (Server)** and **Instant Performance (Client)**.
 
-### 1.1 Layer 1: ISR (Incremental Static Regeneration)
--   **Purpose**: Server-side caching for SEO and fast initial load (TTFB).
--   **Mechanism**: Next.js renders the page on the server and caches the HTML.
--   **Configuration**:
-    -   `revalidate = 86400` (24 hours): Products, Topup, Skins.
-    -   `revalidate = 604800` (1 week): Blog Pages.
+### 1.1 The "Sync Manager" (The Warehouse Keeper)
+Instead of fetching small pieces of data repeatedly, we sync the entire product catalog to the user's device.
+-   **Role**: A background service (`SyncManager.ts`) that runs on the client.
+-   **Trigger**: On App Mount, it asks the server: *"What is the latest version timestamp?"*
+-   **Action**:
+    -   If Server Version > Local Version: **Download FULL DUMP** (Products, Skins, Topup, Blogs).
+    -   If Local DB is Empty: **Force Sync**.
+-   **Result**: The user always has a complete, up-to-date database inside their browser.
 
-### 1.2 Layer 2: IndexedDB (Client Persistence)
--   **Purpose**: Offline support and instant navigation for returning users.
--   **Mechanism**: Wraps API calls to check `Dexie` (IndexedDB) before fetching from network.
--   **Library**: `dexie` + Custom Wrappers (`getCachedOrFetch`, `getCachedQuery`).
+### 1.2 The "Server Bypass" (Vital for Next.js SSR)
+Next.js Server Components run on Node.js and **checking IndexedDB** causes a crash (`IDBDatabase is not defined`).
+We implemented a Smart Bypass in `cache-utils.ts` and `query-cache.ts`:
 
-### 1.3 Caching Flow
-1.  **Request**: Component requests data (e.g., `servicesApi.getTopupServices()`).
-2.  **Check DB**: `getCachedOrFetch` checks Dexie table `topupServices`.
-3.  **Hit**: If data exists and is fresh (< 24h), return immediately (0ms).
-4.  **Miss/Stale**: Fetch from API -> Update Dexie -> Return data.
-5.  **Fallback**: If API fails (offline) and stale data exists, return stale data.
+```typescript
+// Shared Data Fetching Logic
+export async function getCachedOrFetch(key, fetchFn) {
+    // 1. Server Side Check
+    if (typeof window === 'undefined' || !db) {
+        return fetchFn(); // DIRECT API CALL (No Cache)
+    }
+
+    // 2. Client Side: Check IndexedDB
+    const data = await db.table.get(key);
+    if (data) return data; // 0ms Latency
+
+    // 3. Client Fallback
+    return fetchFn(); // Fetch & Save to DB
+}
+```
+
+### 1.3 The Complete Data Function
+1.  **First Visit (SSR)**:
+    -   User requests `dailyacc247.com`.
+    -   **Server** calls Backend API directly.
+    -   **Server** renders full HTML (Good for SEO).
+    -   **User** sees the page immediately.
+
+2.  **Background Sync**:
+    -   Browser executes JavaScript.
+    -   `SyncManager` detects data is old (or empty).
+    -   `SyncManager` downloads the latest catalog and populates **IndexedDB**.
+
+3.  **Navigation (Client-Side)**:
+    -   User clicks "Topup Services".
+    -   App queries **IndexedDB** instead of API.
+    -   Page loads **instantly** (Local Disk Speed).
+
+4.  **Live Updates**:
+    -   Admin updates a price.
+    -   Client detects `serverVersion` changed.
+    -   Client auto-syncs the new price.
 
 ---
 

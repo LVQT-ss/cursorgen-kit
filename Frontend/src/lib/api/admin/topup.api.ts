@@ -1,27 +1,33 @@
 import { apiClient } from '../client';
-import type { TopupRequest, TopupCredentials, ApiResponse } from '@/types';
+import { ApiResponse, TopupRequest, TopupCredentials } from '@/types';
+
+export interface UpdateTopupStatusDto {
+    status: 'COMPLETED' | 'FAILED'; // 'COMPLETED' = Approve, 'FAILED' = Reject
+    adminNote?: string;
+}
 
 export const adminTopupApi = {
-    // Get list of pending topup requests
+    // Get pending requests
     async getPendingRequests() {
         return apiClient.get<any, ApiResponse<TopupRequest[]>>('/topup/admin/pending');
     },
 
-    // Get decrypted credentials for specific request
-    async getCredentials(requestId: string) {
-        return apiClient.get<any, ApiResponse<TopupCredentials>>(`/topup/admin/${requestId}/credentials`);
+    // Get specific request details including decrypted credentials
+    async getCredentials(id: string) {
+        return apiClient.get<any, ApiResponse<TopupCredentials>>(`/topup/admin/${id}/credentials`);
     },
 
-    // Mark request as completed
+    // Approve (Complete) or Reject (Fail) a request
+    async updateStatus(id: string, data: UpdateTopupStatusDto) {
+        return apiClient.patch<any, ApiResponse<TopupRequest>>(`/topup/${id}/status`, data);
+    },
+
+    // Helpers matching documentation
     async completeRequest(requestId: string) {
-        return apiClient.patch(`/topup/${requestId}/status`, { status: 'COMPLETED' });
+        return this.updateStatus(requestId, { status: 'COMPLETED' });
     },
 
-    // Mark request as failed/cancelled
     async failRequest(requestId: string, adminNote: string) {
-        return apiClient.patch(`/topup/${requestId}/status`, {
-            status: 'FAILED',
-            adminNote
-        });
+        return this.updateStatus(requestId, { status: 'FAILED', adminNote });
     }
 };

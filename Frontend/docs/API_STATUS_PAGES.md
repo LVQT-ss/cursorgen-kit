@@ -35,10 +35,10 @@ This document tracks the integration status between the Frontend (Next.js) and B
 ### 4. Services (Topup & Skins)
 | Feature | Backend Endpoint | Frontend Implementation | Status | Note |
 |:---|:---|:---|:---|:---|
-| **Topup List** | `GET /topup` | `services.api.ts` | ✅ **Fully Integrated** | DB Seeded & Verified. |
+| **Topup List** | N/A (IndexedDB) | `TopupPageContent.tsx` | ✅ **Offline First** | Zero API calls. |
 | **Topup Detail** | N/A | `services.api.ts` | ✅ **Fully Integrated** | DB Seeded & Verified. |
 | **Create Topup** | `POST /topup` | `services.api.ts` | ✅ **Fully Integrated** | Submits request to backend. |
-| **Skins List** | `GET /skins` | `services.api.ts` | ✅ **Fully Integrated** | Calls `apiClient.get`. |
+| **Skins List** | N/A (IndexedDB) | `SkinsPageContent.tsx` | ✅ **Offline First** | Zero API calls. |
 | **Create Trade** | `POST /skins` | `services.api.ts` | ✅ **Fully Integrated** | Submits trade request to backend. |
 
 ### 5. Admin Dashboard (PARTIAL)
@@ -47,7 +47,9 @@ This document tracks the integration status between the Frontend (Next.js) and B
 | **Access Control** | N/A | `AdminLayout.tsx` | ✅ **Fully Integrated** | Role-based Guard (`ADMIN`/`SUPER_ADMIN`). |
 | **Create Product**| `POST /products` | `products.api.ts` | ✅ **Fully Integrated** | Form submits to API. |
 | **Manage Orders** | `GET /orders/admin` | `orders.api.ts` | ✅ **Fully Integrated** | Lists real orders with status update. |
-| **Manage Users** | `GET /users` | `/admin/users` | ⚠️ **Mock Data** | Placeholder UI. |
+| **Manage Topup** | `GET /topup/admin` | `/admin/topup` | ✅ **Fully Integrated** | View Creds & Approve. |
+| **Manage Withdraw**| `GET /withdraw/admin`| `/admin/withdraw` | ✅ **Fully Integrated** | Pay & Approve. |
+| **Manage Blog**   | `GET /blog/admin` | `/admin/blog` | ✅ **Fully Integrated** | Create/Edit Posts. |
 
 ### 6. User Profile
 | Feature | Backend Endpoint | Frontend Implementation | Status | Note |

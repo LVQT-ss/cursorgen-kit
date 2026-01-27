@@ -24,6 +24,34 @@ async function main() {
 
   console.log('✅ Admin user created:', admin.email);
 
+  // Create Test Users
+  const user1 = await prisma.user.upsert({
+    where: { email: 'user1@test.com' },
+    update: {},
+    create: {
+      email: 'user1@test.com',
+      passwordHash,
+      fullName: 'Nguyen Van Test 1',
+      role: 'CUSTOMER',
+      status: 'ACTIVE',
+      walletBalance: 1500000,
+    },
+  });
+
+  const user2 = await prisma.user.upsert({
+    where: { email: 'user2@test.com' },
+    update: {},
+    create: {
+      email: 'user2@test.com',
+      passwordHash,
+      fullName: 'Tran Van Ban',
+      role: 'CUSTOMER',
+      status: 'BANNED',
+      walletBalance: 0,
+    },
+  });
+  console.log('✅ Test users created');
+
   // Create sample categories
   const gameAccountsCategory = await prisma.category.upsert({
     where: { slugVi: 'tai-khoan-game' },
@@ -436,6 +464,167 @@ async function main() {
   }
 
   console.log('✅ Chat scripts created');
+
+  // Create Settings
+  const defaultSettings = [
+    { key: 'BANNER_HOME', value: { url: '/images/banner-home.jpg', link: '/products' }, group: 'UI' },
+    { key: 'CONTACT_INFO', value: { phone: '0901234567', email: 'support@dailyacc247.com', facebook: 'fb.com/dailyacc247' }, group: 'GENERAL' },
+    { key: 'BANK_INFO', value: { bankName: 'MB Bank', accountNum: '123456789', accountName: 'NGUYEN VAN A' }, group: 'PAYMENT' },
+    { key: 'AUTO_BANK_CONFIG', value: { apiKey: 'demo-api-key', webhookSecret: 'demo-secret' }, group: 'SYSTEM' },
+  ];
+
+  for (const setting of defaultSettings) {
+    await prisma.setting.upsert({
+      where: { key: setting.key },
+      update: {},
+      create: {
+        key: setting.key,
+        value: setting.value,
+        group: setting.group,
+      },
+    });
+  }
+  console.log('✅ Settings created');
+
+  // Wallet Transactions for Admin (Simulation)
+  await prisma.walletTransaction.createMany({
+    data: [
+      {
+        userId: admin.id,
+        type: 'DEPOSIT',
+        amount: 5000000,
+        balanceBefore: 0,
+        balanceAfter: 5000000,
+        note: 'Nạp tiền khởi tạo',
+        createdAt: new Date(Date.now() - 86400000 * 2), // 2 days ago
+      },
+      {
+        userId: admin.id,
+        type: 'PURCHASE',
+        amount: -200000,
+        balanceBefore: 5000000,
+        balanceAfter: 4800000,
+        note: 'Mua acc test',
+        createdAt: new Date(Date.now() - 86400000), // 1 day ago
+      }
+    ]
+  });
+  console.log('✅ Wallet transactions created');
+
+  // Create Leaderboard for Admin
+  await prisma.leaderboard.upsert({
+    where: { userId: admin.id },
+    update: {},
+    create: {
+      userId: admin.id,
+      walletBalance: 4800000,
+      totalOrders: 1,
+      totalSpent: 200000,
+      totalTopups: 1,
+      totalSkinTrades: 0,
+    }
+  });
+  console.log('✅ Leaderboard created');
+
+  // Create Notifications
+  await prisma.notification.createMany({
+    data: [
+      {
+        userId: admin.id,
+        titleVi: 'Chào mừng thành viên mới',
+        titleEn: 'Welcome new member',
+        messageVi: 'Chào mừng bạn đến với DailyAcc247!',
+        messageEn: 'Welcome to DailyAcc247!',
+        type: 'SYSTEM',
+        isRead: false,
+      },
+      {
+        userId: admin.id,
+        titleVi: 'Khuyến mãi nạp tiền',
+        titleEn: 'Top-up promotion',
+        messageVi: 'Tặng 10% giá trị nạp trong hôm nay.',
+        messageEn: 'Get 10% bonus on top-up today.',
+        type: 'PROMOTION',
+        isRead: true,
+      }
+    ]
+  });
+  console.log('✅ Notifications created');
+
+
+  // Create Sample Orders
+  const order1 = await prisma.order.create({
+    data: {
+      userId: admin.id,
+      status: 'COMPLETED',
+      orderNumber: 'ORD-TEST-001',
+      subtotal: 500000,
+      total: 500000,
+      customerEmail: admin.email,
+      items: {
+        create: {
+          productId: lolAccount.id,
+          unitPrice: 500000,
+          totalPrice: 500000,
+          quantity: 1,
+          productName: lolAccount.nameVi,
+          productSku: lolAccount.sku,
+        }
+      }
+    }
+  });
+
+  await prisma.order.create({
+    data: {
+      userId: user1.id,
+      status: 'PENDING',
+      orderNumber: 'ORD-TEST-002',
+      subtotal: 200000,
+      total: 200000,
+      customerEmail: user1.email,
+      items: {
+        create: {
+          productId: lolAccount.id,
+          unitPrice: 200000,
+          totalPrice: 200000,
+          quantity: 1,
+          productName: 'Random Product',
+          productSku: 'RANDOM-SKU',
+        }
+      }
+    }
+  });
+  console.log('✅ Sample orders created');
+
+  // Create Topup Requests
+  await prisma.topupRequest.create({
+    data: {
+      userId: user1.id,
+      serviceId: lolTopup.id,
+      requestNumber: 'TR-001',
+      topupAmount: 100,
+      price: 22000,
+      status: 'PENDING',
+      gameUsername: 'testuser_lol',
+      gamePassword: 'password123',
+    }
+  });
+  console.log('✅ Sample topup requests created');
+
+  // Create Withdraw Requests
+  await prisma.withdrawRequest.create({
+    data: {
+      userId: user1.id,
+      requestNumber: 'WR-001',
+      amount: 500000,
+      bankName: 'Vietcombank',
+      bankAccount: '001100223344',
+      bankHolder: 'NGUYEN VAN TEST',
+      status: 'PENDING',
+    }
+  });
+  console.log('✅ Sample withdraw requests created');
+
   console.log('🎉 Database seeded successfully!');
 }
 

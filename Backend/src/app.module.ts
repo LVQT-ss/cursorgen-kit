@@ -3,6 +3,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { APP_FILTER, APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { CacheModule } from '@nestjs/cache-manager';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from './config/config.module';
@@ -60,6 +61,17 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
       inject: [ConfigService],
     }),
 
+    // Memory Cache (Global)
+    CacheModule.registerAsync({
+      isGlobal: true,
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        ttl: 60 * 1000, // 1 minute default
+        max: 100, // max 100 items in memory
+      }),
+      inject: [ConfigService],
+    }),
+
     // Custom configuration with validation
     ConfigModule,
 
@@ -69,7 +81,7 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         throttlers: [{
-          ttl: config.get('rateLimit.ttl'),
+          ttl: config.get('rateLimit.ttl') * 1000,
           limit: config.get('rateLimit.max'),
         }],
         storage: new RedisThrottlerStorageService(config),

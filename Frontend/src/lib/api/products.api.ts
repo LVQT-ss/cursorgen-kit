@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import type { Product, Category, ProductFilters, ApiResponse, PaginationMeta } from '@/types';
+import type { Product, Category, ProductFilters, ApiResponse, PaginationMeta, ProductPlan } from '@/types';
 
 // Mock data for development until backend is ready
 const MOCK_PRODUCTS: Product[] = Array.from({ length: 20 }).map((_, i) => ({
@@ -30,17 +30,39 @@ export const productsApi = {
     async getProducts(filters: ProductFilters) {
         const cacheKey = `products-${JSON.stringify(filters)}`;
         return getCachedQuery(cacheKey, async () => {
-            return await apiClient.get<any, ApiResponse<Product[]>>('/products', { params: filters });
+            const res = await apiClient.get<any, ApiResponse<Product[]>>('/products', { params: filters });
+            const data = (res as any).data;
+            const items = Array.isArray(data) ? data : (data?.data || []);
+
+            // Map Backend fields (slugVi, nameVi) to Frontend ID (slug, name)
+            return items.map((p: any) => ({
+                ...p,
+                name: p.nameVi || p.nameEn || p.name,
+                slug: p.slugVi || p.slugEn || p.slug,
+                thumbnail: p.thumbnail || '/images/product-placeholder.png'
+            }));
         });
     },
 
     async getAdminProducts(filters: ProductFilters) {
-        return apiClient.get<any, ApiResponse<Product[]>>('/products', { params: filters });
+        return apiClient.get<any, ApiResponse<Product[]>>('/products/admin/all', { params: filters });
+    },
+
+    async getProductPlans(productId: string) {
+        return apiClient.get<any, ApiResponse<ProductPlan[]>>(`/products/${productId}/plans`);
     },
 
     async getProductById(id: string) {
         return getCachedQuery(`product-${id}`, async () => {
-            return await apiClient.get<any, ApiResponse<Product>>(`/products/${id}`);
+            const res = await apiClient.get<any, ApiResponse<Product>>(`/products/${id}`);
+            const p = (res as any).data || res; // Handle potential unwrapping
+            if (!p) return null;
+            return {
+                ...p,
+                name: p.nameVi || p.nameEn || p.name,
+                slug: p.slugVi || p.slugEn || p.slug,
+                thumbnail: p.thumbnail || '/images/product-placeholder.png'
+            };
         });
     },
 
@@ -52,24 +74,24 @@ export const productsApi = {
                 ...p,
                 name: p.nameVi || p.nameEn || p.name,
                 slug: p.slugVi || p.slugEn || p.slug,
+                relatedProducts: p.relatedProducts ? p.relatedProducts.map(mapProduct) : [],
             });
 
-            if (response && (response.slugVi || response.slugEn || response.id)) {
+            if (response?.data) {
+                return mapProduct(response.data);
+            } else if (response && (response.slugVi || response.slugEn || response.id)) {
                 return mapProduct(response);
-            } else if (response?.data) {
-                const p = response.data;
-                response.data = mapProduct(p);
-                return response;
             }
             return response;
         });
     },
 
     async getCategories() {
-        return getCachedOrFetch('categories', async () => {
-            const res = await apiClient.get<any, ApiResponse<Category[]>>('/categories');
-            return res.data;
-        }).then(data => ({ success: true, data, message: 'From Cache' }));
+        // Bypass cache to ensure fresh IDs from DB
+        const res = await apiClient.get<any, ApiResponse<Category[]>>('/categories');
+        const data = (res as any).data;
+        const items = Array.isArray(data) ? data : (data?.data || []);
+        return { success: true, data: items, message: 'Fresh Data' };
     },
 
     async createProduct(data: any) {
@@ -82,5 +104,13 @@ export const productsApi = {
 
     async deleteProduct(id: string) {
         return apiClient.delete<any, ApiResponse<void>>(`/products/${id}`);
+    },
+
+    async createProductWithPlans(data: any) {
+        return apiClient.post<any, ApiResponse<Product>>('/products/with-plans', data);
+    },
+
+    async importAccounts(id: string, data: { accounts: any[] }) {
+        return apiClient.post(`/products/${id}/import-accounts`, data);
     }
 };

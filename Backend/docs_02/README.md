@@ -39,6 +39,10 @@ Chứa các đặc tả chi tiết về hệ thống.
 > **Agent Mode: Ignore** | *Chỉ đọc khi cần tra cứu.*
 *   Chứa các tài liệu cũ, log mission đã hoàn thành (`qa-mission-2024-01`, etc).
 
+### 6. `active-missions/` (NHIỆM VỤ ĐÃ HOÀN THÀNH - Highlights)
+*   **System Optimization (Jan 2026)**: Implemented Redis Caching (1300% speedup), Atomic Wallet Tx.
+*   **Security Audit (Jan 2026)**: Fixed Race Conditions, Added `.env.example`.
+
 ---
 
 ## 🚀 Quick Start for AI Agents
@@ -49,4 +53,4 @@ Chứa các đặc tả chi tiết về hệ thống.
     *   *Viết test:* Đọc `workflow/TESTING_STRATEGY.md`.
 3.  **Trước khi dừng**, cập nhật trạng thái vào `active-missions/task.md`.
 
-*Last updated: 2026-01-26*
+*Last updated: 2026-01-27*

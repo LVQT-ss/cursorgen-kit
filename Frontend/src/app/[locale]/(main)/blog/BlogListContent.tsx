@@ -1,7 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { blogApi } from '@/lib/api/blog.api';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
@@ -15,13 +15,12 @@ interface Props {
 }
 
 export function BlogListContent({ initialPosts, initialMeta }: Props) {
-    const { data, isLoading } = useQuery({
-        queryKey: ['blog-posts', { page: 1 }],
-        queryFn: () => blogApi.getPosts({ page: 1 }),
-        initialData: initialPosts ? { data: { data: initialPosts, meta: initialMeta }, success: true, message: 'Initial ISR' } as any : undefined,
-    });
+    // Use IndexedDB
+    const data = useLiveQuery(() => db.blogPosts.toArray()) || [];
+    const isLoading = false;
 
-    const posts = data?.data?.data || [];
+    // Convert cached posts to component format if needed (CachedBlogPost vs BlogPost)
+    const posts = data;
 
     return (
         <div className="container py-8">

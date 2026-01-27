@@ -27,7 +27,10 @@ export function ProductPageContent({ slug, initialData }: { slug: string; initia
         );
     }
 
-    if (!data?.data) {
+    // Handle potential double wrapping from API response or ISR initial data
+    const product = data?.data?.data ? data.data.data : (data?.data || data);
+
+    if (!product || !product.name) {
         return (
             <div className="container py-20 text-center">
                 <h1 className="text-2xl font-bold">Product Not Found</h1>
@@ -37,7 +40,7 @@ export function ProductPageContent({ slug, initialData }: { slug: string; initia
 
     return (
         <div className="container py-8">
-            <ProductDetail product={data.data} />
+            <ProductDetail product={product} />
         </div>
     );
 }

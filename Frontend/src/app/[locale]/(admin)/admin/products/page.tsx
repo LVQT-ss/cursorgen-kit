@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import {
     Table,
     TableBody,
@@ -19,21 +20,19 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-// Mock Data
-const products = [
-    { id: '1', name: 'Game Account Lv.100', category: 'Game Account', price: 500000, status: 'ACTIVE', stock: 1 },
-    { id: '2', name: 'Random Skin Key', category: 'Services', price: 120000, status: 'ACTIVE', stock: 999 },
-    { id: '3', name: 'AK-47 | Asiimov', category: 'Skins', price: 450000, status: 'SOLD', stock: 0 },
-];
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { productsApi } from '@/lib/api/products.api';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { AccountImportModal } from '@/components/features/admin/products/AccountImportModal';
+import { ProductPlansModal } from '@/components/features/admin/products/ProductPlansModal';
 
 export default function AdminProductsPage() {
     const router = useRouter();
     const queryClient = useQueryClient();
+    const [selectedProductId, setSelectedProductId] = React.useState<string | null>(null);
+    const [isImportOpen, setIsImportOpen] = React.useState(false);
+    const [isPlansOpen, setIsPlansOpen] = React.useState(false);
 
     const { data, isLoading } = useQuery({
         queryKey: ['admin-products'],
@@ -59,6 +58,7 @@ export default function AdminProductsPage() {
 
     if (isLoading) return <div>Loading products...</div>;
 
+    // Handle double-wrapped data
     const products = Array.isArray(data) ? data :
         Array.isArray((data as any)?.data) ? (data as any).data :
             (Array.isArray((data as any)?.data?.data) ? (data as any).data.data : []);
@@ -110,6 +110,14 @@ export default function AdminProductsPage() {
                                         <DropdownMenuContent align="end">
                                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                             <DropdownMenuItem onClick={() => router.push(`/admin/products/edit/${product.id}`)}>Edit Product</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => {
+                                                setSelectedProductId(product.id);
+                                                setIsImportOpen(true);
+                                            }}>Import Accounts</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => {
+                                                setSelectedProductId(product.id);
+                                                setIsPlansOpen(true);
+                                            }}>Manage Plans (Variants)</DropdownMenuItem>
                                             <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(product.id)}>Delete Product</DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
@@ -124,6 +132,18 @@ export default function AdminProductsPage() {
                     </TableBody>
                 </Table>
             </div>
+
+            <AccountImportModal
+                isOpen={isImportOpen}
+                productId={selectedProductId}
+                onClose={() => setIsImportOpen(false)}
+            />
+
+            <ProductPlansModal
+                isOpen={isPlansOpen}
+                productId={selectedProductId}
+                onClose={() => setIsPlansOpen(false)}
+            />
         </div>
     );
 }

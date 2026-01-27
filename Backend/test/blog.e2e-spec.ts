@@ -101,7 +101,7 @@ describe('BlogModule (E2E)', () => {
             slugEn: 'new-post',
             contentVi: '<p>Nội dung</p>',
             contentEn: '<p>Content</p>',
-            isPublished: true,
+            status: 'PUBLISHED',
         };
 
         it('✅ Should allow Admin to create a post', async () => {
