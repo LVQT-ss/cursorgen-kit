@@ -23,6 +23,11 @@ const navItems = [
         icon: Package,
     },
     {
+        title: 'Categories',
+        href: '/admin/categories',
+        icon: LayoutDashboard, // Repurposing LayoutDashboard or use layers if available
+    },
+    {
         title: 'Topup Requests',
         href: '/admin/topup',
         icon: ShoppingBag,

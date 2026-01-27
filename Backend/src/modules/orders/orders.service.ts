@@ -346,7 +346,12 @@ export class OrdersService {
             },
           },
           items: {
-            include: {
+            select: {
+              id: true,
+              productName: true,
+              productSku: true,
+              quantity: true,
+              productId: true,
               product: {
                 select: {
                   id: true,

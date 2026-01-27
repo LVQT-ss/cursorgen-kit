@@ -1,28 +1,6 @@
 import { apiClient } from './client';
 import type { Product, Category, ProductFilters, ApiResponse, PaginationMeta, ProductPlan } from '@/types';
 
-// Mock data for development until backend is ready
-const MOCK_PRODUCTS: Product[] = Array.from({ length: 20 }).map((_, i) => ({
-    id: `prod-${i + 1}`,
-    sku: `MOCK-SKU-${i + 1}`,
-    slug: `game-account-${i + 1}`,
-    name: `Game Account Level ${i * 10 + 50} - Rare Skins`,
-    description: 'Full access, email changeable, instant delivery.',
-    price: (i + 1) * 100000,
-    originalPrice: (i + 1) * 120000,
-    thumbnail: `/images/product-placeholder.png`, // Placeholder
-    images: [],
-    status: 'ACTIVE',
-    categoryId: i % 2 === 0 ? 'cat-1' : 'cat-2',
-    createdAt: new Date().toISOString(),
-}));
-
-const MOCK_CATEGORIES: Category[] = [
-    { id: 'cat-1', name: 'League of Legends', slug: 'lol' },
-    { id: 'cat-2', name: 'Valorant', slug: 'valorant' },
-    { id: 'cat-3', name: 'Genshin Impact', slug: 'genshin' },
-];
-
 import { getCachedOrFetch } from '../db/cache-utils';
 import { getCachedQuery } from '../db/query-cache';
 
@@ -45,7 +23,18 @@ export const productsApi = {
     },
 
     async getAdminProducts(filters: ProductFilters) {
-        return apiClient.get<any, ApiResponse<Product[]>>('/products/admin/all', { params: filters });
+        return getCachedQuery(`admin-products-${JSON.stringify(filters)}`, async () => {
+            const res = await apiClient.get<any, ApiResponse<Product[]>>('/products/admin/all', { params: filters });
+            const data = (res as any).data;
+            const items = Array.isArray(data) ? data : (data?.data || []);
+
+            return items.map((p: any) => ({
+                ...p,
+                name: p.nameVi || p.nameEn || p.name,
+                slug: p.slugVi || p.slugEn || p.slug,
+                thumbnail: p.thumbnail || '/images/product-placeholder.png'
+            }));
+        });
     },
 
     async getProductPlans(productId: string) {
@@ -75,6 +64,7 @@ export const productsApi = {
                 name: p.nameVi || p.nameEn || p.name,
                 slug: p.slugVi || p.slugEn || p.slug,
                 relatedProducts: p.relatedProducts ? p.relatedProducts.map(mapProduct) : [],
+                children: p.children ? p.children.map(mapProduct) : [],
             });
 
             if (response?.data) {

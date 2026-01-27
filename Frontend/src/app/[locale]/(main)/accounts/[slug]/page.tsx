@@ -8,9 +8,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
-    // This is a "hack" for the mock since we can't directly call async server logic 
-    // without a real backend or properly set up server actions. 
-    // For now we will await the client-side compatible API which returns mock data mostly.
+    // Fetch product data for metadata generation
     const { data } = await productsApi.getProductBySlug(slug);
 
     if (!data) {

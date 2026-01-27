@@ -16,7 +16,7 @@ import { useState } from 'react';
 
 export function NotificationDropdown() {
     const { notifications } = useAuthStore();
-    // Local state to simulate "read" status better for this mock
+    // Local state for optimistic "read" status
     const [readIds, setReadIds] = useState<Set<string>>(new Set());
 
     const unreadCount = (notifications || []).filter(n => !n.isRead && !readIds.has(n.id)).length;

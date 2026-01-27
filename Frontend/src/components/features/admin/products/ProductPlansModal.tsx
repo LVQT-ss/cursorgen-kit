@@ -76,7 +76,6 @@ export function ProductPlansModal({ productId, isOpen, onClose }: ProductPlansMo
                 planNameEn: planNameEn,
                 planPrice: Number(price),
                 parentProductId: productId,
-                status: 'ACTIVE',
                 // Inherit other fields if necessary
                 descriptionVi: `Plan: ${planNameVi}`,
                 descriptionEn: `Plan: ${planNameEn}`,

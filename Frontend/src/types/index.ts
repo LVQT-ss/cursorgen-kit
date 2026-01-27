@@ -51,6 +51,13 @@ export interface Product {
     planNameEn?: string;
     planPrice?: number;
     parentProductId?: string;
+    children?: Product[];
+    _count?: {
+        plans?: number; // children
+        accounts?: number;
+        orderItems?: number; // orders
+        children?: number; // raw prisma match
+    }
 }
 
 export interface ProductPlan {
@@ -68,7 +75,13 @@ export interface Category {
     id: string;
     name: string;
     slug: string;
-    icon?: string;
+    nameVi: string;
+    nameEn: string;
+    slugVi: string;
+    slugEn: string;
+    image?: string;
+    parentId?: string | null;
+    children?: Category[];
 }
 
 export interface ProductFilters {

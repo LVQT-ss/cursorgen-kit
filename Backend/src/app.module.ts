@@ -20,6 +20,7 @@ import { WalletModule } from './modules/wallet/wallet.module';
 import { WithdrawModule } from './modules/withdraw/withdraw.module';
 import { TopupModule } from './modules/topup/topup.module';
 import { SkinsModule } from './modules/skins/skins.module';
+import { StatsModule } from './modules/stats/stats.module';
 import { JobsModule } from './jobs/jobs.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { NotificationModule } from './modules/notification/notification.module';
@@ -123,6 +124,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Skins
     SkinsModule,
+
+    // Stats
+    StatsModule,
 
     // Cron Jobs
     JobsModule,

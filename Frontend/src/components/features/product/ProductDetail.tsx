@@ -15,8 +15,19 @@ interface ProductDetailProps {
 
 export function ProductDetail({ product }: ProductDetailProps) {
     const [selectedImage, setSelectedImage] = useState(0);
+    const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
     const images = [product.thumbnail, ...product.images].filter(Boolean);
     const addItem = useCartStore((state) => state.addItem);
+
+    // Auto-select first plan if available
+    if (product.children && product.children.length > 0 && !selectedPlanId) {
+        setSelectedPlanId(product.children[0].id);
+    }
+
+    // Determine current display info
+    const selectedPlan = product.children?.find(c => c.id === selectedPlanId);
+    const currentPrice = selectedPlan ? selectedPlan.price : product.price;
+    const currentName = selectedPlan ? `${product.name} - ${selectedPlan.planNameVi || selectedPlan.name}` : product.name;
 
     const formatPrice = (price: number) =>
         new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
@@ -54,9 +65,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     <h1 className="text-3xl font-bold">{product.name}</h1>
                     <div className="mt-4 flex items-baseline gap-4">
                         <span className="text-4xl font-bold text-primary">
-                            {formatPrice(product.price)}
+                            {formatPrice(currentPrice)}
                         </span>
-                        {product.originalPrice && product.originalPrice > product.price && (
+                        {product.originalPrice && product.originalPrice > currentPrice && (
                             <span className="text-xl text-muted-foreground line-through">
                                 {formatPrice(product.originalPrice)}
                             </span>
@@ -73,6 +84,36 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     <span className="text-sm text-muted-foreground">Instant Delivery via Email</span>
                 </div>
 
+                {/* Plan Selector */}
+                {product.children && product.children.length > 0 && (
+                    <div className="space-y-3">
+                        <h3 className="font-semibold text-sm">Select Plan (Gói/Phiên bản)</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {product.children.map((plan) => (
+                                <div
+                                    key={plan.id}
+                                    onClick={() => setSelectedPlanId(plan.id)}
+                                    className={`cursor-pointer rounded-lg border p-3 transition-all hover:bg-muted/50 ${selectedPlanId === plan.id
+                                        ? 'border-primary ring-1 ring-primary bg-muted/20'
+                                        : 'border-border'
+                                        }`}
+                                >
+                                    <div className="flex justify-between items-center mb-1">
+                                        <span className="text-sm font-medium">{plan.planNameVi || plan.name}</span>
+                                        {selectedPlanId === plan.id && <Badge className="text-[10px] h-5">Selected</Badge>}
+                                    </div>
+                                    <div className="font-bold text-primary">
+                                        {formatPrice(plan.price)}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground mt-1">
+                                        {plan.planType}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 <Card className="p-4 bg-muted/50">
                     <h3 className="font-semibold mb-2">Highlights</h3>
                     <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
@@ -87,7 +128,14 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         size="lg"
                         className="flex-1"
                         disabled={product.status === 'SOLD'}
-                        onClick={() => addItem(product)}
+                        onClick={() => {
+                            if (selectedPlan) {
+                                // Add plan as product
+                                addItem(selectedPlan);
+                            } else {
+                                addItem(product);
+                            }
+                        }}
                     >
                         Add to Cart
                     </Button>

@@ -186,7 +186,7 @@ export class ProductsService {
       ];
     }
 
-    const cacheKey = `products:all:${JSON.stringify(filters)}:${isAdmin}`;
+    const cacheKey = `products:all:v2:${JSON.stringify(filters)}:${isAdmin}`;
     const cachedData = await this.cacheManager.get(cacheKey);
     if (cachedData) {
       return cachedData;
@@ -199,6 +199,7 @@ export class ProductsService {
           category: {
             select: {
               id: true,
+              sku: true,
               slugVi: true,
               slugEn: true,
               nameVi: true,
@@ -206,7 +207,28 @@ export class ProductsService {
             },
           },
           _count: {
-            select: { accounts: true },
+            select: {
+              accounts: true,
+              children: true, // Count variants/plans
+              orderItems: true // Count orders
+            },
+          },
+          children: {
+            select: {
+              id: true,
+              sku: true,
+              nameVi: true,
+              nameEn: true,
+              price: true,
+              planType: true,
+              planNameVi: true,
+              planNameEn: true,
+              status: true,
+              _count: {
+                select: { orderItems: true }
+              }
+            },
+            orderBy: { price: 'asc' }
           },
         },
         skip: filters.skip,
@@ -269,12 +291,12 @@ export class ProductsService {
   }
 
   async findBySlug(slug: string) {
-    const cacheKey = `products:slug:${slug}`;
+    const cacheKey = `products:slug:v2:${slug}`;
     const cachedProduct = await this.cacheManager.get(cacheKey);
     // Note: If we return cached product, we might miss view count increment if we don't do it here.
 
     if (cachedProduct) {
-      // Fire and forget view update (Mock Redis INCR for now)
+      // TODO: Implement Redis INCR for view count
       // this.incrementViewCount(product.id);
       return cachedProduct as any;
     }
@@ -296,6 +318,28 @@ export class ProductsService {
             status: true,
             createdAt: true,
           },
+        },
+        children: {
+          where: { status: 'ACTIVE' },
+          orderBy: { price: 'asc' },
+          select: {
+            id: true,
+            sku: true,
+            slugVi: true,
+            slugEn: true,
+            nameVi: true,
+            nameEn: true,
+            planType: true,
+            planNameVi: true,
+            planNameEn: true,
+            planPrice: true,
+            price: true,
+            thumbnail: true,
+            status: true,
+            type: true,
+            categoryId: true,
+            createdAt: true,
+          }
         },
         _count: {
           select: {

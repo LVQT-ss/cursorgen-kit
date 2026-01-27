@@ -1,8 +1,6 @@
 import { apiClient } from './client';
 import type { Order, Transaction, User, ApiResponse } from '@/types';
 
-// Mock Data
-
 
 export const userApi = {
     // Note: Use authApi.getMe() for profile to match /auth/me endpoint

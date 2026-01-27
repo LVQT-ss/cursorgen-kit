@@ -44,7 +44,7 @@ export function CheckoutForm() {
                 items: items.map(item => {
                     const saneItem = {
                         productId: item.product.id,
-                        productName: item.product.name || (item.product as any).nameVi || (item.product as any).nameEn || 'Unknown Product',
+                        productName: item.product.name,
                         productSku: item.product.sku || item.product.slug, // Fallback if sku missing
                         quantity: 1, // Store only supports single item per row for now
                         unitPrice: Number(item.product.price),
