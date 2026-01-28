@@ -14,6 +14,8 @@ import { NotificationDropdown } from '@/components/features/support/Notification
 const navigation = [
     { name: 'Accounts', href: '/accounts' },
     { name: 'Topup', href: '/topup' },
+    { name: 'Social', href: '/social' },
+    { name: 'Boosting', href: '/boosting' },
     { name: 'Skins', href: '/skins' },
     { name: 'Blog', href: '/blog' },
 ];

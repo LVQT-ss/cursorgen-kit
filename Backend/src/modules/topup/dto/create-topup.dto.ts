@@ -1,28 +1,39 @@
 import { IsNotEmpty, IsString, IsNumber, IsOptional, Min } from 'class-validator';
 
 export class CreateTopupDto {
-    @IsNotEmpty()
     @IsString()
+    @IsNotEmpty()
     serviceId: string;
 
-    @IsNotEmpty()
     @IsString()
-    gameUsername: string;
-
-    @IsNotEmpty()
-    @IsString()
-    gamePassword: string;
-
     @IsOptional()
+    gameUsername?: string;
+
     @IsString()
+    @IsOptional()
+    gamePassword?: string;
+
+    @IsString()
+    @IsOptional()
     gameServer?: string;
 
-    @IsNotEmpty()
+    // --- New Fields ---
+    @IsString()
+    @IsOptional()
+    facebookLink?: string;
+
+    @IsString()
+    @IsOptional()
+    userNote?: string;
+
+    @IsString()
+    @IsOptional()
+    targetUid?: string;
+
     @IsNumber()
     @Min(1)
     topupAmount: number;
 
-    @IsNotEmpty()
     @IsNumber()
     @Min(0)
     price: number;

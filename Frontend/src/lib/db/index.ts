@@ -47,6 +47,7 @@ export interface CachedTopupService {
     nameEn: string;
     gameCode: string;
     image?: string;
+    inputType: 'CREDENTIALS' | 'LINK_ONLY' | 'UID_ONLY' | 'OTHER';
     pricingOptions: any[]; // Store JSON as object
     cachedAt: number;
 }

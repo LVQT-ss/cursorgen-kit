@@ -29,9 +29,15 @@ export class TopupService {
                     requestNumber: this.generateRequestNumber(),
                     userId,
                     serviceId: dto.serviceId,
-                    gameUsername: this.cryptoService.encrypt(dto.gameUsername),
-                    gamePassword: this.cryptoService.encrypt(dto.gamePassword),
+                    // Encrypt only if provided
+                    gameUsername: dto.gameUsername ? this.cryptoService.encrypt(dto.gameUsername) : null,
+                    gamePassword: dto.gamePassword ? this.cryptoService.encrypt(dto.gamePassword) : null,
                     gameServer: dto.gameServer,
+                    // New fields
+                    facebookLink: dto.facebookLink,
+                    userNote: dto.userNote,
+                    targetUid: dto.targetUid,
+
                     topupAmount: dto.topupAmount,
                     price: dto.price,
                     status: TopupStatus.PENDING,

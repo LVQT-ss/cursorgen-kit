@@ -134,6 +134,7 @@ export interface TopupService {
     slugVi: string;
     slugEn: string;
     image?: string; // Was icon
+    inputType: 'CREDENTIALS' | 'LINK_ONLY' | 'UID_ONLY' | 'OTHER';
     pricingOptions: TopupPackage[]; // Was packages
 }
 
@@ -221,6 +222,13 @@ export interface TopupRequest {
     requestNumber: string;
     userId: string;
     serviceId: string;
+    // Extended fields
+    gameUsername?: string;
+    gamePassword?: string;
+    facebookLink?: string;
+    userNote?: string;
+    targetUid?: string;
+
     topupAmount: number;
     price: number;
     status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';

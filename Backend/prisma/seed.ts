@@ -95,6 +95,48 @@ async function main() {
     },
   });
 
+  const socialCategory = await prisma.category.upsert({
+    where: { slugVi: 'dich-vu-mxh' },
+    update: {},
+    create: {
+      slugVi: 'dich-vu-mxh',
+      slugEn: 'social-services',
+      nameVi: 'Dịch vụ MXH',
+      nameEn: 'Social Services',
+      descriptionVi: 'Tăng tương tác Facebook, TikTok, Instagram',
+      descriptionEn: 'Boost social media interaction',
+      sortOrder: 4,
+    },
+  });
+
+  const boostingCategory = await prisma.category.upsert({
+    where: { slugVi: 'cay-thue-game' },
+    update: {},
+    create: {
+      slugVi: 'cay-thue-game',
+      slugEn: 'game-boosting',
+      nameVi: 'Cày Thuê Game',
+      nameEn: 'Game Boosting',
+      descriptionVi: 'Dịch vụ cày thuê game chuyên nghiệp',
+      descriptionEn: 'Professional game boosting services',
+      sortOrder: 5,
+    },
+  });
+
+  const aiCategory = await prisma.category.upsert({
+    where: { slugVi: 'tai-khoan-ai' },
+    update: {},
+    create: {
+      slugVi: 'tai-khoan-ai',
+      slugEn: 'ai-accounts',
+      nameVi: 'Tài Khoản AI',
+      nameEn: 'AI Accounts',
+      descriptionVi: 'Tài khoản ChatGPT, Midjourney, Canva...',
+      descriptionEn: 'ChatGPT, Midjourney, Canva accounts...',
+      sortOrder: 6,
+    },
+  });
+
   console.log('✅ Categories created');
 
   // Create sample products
@@ -149,6 +191,57 @@ async function main() {
 
   console.log('✅ Sample products created');
 
+  // Create Sample AI Products
+  // Using existing aiCategory
+
+  await prisma.product.upsert({
+    where: { sku: 'GPT-PLUS-001' },
+    update: {},
+    create: {
+      sku: 'GPT-PLUS-001',
+      slugVi: 'tai-khoan-chatgpt-plus',
+      slugEn: 'chatgpt-plus-account',
+      nameVi: 'Tài Khoản ChatGPT Plus (Dùng Chung)',
+      nameEn: 'ChatGPT Plus Account (Shared)',
+      descriptionVi: 'Tài khoản dùng chung, bảo hành 30 ngày.',
+      descriptionEn: 'Shared account, 30 days warranty.',
+      price: 99000,
+      type: 'GAME_ACCOUNT',
+      categoryId: aiCategory.id,
+      status: 'ACTIVE',
+      stockCount: 50,
+      thumbnail: '/images/chatgpt.png',
+      accounts: {
+        create: [
+          { username: 'user1@gpt.com', password: 'password123', status: 'AVAILABLE' },
+          { username: 'user2@gpt.com', password: 'password123', status: 'AVAILABLE' },
+        ],
+      },
+    }
+  });
+
+  await prisma.product.upsert({
+    where: { sku: 'MJ-PRO-001' },
+    update: {},
+    create: {
+      sku: 'MJ-PRO-001',
+      slugVi: 'tai-khoan-midjourney',
+      slugEn: 'midjourney-account',
+      nameVi: 'Tài Khoản Midjourney Pro',
+      nameEn: 'Midjourney Pro Account',
+      descriptionVi: 'Tài khoản riêng, full tính năng.',
+      descriptionEn: 'Private account, full features.',
+      price: 750000,
+      type: 'GAME_ACCOUNT',
+      categoryId: aiCategory.id,
+      status: 'ACTIVE',
+      stockCount: 5,
+      thumbnail: '/images/midjourney.png',
+    }
+  });
+
+  console.log('✅ Sample AI products created');
+
   // Create sample game topup service
   const lolTopup = await prisma.gameTopupService.upsert({
     where: { slugVi: 'nap-rp-lien-minh' },
@@ -169,6 +262,7 @@ async function main() {
       instructionsEn: 'Enter game username and password to top-up RP',
       isActive: true,
       sortOrder: 1,
+      inputType: 'UID_ONLY', // Default was UID, but explicit is better
     },
   });
 
@@ -279,6 +373,7 @@ async function main() {
       nameEn: 'PUBG Mobile UC',
       gameCode: 'PUBGM',
       image: '/images/pubg-mobile.png',
+      inputType: 'UID_ONLY',
       pricingOptions: [
         { id: 'p1', name: '60 UC', price: 24000 },
         { id: 'p2', name: '325 UC', price: 120000, bonus: '+15' },
@@ -288,6 +383,57 @@ async function main() {
       instructionsVi: 'Nhập Player ID (UID)',
       instructionsEn: 'Enter Player ID (UID)',
       sortOrder: 8,
+    },
+    {
+      slugVi: 'nang-cap-chatgpt',
+      slugEn: 'chatgpt-upgrade',
+      nameVi: 'Nâng Cấp ChatGPT Plus',
+      nameEn: 'Upgrade ChatGPT Plus',
+      gameCode: 'CHATGPT',
+      image: '/images/chatgpt.png',
+      inputType: 'CREDENTIALS',
+      pricingOptions: [
+        { id: 'c1', name: '1 Tháng (Chính chủ)', price: 450000 },
+        { id: 'c2', name: '1 Năm (Chính chủ)', price: 5000000 },
+      ],
+      instructionsVi: 'Nhập tài khoản và mật khẩu OpenAI của bạn. Chúng tôi sẽ nâng cấp trong vòng 15 phút.',
+      instructionsEn: 'Enter your OpenAI credentials. We will upgrade within 15 minutes.',
+      sortOrder: 9,
+    },
+    {
+      slugVi: 'tang-follow-facebook',
+      slugEn: 'facebook-follow',
+      nameVi: 'Tăng Follow Facebook',
+      nameEn: 'Facebook Follow Boost',
+      gameCode: 'FACEBOOK',
+      image: '/images/facebook.png',
+      inputType: 'LINK_ONLY',
+      pricingOptions: [
+        { id: 'f1', name: '1.000 Follow (Việt)', price: 50000 },
+        { id: 'f2', name: '5.000 Follow (Việt)', price: 220000 },
+        { id: 'f3', name: '10.000 Follow (Việt)', price: 400000 },
+      ],
+      instructionsVi: 'Nhập Link Profile Facebook cần tăng (Ví dụ: https://facebook.com/zuck).',
+      instructionsEn: 'Enter Facebook Profile URL (e.g. https://facebook.com/zuck).',
+      sortOrder: 10,
+    },
+    {
+      slugVi: 'cay-thue-lien-minh',
+      slugEn: 'lol-boosting',
+      nameVi: 'Cày Thuê Liên Minh',
+      nameEn: 'LoL Boosting',
+      gameCode: 'LOL_BOOST',
+      image: '/images/lol-boost.png',
+      inputType: 'CREDENTIALS',
+      pricingOptions: [
+        { id: 'b1', name: 'Sắt -> Đồng', price: 100000 },
+        { id: 'b2', name: 'Đồng -> Bạc', price: 150000 },
+        { id: 'b3', name: 'Bạc -> Vàng', price: 250000 },
+        { id: 'b4', name: 'Vàng -> Bạch Kim', price: 400000 },
+      ],
+      instructionsVi: 'Nhập tài khoản/mật khẩu game. Ghi chú rõ rank hiện tại và mong muốn.',
+      instructionsEn: 'Enter game credentials. Note your current rank and desired rank.',
+      sortOrder: 11,
     }
   ];
 
@@ -305,6 +451,7 @@ async function main() {
         nameEn: service.nameEn,
         gameCode: service.gameCode,
         image: service.image,
+        inputType: (service.inputType || 'UID_ONLY') as any, // Cast to any to bypass type check before generation
         pricingOptions: service.pricingOptions,
         instructionsVi: service.instructionsVi,
         instructionsEn: service.instructionsEn,
@@ -553,8 +700,11 @@ async function main() {
 
 
   // Create Sample Orders
-  const order1 = await prisma.order.create({
-    data: {
+  // Create Sample Orders
+  const order1 = await prisma.order.upsert({
+    where: { orderNumber: 'ORD-TEST-001' },
+    update: {},
+    create: {
       userId: admin.id,
       status: 'COMPLETED',
       orderNumber: 'ORD-TEST-001',
@@ -574,8 +724,10 @@ async function main() {
     }
   });
 
-  await prisma.order.create({
-    data: {
+  await prisma.order.upsert({
+    where: { orderNumber: 'ORD-TEST-002' },
+    update: {},
+    create: {
       userId: user1.id,
       status: 'PENDING',
       orderNumber: 'ORD-TEST-002',
@@ -597,8 +749,11 @@ async function main() {
   console.log('✅ Sample orders created');
 
   // Create Topup Requests
-  await prisma.topupRequest.create({
-    data: {
+  // Create Topup Requests
+  await prisma.topupRequest.upsert({
+    where: { requestNumber: 'TR-001' },
+    update: {},
+    create: {
       userId: user1.id,
       serviceId: lolTopup.id,
       requestNumber: 'TR-001',
@@ -612,8 +767,11 @@ async function main() {
   console.log('✅ Sample topup requests created');
 
   // Create Withdraw Requests
-  await prisma.withdrawRequest.create({
-    data: {
+  // Create Withdraw Requests
+  await prisma.withdrawRequest.upsert({
+    where: { requestNumber: 'WR-001' },
+    update: {},
+    create: {
       userId: user1.id,
       requestNumber: 'WR-001',
       amount: 500000,

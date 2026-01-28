@@ -26,9 +26,15 @@ export const servicesApi = {
 
     async createTopup(data: {
         serviceId: string;
-        gameUsername: string;
-        gamePassword: string;
+        // Credentials
+        gameUsername?: string;
+        gamePassword?: string;
         gameServer?: string;
+        // New Inputs
+        facebookLink?: string;
+        userNote?: string;
+        targetUid?: string;
+
         topupAmount: number;
         price: number;
     }) {

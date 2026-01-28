@@ -199,7 +199,7 @@ export class ProductsService {
           category: {
             select: {
               id: true,
-              sku: true,
+              // sku: true, // Removed invalid field
               slugVi: true,
               slugEn: true,
               nameVi: true,

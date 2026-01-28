@@ -536,6 +536,14 @@ model DeliveryLog {
   @@map("delivery_logs")
 }
 
+
+enum ServiceInputType {
+  CREDENTIALS  // User + Pass (Game, AI Upgrade, Boosting)
+  LINK_ONLY    // URL + Note (Facebook, TikTok)
+  UID_ONLY     // UID (Game Topup traditional)
+  OTHER        // Custom
+}
+
 model GameTopupService {
   id            String    @id @default(cuid())
   slugVi        String    @unique @map("slug_vi")
@@ -545,6 +553,8 @@ model GameTopupService {
   nameEn        String    @map("name_en")
   gameCode      String    @map("game_code")
   image         String?
+
+  inputType     ServiceInputType @default(UID_ONLY) @map("input_type")
 
   // Pricing options (JSON)
   pricingOptions Json     @map("pricing_options")
@@ -572,10 +582,15 @@ model TopupRequest {
   userId          String        @map("user_id")
   serviceId       String        @map("service_id")
 
-  // ENCRYPTED
-  gameUsername    String        @map("game_username")
-  gamePassword    String        @map("game_password")
+  // ENCRYPTED CREDENTIALS (for CREDENTIALS type)
+  gameUsername    String?       @map("game_username")
+  gamePassword    String?       @map("game_password")
   gameServer      String?       @map("game_server")
+
+  // OTHER INPUTS (for LINK_ONLY / UID_ONLY)
+  facebookLink    String?       @map("facebook_link")
+  userNote        String?       @map("user_note")
+  targetUid       String?       @map("target_uid") // For UID only services
 
   topupAmount     Int           @map("topup_amount")
   price           Decimal       @db.Decimal(15, 2)

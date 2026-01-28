@@ -8,9 +8,10 @@ import { useLocale } from 'next-intl';
 
 interface Props {
     services: TopupService[];
+    basePath?: string;
 }
 
-export function ServiceSelector({ services }: Props) {
+export function ServiceSelector({ services, basePath }: Props) {
     const locale = useLocale();
 
     return (
@@ -23,7 +24,7 @@ export function ServiceSelector({ services }: Props) {
                 const displaySlug = slug || service.slug || '#';
 
                 return (
-                    <Link key={service.id} href={`/topup/${displaySlug}`}>
+                    <Link key={service.id} href={`${basePath || '/topup'}/${displaySlug}`}>
                         <Card className="hover:border-primary transition-colors cursor-pointer h-full">
                             <CardContent className="flex flex-col items-center justify-center p-6 text-center space-y-4">
                                 <div className="relative w-16 h-16">

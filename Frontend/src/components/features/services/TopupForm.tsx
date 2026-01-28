@@ -15,10 +15,30 @@ import type { TopupService, TopupPackage } from '@/types';
 import { toast } from 'sonner';
 import { useLocale } from 'next-intl';
 
-const topupSchema = z.object({
-    userId: z.string().min(1, 'User ID is required'),
-    password: z.string().min(1, 'Password is required'), // Added password field required by DTO
+const baseSchema = z.object({
+    // Common fields if any
+});
+
+// Schemas for different input types
+const credentialsSchema = baseSchema.extend({
+    username: z.string().min(1, 'Username/ID is required'),
+    password: z.string().min(1, 'Password is required'),
+    note: z.string().optional(),
+});
+
+const linkSchema = baseSchema.extend({
+    link: z.string().url('Must be a valid URL'),
+    note: z.string().optional(),
+});
+
+const uidSchema = baseSchema.extend({
+    uid: z.string().min(1, 'UID is required'),
     server: z.string().optional(),
+});
+
+const defaultSchema = baseSchema.extend({
+    input: z.string().optional(),
+    note: z.string().optional(),
 });
 
 interface Props {
@@ -29,43 +49,68 @@ export function TopupForm({ service }: Props) {
     const locale = useLocale();
     const serviceName = locale === 'vi' ? service.nameVi : service.nameEn;
     const [selectedPackage, setSelectedPackage] = useState<TopupPackage | null>(null);
-    // const addItem = useCartStore((state) => state.addItem);
 
-    const form = useForm<z.infer<typeof topupSchema>>({
-        resolver: zodResolver(topupSchema),
+    // Determine Schema based on InputType
+    const inputType = service.inputType || 'UID_ONLY';
+    let schema: any = uidSchema;
+    if (inputType === 'CREDENTIALS') schema = credentialsSchema;
+    else if (inputType === 'LINK_ONLY') schema = linkSchema;
+    else if (inputType === 'UID_ONLY') schema = uidSchema;
+    else schema = defaultSchema;
+
+    const form = useForm({
+        resolver: zodResolver(schema),
         defaultValues: {
-            userId: '',
+            username: '',
             password: '',
+            link: '',
+            uid: '',
             server: '',
+            note: '',
+            input: '',
         },
     });
 
     const mutation = useMutation({
         mutationFn: servicesApi.createTopup,
         onSuccess: () => {
-            toast.success('Topup request submitted successfully!');
+            toast.success('Service request submitted successfully!');
             form.reset();
             setSelectedPackage(null);
         },
         onError: (error: any) => {
-            toast.error(error?.response?.data?.message || 'Failed to submit topup request');
+            toast.error(error?.response?.data?.message || 'Failed to submit request');
         }
     });
 
-    const onSubmit = (data: z.infer<typeof topupSchema>) => {
+    const onSubmit = (data: any) => {
         if (!selectedPackage) {
             toast.error('Please select a package');
             return;
         }
 
-        mutation.mutate({
+        const payload: any = {
             serviceId: service.id,
-            gameUsername: data.userId,
-            gamePassword: data.password,
-            gameServer: data.server,
-            topupAmount: Number(selectedPackage.name.replace(/\D/g, '')), // Basic parsing or need valid amount
+            topupAmount: Number(selectedPackage.name.replace(/\D/g, '')) || 1, // Default to 1 if not parseable
             price: selectedPackage.price
-        });
+        };
+
+        // Map fields based on InputType
+        if (inputType === 'CREDENTIALS') {
+            payload.gameUsername = data.username;
+            payload.gamePassword = data.password;
+            payload.userNote = data.note; // Mapping generic note if needed
+        } else if (inputType === 'LINK_ONLY') {
+            payload.facebookLink = data.link;
+            payload.userNote = data.note;
+        } else if (inputType === 'UID_ONLY') {
+            payload.targetUid = data.uid;
+            payload.gameServer = data.server;
+        } else {
+            payload.userNote = data.input;
+        }
+
+        mutation.mutate(payload);
     };
 
     const formatPrice = (price: number) =>
@@ -74,59 +119,111 @@ export function TopupForm({ service }: Props) {
     return (
         <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
             <div className="space-y-8">
-                {/* 1. Account Info */}
+                {/* 1. Input Info */}
                 <Card className="p-6">
-                    <h3 className="font-semibold mb-4 text-lg">1. Enter Account Info</h3>
+                    <h3 className="font-semibold mb-4 text-lg">1. Enter Information</h3>
                     <Form {...form}>
                         <form className="grid gap-4 sm:grid-cols-2">
-                            <FormField
-                                control={form.control}
-                                name="userId"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>User ID / Username</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="Enter your Game ID" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            {/* Render Fields based on InputType */}
 
-                            <FormField
-                                control={form.control}
-                                name="password"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Password</FormLabel>
-                                        <FormControl>
-                                            <Input type="password" placeholder="Game Account Password" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            {inputType === 'CREDENTIALS' && (
+                                <>
+                                    <FormField
+                                        control={form.control}
+                                        name="username"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Username / ID</FormLabel>
+                                                <FormControl><Input placeholder="Login Username" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="password"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Password</FormLabel>
+                                                <FormControl><Input type="password" placeholder="Login Password" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="note"
+                                        render={({ field }) => (
+                                            <FormItem className="sm:col-span-2">
+                                                <FormLabel>Note (Rank, Current Level, etc.)</FormLabel>
+                                                <FormControl><Input placeholder="Optional note for admin" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </>
+                            )}
 
-                            <FormField
-                                control={form.control}
-                                name="server"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Server (Optional)</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="Asia, NA, etc." {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            {inputType === 'LINK_ONLY' && (
+                                <>
+                                    <FormField
+                                        control={form.control}
+                                        name="link"
+                                        render={({ field }) => (
+                                            <FormItem className="sm:col-span-2">
+                                                <FormLabel>URL / Link</FormLabel>
+                                                <FormControl><Input placeholder="https://facebook.com/..." {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="note"
+                                        render={({ field }) => (
+                                            <FormItem className="sm:col-span-2">
+                                                <FormLabel>Note</FormLabel>
+                                                <FormControl><Input placeholder="Instructions..." {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </>
+                            )}
+
+                            {inputType === 'UID_ONLY' && (
+                                <>
+                                    <FormField
+                                        control={form.control}
+                                        name="uid"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Player ID (UID)</FormLabel>
+                                                <FormControl><Input placeholder="12345678" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="server"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Server (Optional)</FormLabel>
+                                                <FormControl><Input placeholder="Asia, NA..." {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </>
+                            )}
                         </form>
                     </Form>
                 </Card>
 
                 {/* 2. Select Package */}
                 <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">2. Select Topup Package</h3>
+                    <h3 className="font-semibold text-lg">2. Select Package</h3>
                     <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                         {service.pricingOptions.map((pkg) => (
                             <div
@@ -163,10 +260,26 @@ export function TopupForm({ service }: Props) {
                             <span className="text-muted-foreground">Package</span>
                             <span className="font-medium">{selectedPackage?.name || '-'}</span>
                         </div>
-                        <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Account</span>
-                            <span className="font-medium truncate max-w-[150px]">{form.watch('userId') || '-'}</span>
-                        </div>
+
+                        {/* Dynamic Summary Fields */}
+                        {inputType === 'CREDENTIALS' && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Account</span>
+                                <span className="font-medium truncate max-w-[150px]">{form.watch('username') || '-'}</span>
+                            </div>
+                        )}
+                        {inputType === 'LINK_ONLY' && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Link</span>
+                                <span className="font-medium truncate max-w-[150px]">{form.watch('link') || '-'}</span>
+                            </div>
+                        )}
+                        {inputType === 'UID_ONLY' && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">UID</span>
+                                <span className="font-medium truncate max-w-[150px]">{form.watch('uid') || '-'}</span>
+                            </div>
+                        )}
 
                         <div className="border-t pt-4 flex justify-between items-center">
                             <span className="font-bold">Total</span>
@@ -181,7 +294,7 @@ export function TopupForm({ service }: Props) {
                             onClick={form.handleSubmit(onSubmit)}
                             disabled={!selectedPackage || mutation.isPending}
                         >
-                            {mutation.isPending ? 'Submitting...' : 'Top Up Now'}
+                            {mutation.isPending ? 'Submitting...' : 'Submit Request'}
                         </Button>
                     </div>
                 </Card>
