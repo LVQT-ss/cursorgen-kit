@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Body, Param, Patch, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Patch, Delete, UseGuards, Req } from '@nestjs/common';
 import { TopupService } from './topup.service';
 import { CreateTopupDto } from './dto/create-topup.dto';
+import { CreateServiceDto } from './dto/create-service.dto';
+import { UpdateServiceDto } from './dto/update-service.dto';
 import { UpdateTopupStatusDto } from './dto/update-topup-status.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -60,5 +62,31 @@ export class TopupController {
     @Roles(UserRole.ADMIN, UserRole.STAFF)
     async getCredentials(@Param('id') id: string) {
         return this.topupService.getRequestCredentials(id);
+    }
+
+    // --- Service Management Endpoints (Admin) ---
+
+    @Get('services/all')
+    @Roles(UserRole.ADMIN)
+    async getAllServicesAdmin() {
+        return this.topupService.findAllServicesAdmin();
+    }
+
+    @Post('services')
+    @Roles(UserRole.ADMIN)
+    async createService(@Body() dto: CreateServiceDto) {
+        return this.topupService.createService(dto);
+    }
+
+    @Patch('services/:id')
+    @Roles(UserRole.ADMIN)
+    async updateService(@Param('id') id: string, @Body() dto: UpdateServiceDto) {
+        return this.topupService.updateService(id, dto);
+    }
+
+    @Delete('services/:id')
+    @Roles(UserRole.ADMIN)
+    async deleteService(@Param('id') id: string) {
+        return this.topupService.deleteService(id);
     }
 }

@@ -34,7 +34,7 @@ export function TopupActionDialog({ open, onOpenChange, request, action }: Props
     const { data: credentials, isLoading: isLoadingCreds } = useQuery({
         queryKey: ['topup-creds', request.id],
         queryFn: () => adminTopupApi.getCredentials(request.id),
-        enabled: open && action === 'APPROVE', // Only fetch if we are approving (processing)
+        enabled: open && action === 'APPROVE' && request.service?.inputType === 'CREDENTIALS',
     });
 
     const mutation = useMutation({
@@ -70,36 +70,88 @@ export function TopupActionDialog({ open, onOpenChange, request, action }: Props
                 <div className="grid gap-4 py-4">
                     {action === 'APPROVE' && (
                         <div className="space-y-4 border rounded-lg p-4 bg-muted/50">
-                            <h4 className="font-semibold text-sm">Account Credentials</h4>
-                            {isLoadingCreds ? (
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                    <Loader2 className="h-4 w-4 animate-spin" /> Decrypting credentials...
-                                </div>
-                            ) : credentials?.data ? (
-                                <div className="grid gap-2">
+                            <h4 className="font-semibold text-sm">Request Details</h4>
+
+                            {/* CREDENTIALS TYPE */}
+                            {request.service?.inputType === 'CREDENTIALS' && (
+                                <>
+                                    {isLoadingCreds ? (
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                            <Loader2 className="h-4 w-4 animate-spin" /> Decrypting credentials...
+                                        </div>
+                                    ) : credentials?.data ? (
+                                        <div className="grid gap-3">
+                                            <div className="grid gap-1">
+                                                <Label className="text-xs">Username/ID</Label>
+                                                <div className="flex gap-2">
+                                                    <Input readOnly value={credentials.data.username} className="h-8 font-mono bg-background" />
+                                                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(credentials.data.username)}>
+                                                        <Copy className="h-3 w-3" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                            {credentials.data.password && (
+                                                <div className="grid gap-1">
+                                                    <Label className="text-xs">Password</Label>
+                                                    <div className="flex gap-2">
+                                                        <Input readOnly value={credentials.data.password} className="h-8 font-mono bg-background" />
+                                                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(credentials.data.password || '')}>
+                                                            <Copy className="h-3 w-3" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="text-sm text-destructive">Failed to load credentials.</div>
+                                    )}
+                                </>
+                            )}
+
+                            {/* LINK_ONLY TYPE */}
+                            {request.service?.inputType === 'LINK_ONLY' && (
+                                <div className="grid gap-3">
                                     <div className="grid gap-1">
-                                        <Label className="text-xs">Username/ID</Label>
+                                        <Label className="text-xs">Target Link</Label>
                                         <div className="flex gap-2">
-                                            <Input readOnly value={credentials.data.username} className="h-8 font-mono bg-background" />
-                                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(credentials.data.username)}>
+                                            <Input readOnly value={request.facebookLink || ''} className="h-8 font-mono bg-background text-blue-600 underline cursor-pointer" onClick={() => window.open(request.facebookLink, '_blank')} />
+                                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(request.facebookLink || '')}>
                                                 <Copy className="h-3 w-3" />
                                             </Button>
                                         </div>
                                     </div>
-                                    {credentials.data.password && (
+                                </div>
+                            )}
+
+                            {/* UID_ONLY TYPE */}
+                            {request.service?.inputType === 'UID_ONLY' && (
+                                <div className="grid gap-3">
+                                    <div className="grid gap-1">
+                                        <Label className="text-xs">Target UID</Label>
+                                        <div className="flex gap-2">
+                                            <Input readOnly value={request.targetUid || ''} className="h-8 font-mono bg-background" />
+                                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(request.targetUid || '')}>
+                                                <Copy className="h-3 w-3" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    {request.gameServer && (
                                         <div className="grid gap-1">
-                                            <Label className="text-xs">Password</Label>
-                                            <div className="flex gap-2">
-                                                <Input readOnly value={credentials.data.password} className="h-8 font-mono bg-background" />
-                                                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(credentials.data.password || '')}>
-                                                    <Copy className="h-3 w-3" />
-                                                </Button>
-                                            </div>
+                                            <Label className="text-xs">Server</Label>
+                                            <Input readOnly value={request.gameServer} className="h-8 bg-background" />
                                         </div>
                                     )}
                                 </div>
-                            ) : (
-                                <div className="text-sm text-destructive">Failed to load credentials.</div>
+                            )}
+
+                            {/* USER NOTE (Common) */}
+                            {request.userNote && (
+                                <div className="grid gap-1 mt-2">
+                                    <Label className="text-xs text-muted-foreground">User Note</Label>
+                                    <div className="text-sm bg-background p-2 rounded border border-dashed">
+                                        {request.userNote}
+                                    </div>
+                                </div>
                             )}
                         </div>
                     )}

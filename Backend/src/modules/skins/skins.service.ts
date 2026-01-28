@@ -30,6 +30,19 @@ export class SkinsService {
         });
     }
 
+    async updateSkin(id: string, data: any) {
+        return this.prisma.cs2Skin.update({
+            where: { id },
+            data,
+        });
+    }
+
+    async deleteSkin(id: string) {
+        return this.prisma.cs2Skin.delete({
+            where: { id },
+        });
+    }
+
     async getTradeRequests() {
         return this.prisma.skinTradeRequest.findMany({
             where: {

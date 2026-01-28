@@ -2,6 +2,8 @@ import { Injectable, NotFoundException, BadRequestException, Logger } from '@nes
 import { PrismaService } from '../../database/prisma.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { CreateTopupDto } from './dto/create-topup.dto';
+import { CreateServiceDto } from './dto/create-service.dto';
+import { UpdateServiceDto } from './dto/update-service.dto';
 import { UpdateTopupStatusDto } from './dto/update-topup-status.dto';
 import { TopupStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
 
@@ -50,6 +52,35 @@ export class TopupService {
         });
     }
 
+    // --- Service Management (Admin) ---
+
+    async createService(dto: CreateServiceDto) {
+        // Ensure pricingOptions is passed as Json compatible, checking if it's undefined
+        const data: any = { ...dto };
+        if (!data.pricingOptions) data.pricingOptions = [];
+        if (!data.inputType) data.inputType = 'UID_ONLY';
+
+        return this.prisma.gameTopupService.create({
+            data: data,
+        });
+    }
+
+    async updateService(id: string, dto: UpdateServiceDto) {
+        return this.prisma.gameTopupService.update({
+            where: { id },
+            data: dto,
+        });
+    }
+
+    async deleteService(id: string) {
+        // Soft delete or hard delete? Let's assume toggle active for now, or delete if no orders. 
+        // For CRUD page typically delete is hard delete, but safer to check constraints.
+        // Prisma will fail if related records exist. Let's try Delete.
+        return this.prisma.gameTopupService.delete({
+            where: { id },
+        });
+    }
+
     // --- Admin Portal Methods ---
 
     async getPendingRequests() {
@@ -76,6 +107,12 @@ export class TopupService {
     async findAllServices() {
         return this.prisma.gameTopupService.findMany({
             where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+        });
+    }
+
+    async findAllServicesAdmin() {
+        return this.prisma.gameTopupService.findMany({
             orderBy: { sortOrder: 'asc' },
         });
     }

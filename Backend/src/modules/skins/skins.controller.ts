@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Patch, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Patch, UseGuards, Req, Delete } from '@nestjs/common';
 import { SkinsService } from './skins.service';
 import { CreateTradeDto } from './dto/create-trade.dto';
 import { CreateSkinDto } from './dto/create-skin.dto';
@@ -47,6 +47,23 @@ export class SkinsController {
         @Body('isAvailable') isAvailable: boolean,
     ) {
         return this.skinsService.updateSkinAvailability(id, isAvailable);
+    }
+
+    @Patch('inventory/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    updateSkin(
+        @Param('id') id: string,
+        @Body() dto: any, // Basic Update DTO
+    ) {
+        return this.skinsService.updateSkin(id, dto);
+    }
+
+    @Delete('inventory/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    deleteSkin(@Param('id') id: string) {
+        return this.skinsService.deleteSkin(id);
     }
 
     // --- Admin Requests ---

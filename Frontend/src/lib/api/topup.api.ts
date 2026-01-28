@@ -18,6 +18,10 @@ export const topupApi = {
         return apiClient.get('/topup');
     },
 
+    async getServices() {
+        return apiClient.get('/topup/services');
+    },
+
     // --- Admin ---
     async getPendingRequests() {
         return apiClient.get('/topup/admin/pending');

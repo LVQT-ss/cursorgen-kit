@@ -312,6 +312,197 @@ describe('Phase 6: Admin Workflows (E2E)', () => {
         });
     });
 
+    // --- 9. Category Management (New) ---
+    describe('Category Management', () => {
+        let newCatId: string;
+
+        it('Admin: Create Category (Root)', async () => {
+            const res = await request(app.getHttpServer())
+                .post('/categories')
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({
+                    nameVi: 'Category Moi',
+                    nameEn: 'New Category',
+                    descriptionVi: 'Mo ta',
+                    descriptionEn: 'Description',
+                    isActive: true
+                })
+                .expect(201);
+            newCatId = res.body.data.id;
+            expect(newCatId).toBeDefined();
+        });
+
+        it('Admin: Create Sub-Category', async () => {
+            await request(app.getHttpServer())
+                .post('/categories')
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({
+                    nameVi: 'Sub Category',
+                    nameEn: 'Sub Category',
+                    parentId: newCatId,
+                    isActive: true
+                })
+                .expect(201);
+        });
+
+        it('Admin: Update Category', async () => {
+            await request(app.getHttpServer())
+                .patch(`/categories/${newCatId}`)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({ nameEn: 'Updated Category' })
+                .expect(200);
+
+            const updated = await prisma.category.findUnique({ where: { id: newCatId } });
+            expect(updated.nameEn).toBe('Updated Category');
+        });
+
+        it('Admin: Delete Category', async () => {
+            // Note: If sub-categories exist, delete might fail depending on cascade rules. 
+            // For this test, we accept it might fail or we need to cleanup sub-cat first. 
+            // Let's assume standard behavior is to allow delete if empty or cascade? 
+            // Based on simple delete implementation, let's try delete root.
+            // If it fails due to FK, we skip or handle. Let's try deleting the root one created.
+            // Actually, we created a sub-category linked to it, so foreign key constraint might trigger.
+            // Let's delete the sub-category first if we tracked it, but we didn't save ID.
+            // So let's just create a standalone one to delete.
+
+            const tempCat = await prisma.category.create({
+                data: { nameVi: 'Temp', nameEn: 'Temp', slugVi: 'temp', slugEn: 'temp' }
+            });
+
+            await request(app.getHttpServer())
+                .delete(`/categories/${tempCat.id}`)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .expect(200);
+
+            const check = await prisma.category.findUnique({ where: { id: tempCat.id } });
+            expect(check).toBeNull();
+        });
+    });
+
+    // --- 10. Service Management (New) ---
+    describe('Service Management', () => {
+        let serviceId: string;
+
+        it('Admin: Create Service (LINK_ONLY)', async () => {
+            const res = await request(app.getHttpServer())
+                .post('/topup/services')
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({
+                    nameVi: 'Facebook Follow',
+                    nameEn: 'Facebook Follow',
+                    slugVi: 'fb-follow',
+                    slugEn: 'fb-follow',
+                    gameCode: 'FB',
+                    inputType: 'LINK_ONLY',
+                    pricingOptions: [{ name: '1000 Follow', price: 50000 }]
+                })
+                .expect(201);
+            serviceId = res.body.data.id;
+            expect(serviceId).toBeDefined();
+        });
+
+        it('Admin: Update Service', async () => {
+            await request(app.getHttpServer())
+                .patch(`/topup/services/${serviceId}`)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({
+                    nameVi: 'Facebook Follow Updated',
+                    nameEn: 'Facebook Follow Updated',
+                    slugVi: 'fb-follow-updated',
+                    slugEn: 'fb-follow-updated',
+                    gameCode: 'FB',
+                })
+                .expect(200);
+        });
+
+    });
+
+    // --- 8. Skins Management ---
+    describe('Skins Management', () => {
+        let skinId: string;
+        it('Admin: Add Skin', async () => {
+            const res = await request(app.getHttpServer())
+                .post('/skins/inventory')
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({
+                    name: 'AK-47 | Redline (Field-Tested)',
+                    marketHashName: 'AK-47 | Redline (Field-Tested)',
+                    price: 150000,
+                    weapon: 'AK-47',
+                    skinType: 'Rifle',
+                    exterior: 'Field-Tested',
+                    image: 'http://img',
+                    float: 0.15,
+                    statTrak: true
+                })
+                .expect(201);
+            skinId = res.body.data.id;
+            expect(res.body.data.name).toBe('AK-47 | Redline');
+        });
+
+        it('Admin: Update Skin Price', async () => {
+            await request(app.getHttpServer())
+                .patch(`/skins/inventory/${skinId}`)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({ price: 160000 })
+                .expect(200);
+        });
+
+        it('Admin: Remove Skin', async () => {
+            await request(app.getHttpServer())
+                .delete(`/skins/inventory/${skinId}`)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .expect(200);
+        });
+    });
+
+    // --- 11. Expanded Topup Requests ---
+    describe('Expanded Topup Requests', () => {
+        // Uses the serviceId created in Section 10 (LINK_ONLY)
+        let socialRequestId: string;
+
+        it('Customer: Create Social Request (Link)', async () => {
+            // Create a fresh dedicated service for this test
+            const svc = await prisma.gameTopupService.create({
+                data: {
+                    slugVi: 'tiktok-view', slugEn: 'tiktok-view', nameVi: 'TikTok', nameEn: 'TikTok',
+                    gameCode: 'TIKTOK',
+                    inputType: 'LINK_ONLY',
+                    isActive: true,
+                    pricingOptions: []
+                }
+            });
+
+            const res = await request(app.getHttpServer())
+                .post('/topup')
+                .set('Authorization', `Bearer ${customerToken}`)
+                .send({
+                    serviceId: svc.id,
+                    facebookLink: 'https://tiktok.com/video/123',
+                    userNote: 'Boot fast pls',
+                    topupAmount: 1000,
+                    price: 10000
+                })
+                .expect(201);
+            socialRequestId = res.body.data.id;
+        });
+
+        it('Admin: View Social Request Details', async () => {
+            const res = await request(app.getHttpServer())
+                .get('/topup/admin/pending')
+                .set('Authorization', `Bearer ${adminToken}`)
+                .expect(200);
+
+            const req = res.body.data.find((r: any) => r.id === socialRequestId);
+            expect(req).toBeDefined();
+            expect(req.facebookLink).toBe('https://tiktok.com/video/123');
+            expect(req.userNote).toBe('Boot fast pls');
+        });
+    });
+
+    // --- 5. Blog Management ---
+
     // --- 6. User Management (Moved to end to prevent banning affecting other tests) ---
     describe('User Management', () => {
         it('Admin: List Users', async () => {

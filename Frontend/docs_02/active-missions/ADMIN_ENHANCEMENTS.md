@@ -39,3 +39,16 @@
 
 ## 4. UI/UX Polish
 - [ ] **Product Name Issues**: Audit all Admin tables (Orders, Products) to ensure `nameVi` / `nameEn` are correctly resolved to the current locale.
+
+## 5. Service Expansion Support (New Priority)
+**Objective**: Support new service types (Social, Boosting, AI) in Admin Portal.
+**Tasks**:
+- [x] **Topup Request Admin**:
+    - [x] Update `TopupAdminTable` to show `facebookLink`, `userNote`, `targetUid`.
+    - [x] Add "Service Type" column/badge (e.g., Social, Boosting).
+    - [x] Enhance Action Dialog to show full details for `CREDENTIALS` (User/Pass).
+- [x] **Service Management** (Completed):
+    - [x] Create `/admin/services` for managing `GameTopupService`.
+    - [x] Support editing `inputType` and `pricingOptions` (JSON) via UI.
+    - [x] Implemented Create/Update/Delete endpoints in Backend.
+    - [x] Added admin API client.

@@ -36,9 +36,9 @@
 
 ## 4. Admin Approval (Switch to Admin)
 - [ ] **Approve Topup**:
-  - Login as Admin (`admin@dailyacc247.com`).
-  - Visit `/admin/topup`.
-  - Find the request -> Click "Approve".
+  - [x] Login as Admin (`admin@dailyacc247.com`).
+  - [x] Visit `/admin/topup`.
+  - [ ] Find the request -> Click "Approve".
 - [ ] **Verify Balance**:
   - Login back as `user1`.
   - Check Header/Wallet: Balance should increase by `100,000 VND`.

@@ -47,3 +47,24 @@ This plan checks all administrative functions of DailyAcc247, excluding payment 
 - [ ] **Add Skin**: Add a new CS2 skin to inventory.
 - [ ] **Update Price**: Change price of a skin.
 - [ ] **Remove**: Remove skin from market.
+
+### 9. Category Management (New)
+- [ ] **Create Category**: Create a new root category (e.g., "Software License").
+- [ ] **Create Sub-Category**: Create a child category (e.g., "Windows" inside "Software License").
+- [ ] **Update Category**: Change name (Vi/En) and image.
+- [ ] **Delete Category**: Remove an empty category. Note: Verify behavior if category is not empty.
+
+### 10. Service Management (New)
+- [x] **List Services**: View all active topup/boosting services (Verified).
+- [x] **Create Service**: Add a new service with `inputType`.
+    -   *Case 1*: Type `CREDENTIALS` (e.g., Game Topup).
+    -   *Case 2*: Type `LINK_ONLY` (e.g., Facebook Follow).
+    -   *Case 3*: Type `UID_ONLY` (e.g., ID Game).
+- [x] **Pricing Options**: Verify adding JSON pricing options (Verified).
+- [x] **Update Service**: Edit price list or input type (Verified).
+
+### 11. Expanded Topup Requests (Social & Boosting)
+- [ ] **View Social Request**: Verify Admin sees `facebookLink` for "Link Only" services.
+- [ ] **View Boosting Request**: Verify Admin sees `userNote` (Rank info) and `gameUsername`/`gamePassword`.
+- [ ] **View ID Request**: Verify Admin sees `targetUid` for UID-based services.
+- [ ] **Process Request**: Update status to `PROCESSING` then `COMPLETED` for these new types.

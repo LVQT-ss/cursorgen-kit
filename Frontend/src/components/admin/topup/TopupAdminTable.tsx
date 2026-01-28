@@ -45,8 +45,9 @@ export function TopupAdminTable() {
                     <TableRow>
                         <TableHead>Request #</TableHead>
                         <TableHead>User</TableHead>
+                        <TableHead>Type</TableHead>
                         <TableHead>Service</TableHead>
-                        <TableHead>Amount</TableHead>
+                        <TableHead>Details</TableHead>
                         <TableHead>Price</TableHead>
                         <TableHead>Time</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
@@ -75,8 +76,25 @@ export function TopupAdminTable() {
                                         <span className="text-xs text-muted-foreground">{req.user?.email}</span>
                                     </div>
                                 </TableCell>
-                                <TableCell>{req.service?.nameVi || req.service?.nameEn}</TableCell>
-                                <TableCell>{req.topupAmount}</TableCell>
+                                <TableCell>
+                                    <Badge variant="outline" className="text-[10px] uppercase">
+                                        {req.service?.inputType || 'UID'}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-col">
+                                        <span className="font-medium">{req.service?.nameVi || req.service?.nameEn}</span>
+                                        <span className="text-xs text-muted-foreground">{req.topupAmount} (Amount)</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="text-xs max-w-[200px] truncate" title={req.facebookLink || req.targetUid || req.gameUsername}>
+                                        {req.facebookLink && <span className="text-blue-500">{req.facebookLink}</span>}
+                                        {req.targetUid && <span>UID: {req.targetUid}</span>}
+                                        {req.gameUsername && <span>User: {req.gameUsername}</span>}
+                                        {!req.facebookLink && !req.targetUid && !req.gameUsername && <span className="text-muted-foreground">-</span>}
+                                    </div>
+                                </TableCell>
                                 <TableCell className="font-medium text-green-600">
                                     {formatCurrency(req.price)}
                                 </TableCell>

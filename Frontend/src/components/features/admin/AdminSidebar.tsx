@@ -25,7 +25,12 @@ const navItems = [
     {
         title: 'Categories',
         href: '/admin/categories',
-        icon: LayoutDashboard, // Repurposing LayoutDashboard or use layers if available
+        icon: LayoutDashboard,
+    },
+    {
+        title: 'Services',
+        href: '/admin/services',
+        icon: Package,
     },
     {
         title: 'Topup Requests',
