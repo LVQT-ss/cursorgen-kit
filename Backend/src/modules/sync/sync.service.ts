@@ -2,9 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { ProductStatus } from '@prisma/client';
 
+import { LeaderboardService } from '../leaderboard/leaderboard.service';
+
 @Injectable()
 export class SyncService {
-    constructor(private prisma: PrismaService) { }
+    constructor(
+        private prisma: PrismaService,
+        private leaderboardService: LeaderboardService
+    ) { }
 
     async getVersions() {
         const [
@@ -41,7 +46,8 @@ export class SyncService {
             categories: lastCategory?.updatedAt.getTime() || 0,
             blog: lastPost?.updatedAt.getTime() || 0,
             skins: lastSkin?.updatedAt.getTime() || 0,
-            topupServices: lastTopupService?.updatedAt.getTime() || 0
+            topupServices: lastTopupService?.updatedAt.getTime() || 0,
+            leaderboard: (await this.leaderboardService.getLeaderboardData()).updatedAt || 0
         };
     }
 
@@ -81,7 +87,8 @@ export class SyncService {
             })),
             skins,
             topupServices,
-            blogPosts
+            blogPosts,
+            leaderboard: await this.leaderboardService.getLeaderboardData()
         };
     }
 }

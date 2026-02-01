@@ -70,6 +70,7 @@ class DailyAccDB extends Dexie {
     skins!: Table<CachedSkin>;
     topupServices!: Table<CachedTopupService>;
     blogPosts!: Table<CachedBlogPost>;
+    leaderboard!: Table<CachedLeaderboard>;
     response_cache!: Table<ResponseCache>;
 
     constructor() {
@@ -95,6 +96,10 @@ class DailyAccDB extends Dexie {
 
         this.version(3).stores({
             response_cache: 'key, cachedAt' // Simple Key-Value store
+        });
+
+        this.version(4).stores({
+            leaderboard: 'type, cachedAt'
         });
     }
 }

@@ -816,6 +816,51 @@ async function main() {
   });
   console.log('✅ Sample orders created');
 
+  // Create 10 Dummy Users for Leaderboard
+  const dummyUsers = [];
+  for (let i = 1; i <= 10; i++) {
+    const balance = Math.floor(Math.random() * 10000000) + 100000;
+    const user = await prisma.user.upsert({
+      where: { email: `richuser${i}@test.com` },
+      update: { walletBalance: balance },
+      create: {
+        email: `richuser${i}@test.com`,
+        passwordHash,
+        fullName: `Rich User ${i}`,
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        walletBalance: balance,
+      },
+    });
+    dummyUsers.push(user);
+
+    // Create random completed orders for this user
+    const orderCount = Math.floor(Math.random() * 5) + 1;
+    for (let j = 0; j < orderCount; j++) {
+      await prisma.order.create({
+        data: {
+          orderNumber: `ORD-RICH-${i}-${j}-${Date.now()}`,
+          userId: user.id,
+          status: 'COMPLETED',
+          subtotal: 100000,
+          total: 100000,
+          customerEmail: user.email,
+          items: {
+            create: {
+              productId: lolAccount.id,
+              unitPrice: 100000,
+              totalPrice: 100000,
+              quantity: 1,
+              productName: 'Dummy Product',
+              productSku: 'DUMMY-SKU'
+            }
+          }
+        }
+      });
+    }
+  }
+  console.log('✅ 10 Rich Users and Orders created for Leaderboard');
+
   // Create Topup Requests
   // Create Topup Requests
   await prisma.topupRequest.upsert({

@@ -92,6 +92,7 @@ enum PaymentMethod {
   PAYOS           // Thanh toán nội địa VN
   PAYPAL          // Thanh toán quốc tế
   BANK_TRANSFER   // Chuyển khoản thủ công
+  WALLET          // Thanh toán bằng ví nội bộ
 }
 
 enum PaymentStatus {
@@ -129,6 +130,7 @@ enum TopupStatus {
 
 enum SkinTradeStatus {
   PENDING         // Chờ xác nhận
+  PAID            // Đã thanh toán, chờ giao dịch
   WAITING_TRADE   // Chờ giao dịch Steam
   COMPLETED       // Hoàn thành
   CANCELLED       // Đã hủy
@@ -137,6 +139,54 @@ enum SkinTradeStatus {
 enum Language {
   VI
   EN
+}
+
+// Service input types for expanded topup services (Social, Boosting, AI)
+enum ServiceInputType {
+  CREDENTIALS     // User + Pass (Game, AI Upgrade, Boosting)
+  LINK_ONLY       // URL + Note (Facebook, TikTok)
+  UID_ONLY        // UID (Game Topup traditional)
+  OTHER           // Custom
+}
+
+// Refund system enums
+enum RefundReason {
+  ACCOUNT_INVALID       // Tài khoản không đúng
+  ACCOUNT_BANNED        // Tài khoản bị khóa
+  WRONG_PRODUCT         // Giao sai sản phẩm
+  DUPLICATE_DELIVERY    // Giao trùng
+  OTHER                 // Lý do khác
+}
+
+enum RefundReportStatus {
+  PENDING         // Chờ staff xử lý
+  APPROVED        // Staff đã duyệt
+  REJECTED        // Staff từ chối
+  COMPLETED       // Đã hoàn tiền
+}
+
+// Admin activity logging
+enum AdminAction {
+  CREATE
+  UPDATE
+  DELETE
+  READ
+  EXPORT
+  BULK_UPDATE
+}
+
+enum ResourceType {
+  USER
+  PRODUCT
+  ORDER
+  PAYMENT
+  CATEGORY
+  BLOG_POST
+  SETTING
+  WITHDRAW_REQUEST
+  REFUND_REPORT
+  TOPUP_REQUEST
+  SKIN_TRADE_REQUEST
 }
 
 // ==================== USERS ====================
@@ -209,12 +259,14 @@ model WalletTransaction {
   // Reference (optional)
   orderId         String?                 @map("order_id")
   withdrawId      String?                 @map("withdraw_id")
+  paymentId       String?                 @map("payment_id")
   
   note            String?
   createdAt       DateTime                @default(now()) @map("created_at")
   
   // Relations
   user            User                    @relation(fields: [userId], references: [id])
+  payment         Payment?                @relation(fields: [paymentId], references: [id])
   
   @@index([userId])
   @@index([type])
@@ -299,21 +351,6 @@ model RefundReport {
   @@index([status])
   @@index([createdAt])
   @@map("refund_reports")
-}
-
-enum RefundReason {
-  ACCOUNT_INVALID    // Tài khoản không dùng được
-  ACCOUNT_BANNED     // Tài khoản bị banned
-  WRONG_PRODUCT      // Giao sai sản phẩm
-  DUPLICATE_DELIVERY // Giao trùng
-  OTHER              // Lý do khác
-}
-
-enum RefundReportStatus {
-  PENDING           // Chờ duyệt
-  APPROVED          // Chấp nhận hoàn tiền
-  REJECTED          // Từ chối
-  COMPLETED         // Đã hoàn tiền
 }
 
 // ==================== LEADERBOARD ====================
@@ -551,6 +588,9 @@ model GameTopupService {
   gameCode      String    @map("game_code") // LIENMINH, VALORANT, etc.
   image         String?
   
+  // Input type for service expansion (Social, Boosting, AI)
+  inputType     ServiceInputType @default(UID_ONLY) @map("input_type")
+  
   // Pricing options stored as JSON
   // Example: [{ "amount": 100, "price": 22000, "bonus": 10 }]
   pricingOptions Json     @map("pricing_options")
@@ -701,10 +741,15 @@ model TopupRequest {
   userId          String        @map("user_id")
   serviceId       String        @map("service_id")
   
-  // User's game account (ENCRYPTED!)
-  gameUsername    String        @map("game_username")
-  gamePassword    String        @map("game_password")
+  // User's game account (ENCRYPTED!) - For CREDENTIALS type
+  gameUsername    String?       @map("game_username")
+  gamePassword    String?       @map("game_password")
   gameServer      String?       @map("game_server")
+  
+  // Expanded input fields for Social/Boosting services
+  facebookLink    String?       @map("facebook_link")    // For LINK_ONLY type (Facebook, TikTok)
+  userNote        String?       @map("user_note")        // Custom note (rank info for Boosting, etc.)
+  targetUid       String?       @map("target_uid")       // For UID_ONLY type (Game ID)
   
   // Topup details
   topupAmount     Int           @map("topup_amount") // Số tiền/RP/coin cần nạp
@@ -1020,6 +1065,74 @@ model Setting {
   @@index([key])
   @@index([group])
   @@map("settings")
+}
+
+// ==================== DELIVERY LOGS (PayPal Fulfillment) ====================
+
+model DeliveryLog {
+  id              String    @id @default(cuid())
+
+  // Reference
+  orderId         String?   @map("order_id")
+  topupRequestId  String?   @map("topup_request_id")
+  skinRequestId   String?   @map("skin_request_id")
+  paymentId       String    @map("payment_id")
+
+  // Delivery info
+  deliveredAt     DateTime  @map("delivered_at")
+  deliveryType    String    @map("delivery_type") // AUTO, MANUAL
+
+  // User evidence (for dispute)
+  userIp          String    @map("user_ip")
+  userAgent       String    @map("user_agent")
+
+  // PayPal fulfillment (anti-dispute)
+  paypalShipped       Boolean   @default(false) @map("paypal_shipped")
+  paypalShippedAt     DateTime? @map("paypal_shipped_at")
+  paypalTrackingId    String?   @map("paypal_tracking_id")
+
+  // TOS acceptance
+  tosAccepted         Boolean   @default(false) @map("tos_accepted")
+  tosAcceptedAt       DateTime? @map("tos_accepted_at")
+
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([deliveredAt])
+  @@map("delivery_logs")
+}
+
+// ==================== ADMIN ACTIVITY LOGS ====================
+
+model AdminActivityLog {
+  id              String        @id @default(cuid())
+  userId          String        @map("user_id")
+
+  // Action details
+  action          AdminAction
+  resourceType    ResourceType  @map("resource_type")
+  resourceId      String?       @map("resource_id")
+
+  // Change tracking
+  oldValue        Json?         @map("old_value")
+  newValue        Json?         @map("new_value")
+
+  // Context
+  ipAddress       String?       @map("ip_address")
+  userAgent       String?       @map("user_agent")
+  notes           String?
+
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  // Relations
+  user            User          @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([resourceType])
+  @@index([createdAt])
+  @@map("admin_activity_logs")
 }
 ```
 

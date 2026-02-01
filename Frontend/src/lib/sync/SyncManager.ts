@@ -24,7 +24,9 @@ class SyncManager {
                 versions.categories,
                 versions.blog,
                 versions.skins,
-                versions.topupServices
+                versions.skins,
+                versions.topupServices,
+                versions.leaderboard || 0
             );
 
             // 2. Check local version
@@ -65,7 +67,7 @@ class SyncManager {
             }
 
             // 2. Wipe & Replace IndexedDB (Transaction ensuring atomicity)
-            await db.transaction('rw', [db.categories, db.products, db.skins, db.topupServices, db.blogPosts], async () => {
+            await db.transaction('rw', [db.categories, db.products, db.skins, db.topupServices, db.blogPosts, db.leaderboard], async () => {
                 console.log('[Sync] Clearing old data...');
 
                 // Clear old data
@@ -74,7 +76,8 @@ class SyncManager {
                     db.products.clear(),
                     db.skins.clear(),
                     db.topupServices.clear(),
-                    db.blogPosts.clear()
+                    db.blogPosts.clear(),
+                    db.leaderboard.clear()
                 ]);
 
                 // Insert new data (Bulk is faster)
@@ -98,6 +101,14 @@ class SyncManager {
                 const topupServices = (dump.topupServices || []).map((t: any) => ({ ...t, cachedAt: now }));
                 const blogPosts = (dump.blogPosts || []).map((b: any) => ({ ...b, cachedAt: now }));
 
+                // Leaderboard
+                const lbData = dump.leaderboard || {};
+                const leaderboardEntries = [
+                    { type: 'wallet', data: lbData.wallet || [], cachedAt: now },
+                    { type: 'spending', data: lbData.spending || [], cachedAt: now },
+                    { type: 'purchase', data: lbData.purchase || [], cachedAt: now }
+                ];
+
                 console.log(`[Sync] Inserting ${products.length} products...`);
 
                 await Promise.all([
@@ -105,7 +116,8 @@ class SyncManager {
                     db.products.bulkAdd(products),
                     db.skins.bulkAdd(skins),
                     db.topupServices.bulkAdd(topupServices),
-                    db.blogPosts.bulkAdd(blogPosts)
+                    db.blogPosts.bulkAdd(blogPosts),
+                    db.leaderboard.bulkAdd(leaderboardEntries)
                 ]);
             });
 
