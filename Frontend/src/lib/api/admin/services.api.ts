@@ -18,7 +18,10 @@ export interface UpdateServiceDto extends Partial<CreateServiceDto> {
 }
 
 export const adminServicesApi = {
-    getAll: () => apiClient.get<any[]>('/topup/services/all'),
+    getAll: async () => {
+        const res = await apiClient.get<any>('/topup/services/all');
+        return res.data || res; // Handle both wrapped and unwrapped response
+    },
     create: (data: CreateServiceDto) => apiClient.post('/topup/services', data),
     update: (id: string, data: UpdateServiceDto) => apiClient.patch(`/topup/services/${id}`, data),
     delete: (id: string) => apiClient.delete(`/topup/services/${id}`),

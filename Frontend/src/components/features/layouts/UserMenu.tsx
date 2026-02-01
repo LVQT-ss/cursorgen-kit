@@ -12,8 +12,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User, LogOut, FileText, ShoppingBag } from 'lucide-react';
+import { User, LogOut, ShoppingBag, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { formatCurrency } from '@/lib/utils';
 
 export function UserMenu() {
     const { user, isAuthenticated, logout } = useAuthStore();
@@ -40,39 +41,59 @@ export function UserMenu() {
     }
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
-                        <AvatarImage src="/avatars/01.png" alt={user.fullName} />
-                        <AvatarFallback>{user.fullName.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="end" forceMount>
-                <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                        <p className="text-sm font-medium leading-none">{user.fullName}</p>
-                        <p className="text-xs leading-none text-muted-foreground">
-                            {user.email}
-                        </p>
-                    </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push('/profile')}>
-                    <User className="mr-2 h-4 w-4" />
-                    <span>Profile</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push('/orders')}>
-                    <ShoppingBag className="mr-2 h-4 w-4" />
-                    <span>My Orders</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center gap-3">
+            {/* Wallet Balance Badge */}
+            <Link href="/wallet/deposit" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
+                <Wallet className="h-4 w-4 text-primary" />
+                <span className="text-sm font-semibold text-primary">
+                    {formatCurrency(user.walletBalance || 0)}
+                </span>
+            </Link>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                        <Avatar className="h-8 w-8">
+                            <AvatarImage src="/avatars/01.png" alt={user.fullName} />
+                            <AvatarFallback>{user.fullName.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                    <DropdownMenuLabel className="font-normal">
+                        <div className="flex flex-col space-y-1">
+                            <p className="text-sm font-medium leading-none">{user.fullName}</p>
+                            <p className="text-xs leading-none text-muted-foreground">
+                                {user.email}
+                            </p>
+                        </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {/* Wallet Balance in dropdown for mobile */}
+                    <DropdownMenuItem onClick={() => router.push('/wallet/deposit')} className="sm:hidden">
+                        <Wallet className="mr-2 h-4 w-4 text-primary" />
+                        <span className="font-semibold text-primary">{formatCurrency(user.walletBalance || 0)}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push('/wallet/deposit')} className="hidden sm:flex">
+                        <Wallet className="mr-2 h-4 w-4" />
+                        <span>Add Funds</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="sm:hidden" />
+                    <DropdownMenuItem onClick={() => router.push('/profile')}>
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Profile</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => router.push('/orders')}>
+                        <ShoppingBag className="mr-2 h-4 w-4" />
+                        <span>My Orders</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout}>
+                        <LogOut className="mr-2 h-4 w-4" />
+                        <span>Log out</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
     );
 }

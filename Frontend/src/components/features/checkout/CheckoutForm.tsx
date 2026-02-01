@@ -70,7 +70,8 @@ export function CheckoutForm() {
                 // Wallet Payment (Instant Success)
                 toast.success('Order placed successfully!');
                 clearCart();
-                router.push('/orders');
+                const orderNum = response.data?.orderNumber || response.data?.order?.orderNumber || '';
+                router.push(`/order-success?orderNumber=${orderNum}`);
             }
         } catch (error: any) {
             console.error('Checkout failed:', error);

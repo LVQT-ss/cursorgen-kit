@@ -105,15 +105,38 @@ export interface Order {
     id: string;
     orderNumber: string; // Was code
     total: number; // Was totalAmount
-    status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+    subtotal?: number;
+    discount?: number;
+    status: 'PENDING' | 'PAID' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED';
     createdAt: string;
     items: OrderItem[];
+    payments?: Payment[];
+    note?: string;
+    userId?: string;
 }
 
 export interface OrderItem {
     id: string;
+    productId: string;
     productName: string;
-    price: number;
+    productSku: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+    price: number; // Alias for compatibility
+    account?: {
+        username: string;
+        password: string;
+        extraInfo?: string;
+    };
+}
+
+export interface Payment {
+    id: string;
+    method: string;
+    amount: number;
+    status: string;
+    transactionId?: string;
 }
 
 export interface Transaction {

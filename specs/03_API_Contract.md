@@ -574,6 +574,87 @@ Lấy danh sách dịch vụ nạp game.
 
 ---
 
+### GET /topup/services/all (Admin)
+Lấy tất cả dịch vụ topup (bao gồm inactive) - chỉ Admin.
+
+**Headers:** `Authorization: Bearer <admin_token>`
+**Roles:** ADMIN
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "svc1",
+      "slugVi": "nap-rp-lien-minh",
+      "slugEn": "lol-rp-topup",
+      "nameVi": "Nạp RP Liên Minh",
+      "nameEn": "LOL RP Top-up",
+      "gameCode": "LIENMINH",
+      "inputType": "UID_ONLY",
+      "image": "https://cdn.../lol-rp.png",
+      "pricingOptions": [...],
+      "isActive": true,
+      "sortOrder": 1,
+      "createdAt": "2026-01-20T10:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+### POST /topup/services (Admin)
+Tạo dịch vụ topup mới.
+
+**Headers:** `Authorization: Bearer <admin_token>`
+**Roles:** ADMIN
+
+**Request Body:**
+```json
+{
+  "nameVi": "Nạp Kim Cương Free Fire",
+  "nameEn": "Free Fire Diamond Top-up",
+  "slugVi": "nap-kim-cuong-free-fire",
+  "slugEn": "free-fire-diamond",
+  "gameCode": "FREEFIRE",
+  "inputType": "UID_ONLY",
+  "image": "https://cdn.../freefire.png",
+  "pricingOptions": [
+    { "id": "ff1", "name": "100 Kim Cương", "price": 20000 }
+  ],
+  "instructionsVi": "Nhập UID game",
+  "instructionsEn": "Enter game UID"
+}
+```
+
+---
+
+### PATCH /topup/services/:id (Admin)
+Cập nhật dịch vụ topup.
+
+**Headers:** `Authorization: Bearer <admin_token>`
+**Roles:** ADMIN
+
+**Request Body (partial):**
+```json
+{
+  "isActive": false,
+  "pricingOptions": [...]
+}
+```
+
+---
+
+### DELETE /topup/services/:id (Admin)
+Xóa dịch vụ topup.
+
+**Headers:** `Authorization: Bearer <admin_token>`
+**Roles:** ADMIN
+
+---
+
 ### POST /topup/request
 Tạo yêu cầu nạp tiền game.
 
