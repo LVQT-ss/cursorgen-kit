@@ -224,6 +224,92 @@ Lấy thông tin user hiện tại.
 
 ---
 
+## 🏷 Domain Types APIs
+
+### GET /domain-types
+Lấy danh sách loại domain.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "dt1",
+      "code": "ACCOUNT",
+      "nameVi": "Tài khoản",
+      "nameEn": "Account",
+      "icon": "👤",
+      "sortOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "dt2",
+      "code": "SERVICE",
+      "nameVi": "Dịch vụ",
+      "nameEn": "Service",
+      "icon": "🎮",
+      "sortOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": "dt3",
+      "code": "SKIN",
+      "nameVi": "Skin CS2",
+      "nameEn": "CS2 Skin",
+      "icon": "🔫",
+      "sortOrder": 3,
+      "isActive": true
+    }
+  ],
+  "message": "Success"
+}
+```
+
+### GET /domain-types/:code
+Lấy domain type theo code.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "dt2",
+    "code": "SERVICE",
+    "nameVi": "Dịch vụ",
+    "nameEn": "Service",
+    "icon": "🎮",
+    "sortOrder": 2,
+    "isActive": true
+  }
+}
+```
+
+### POST /domain-types (Admin)
+Tạo loại domain mới.
+
+**Headers:** `Authorization: Bearer <admin_token>`
+**Roles:** ADMIN
+
+**Request Body:**
+```json
+{
+  "code": "CUSTOM",
+  "nameVi": "Tùy chỉnh",
+  "nameEn": "Custom",
+  "icon": "⚙️",
+  "sortOrder": 10
+}
+```
+
+### PATCH /domain-types/:id (Admin)
+Cập nhật loại domain.
+
+### DELETE /domain-types/:id (Admin)
+Xóa loại domain.
+
+---
+
 ## 📁 Categories APIs
 
 ### GET /categories
@@ -233,6 +319,7 @@ Lấy danh sách danh mục.
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
 | `parentId` | string | null | Lọc theo parent |
+| `domainTypeId` | string | null | Lọc theo loại domain |
 | `isActive` | boolean | true | Chỉ lấy active |
 
 **Response (200):**
@@ -247,6 +334,12 @@ Lấy danh sách danh mục.
       "nameVi": "Liên Minh Huyền Thoại",
       "nameEn": "League of Legends",
       "image": "https://cdn.../lol.png",
+      "domainTypeId": "dt1",
+      "domainType": {
+        "id": "dt1",
+        "code": "ACCOUNT",
+        "nameVi": "Tài khoản"
+      },
       "children": [
         {
           "id": "cat1-1",
@@ -277,6 +370,7 @@ Lấy cấu trúc category tree (nested) cho frontend display.
       "nameVi": "Nạp tiền game",
       "nameEn": "Game Topup",
       "parentId": null,
+      "domainTypeId": "dt2",
       "children": []
     },
     {
@@ -286,6 +380,7 @@ Lấy cấu trúc category tree (nested) cho frontend display.
       "nameVi": "Acc game",
       "nameEn": "Game Accounts",
       "parentId": null,
+      "domainTypeId": "dt1",
       "children": [
         {
           "id": "cat2-1",

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminTopupApi } from '@/lib/api/admin/topup.api';
+import { useCategoriesByDomain } from '@/hooks/useCachedCategories';
 import {
     Table,
     TableBody,
@@ -32,7 +33,11 @@ export function TopupAdminTable({ initialTypeFilter = 'ALL' }: { initialTypeFilt
     const [selectedRequest, setSelectedRequest] = useState<TopupRequest | null>(null);
     const [actionType, setActionType] = useState<'APPROVE' | 'REJECT' | null>(null);
     const [typeFilter, setTypeFilter] = useState<string>(initialTypeFilter);
+    const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
     const [search, setSearch] = useState('');
+
+    // Fetch categories for SERVICE domain
+    const { data: categories = [] } = useCategoriesByDomain('SERVICE');
 
     // Sync filter with URL params
     useEffect(() => {
@@ -54,11 +59,14 @@ export function TopupAdminTable({ initialTypeFilter = 'ALL' }: { initialTypeFilt
         boosting: allRequests.filter((r: any) => r.service?.inputType === 'CREDENTIALS').length,
     }), [allRequests]);
 
-    // Filter by service inputType and search
+    // Filter by service inputType, category and search
     const requests = useMemo(() => {
         return allRequests.filter((req: any) => {
             // Filter by type
             if (typeFilter !== 'ALL' && req.service?.inputType !== typeFilter) return false;
+
+            // Filter by category
+            if (categoryFilter !== 'ALL' && req.service?.categoryId !== categoryFilter) return false;
 
             // Filter by search
             if (search) {
@@ -72,7 +80,7 @@ export function TopupAdminTable({ initialTypeFilter = 'ALL' }: { initialTypeFilt
             }
             return true;
         });
-    }, [allRequests, typeFilter, search]);
+    }, [allRequests, typeFilter, categoryFilter, search]);
 
     const formatCurrency = (amount: number) =>
         new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
@@ -167,6 +175,21 @@ export function TopupAdminTable({ initialTypeFilter = 'ALL' }: { initialTypeFilt
                         <SelectItem value="CREDENTIALS">Boosting</SelectItem>
                     </SelectContent>
                 </Select>
+                {categories.length > 0 && (
+                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="All Categories" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="ALL">All Categories</SelectItem>
+                            {categories.map((cat: any) => (
+                                <SelectItem key={cat.id} value={cat.id}>
+                                    {cat.nameVi}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
             </div>
 
             {/* Table */}

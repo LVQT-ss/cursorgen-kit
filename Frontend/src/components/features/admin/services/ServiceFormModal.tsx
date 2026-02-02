@@ -169,7 +169,10 @@ export function ServiceFormModal({ open, onClose, service }: Props) {
                             <Input {...register('image')} placeholder="https://..." />
                         </div>
                         <div className="space-y-2">
-                            <Label>Category</Label>
+                            <Label className="flex items-center gap-1">
+                                Category
+                                <span className="text-orange-500 text-xs">(recommended)</span>
+                            </Label>
                             <Select
                                 onValueChange={(val) => setValue('categoryId' as any, val === 'none' ? undefined : val)}
                                 defaultValue={service?.categoryId || 'none'}
@@ -186,6 +189,7 @@ export function ServiceFormModal({ open, onClose, service }: Props) {
                                     ))}
                                 </SelectContent>
                             </Select>
+                            <p className="text-[10px] text-muted-foreground">Phân loại dịch vụ theo danh mục</p>
                         </div>
                     </div>
 

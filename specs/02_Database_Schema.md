@@ -15,6 +15,7 @@
 | Entity | Mô tả |
 |--------|-------|
 | `users` | Người dùng (customer + admin) |
+| `domain_types` | Loại domain (Account, Service, Skin) |
 | `categories` | Danh mục sản phẩm |
 | `products` | Sản phẩm (tài khoản game) |
 | `product_accounts` | Chi tiết tài khoản trong sản phẩm |
@@ -387,10 +388,34 @@ model Leaderboard {
   @@map("leaderboards")
 }
 
+// ==================== DOMAIN TYPES ====================
+
+model DomainType {
+  id          String    @id @default(cuid())
+  code        String    @unique             // 'ACCOUNT', 'SERVICE', 'SKIN'
+  nameVi      String    @map("name_vi")
+  nameEn      String    @map("name_en")
+  icon        String?                       // Emoji hoặc icon class
+  sortOrder   Int       @default(0) @map("sort_order")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  
+  // Relations
+  categories  Category[]
+  
+  @@index([code])
+  @@index([sortOrder])
+  @@map("domain_types")
+}
+
 // ==================== CATEGORIES ====================
 
 model Category {
-  id          String    @id @default(cuid())
+  id          String      @id @default(cuid())
+  
+  // Domain Type relation
+  domainTypeId String?    @map("domain_type_id")
   
   // SEO: Slug riêng cho mỗi ngôn ngữ
   slugVi      String    @unique @map("slug_vi")  // VD: "lien-minh-huyen-thoai"
@@ -411,12 +436,16 @@ model Category {
   parent      Category?   @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children    Category[]  @relation("CategoryHierarchy")
   
+  // Domain Type relation
+  domainType  DomainType? @relation(fields: [domainTypeId], references: [id])
+  
   // Relations
   products    Product[]
   
   @@index([slugVi])
   @@index([slugEn])
   @@index([parentId])
+  @@index([domainTypeId])
   @@map("categories")
 }
 

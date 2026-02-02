@@ -179,7 +179,10 @@ export function CategoryFormModal({ open, onClose, onSuccess, category, categori
 
                     <div className="grid grid-cols-3 gap-4">
                         <div className="space-y-2">
-                            <Label>Domain Type</Label>
+                            <Label className="flex items-center gap-1">
+                                Domain Type
+                                <span className="text-orange-500 text-xs">(recommended)</span>
+                            </Label>
                             <Select
                                 onValueChange={(value) => setValue('domainTypeId', value === 'none' ? null : value)}
                                 defaultValue={(category as any)?.domainTypeId || 'none'}
@@ -196,6 +199,7 @@ export function CategoryFormModal({ open, onClose, onSuccess, category, categori
                                     ))}
                                 </SelectContent>
                             </Select>
+                            <p className="text-[10px] text-muted-foreground">Chọn loại domain để phân loại danh mục</p>
                         </div>
                         <div className="space-y-2">
                             <Label>Parent Category</Label>

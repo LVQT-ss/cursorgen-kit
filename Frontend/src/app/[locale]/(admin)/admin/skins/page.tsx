@@ -493,7 +493,10 @@ function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: ()
                     </div>
 
                     <div className="space-y-2">
-                        <Label>Category</Label>
+                        <Label className="flex items-center gap-1">
+                            Category
+                            <span className="text-orange-500 text-xs">(recommended)</span>
+                        </Label>
                         <Select
                             value={formData.categoryId || 'none'}
                             onValueChange={(val) => setFormData({ ...formData, categoryId: val === 'none' ? '' : val })}
@@ -510,6 +513,7 @@ function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: ()
                                 ))}
                             </SelectContent>
                         </Select>
+                        <p className="text-[10px] text-muted-foreground">Phân loại skin theo danh mục</p>
                     </div>
                 </div>
 
