@@ -10,7 +10,7 @@ import {
   Min,
   IsObject,
 } from 'class-validator';
-import { ProductType } from '@prisma/client';
+import { ProductType, ProductStatus } from '@prisma/client';
 
 export class CreateProductDto {
   @IsString()
@@ -105,4 +105,8 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   parentProductId?: string;
+
+  @IsOptional()
+  @IsEnum(ProductStatus)
+  status?: ProductStatus;
 }

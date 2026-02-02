@@ -23,18 +23,24 @@ export const productsApi = {
     },
 
     async getAdminProducts(filters: ProductFilters) {
-        return getCachedQuery(`admin-products-${JSON.stringify(filters)}`, async () => {
-            const res = await apiClient.get<any, ApiResponse<Product[]>>('/products/admin/all', { params: filters });
-            const data = (res as any).data;
-            const items = Array.isArray(data) ? data : (data?.data || []);
+        // No cache for admin to ensure fresh data with children
+        const res = await apiClient.get<any, ApiResponse<Product[]>>('/products/admin/all', { params: filters });
+        const data = (res as any).data;
+        const items = Array.isArray(data) ? data : (data?.data || []);
 
-            return items.map((p: any) => ({
-                ...p,
-                name: p.nameVi || p.nameEn || p.name,
-                slug: p.slugVi || p.slugEn || p.slug,
-                thumbnail: p.thumbnail || '/images/product-placeholder.png'
-            }));
-        });
+        return items.map((p: any) => ({
+            ...p,
+            name: p.nameVi || p.nameEn || p.name,
+            slug: p.slugVi || p.slugEn || p.slug,
+            thumbnail: p.thumbnail || '/images/product-placeholder.png',
+            // Preserve and map children (plans)
+            children: (p.children || []).map((child: any) => ({
+                ...child,
+                name: child.nameVi || child.nameEn || child.name,
+            })),
+            // Explicit count for frontend
+            childrenCount: p._count?.children || (p.children?.length || 0),
+        }));
     },
 
     async getProductPlans(productId: string) {

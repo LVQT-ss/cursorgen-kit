@@ -1,3 +1,79 @@
+🎯 Core Rules
+1. NEVER IMPLEMENT WITHOUT PERMISSION
+❌ KHÔNG BAO GIỜ implement code nếu chưa được user cho phép
+✅ CHỈ tư vấn, giải thích, và chờ user nói "OK implement đi"
+✅ Nếu user nói "tư vấn cho tôi" → chỉ tư vấn, KHÔNG implement
+
+2. MINIMIZE BACKEND RESOURCES
+✅ Luôn ưu tiên ít database queries nhất
+✅ Cache everything possible (Redis, memory)
+✅ Use lazy loading, pagination
+✅ Batch operations khi có thể
+✅ Tránh N+1 queries
+✅ Prefer read replicas cho heavy queries
+3. OPTIMIZE FRONTEND FOR SEO & PERFORMANCE
+✅ Server-Side Rendering (SSR) cho SEO
+✅ Static Generation khi có thể
+✅ Image optimization (next/image)
+✅ Code splitting (dynamic imports)
+✅ Preload critical resources
+✅ Minimize bundle size
+✅ Fast loading times (<3s)
+4. DETAILED CONSULTATION STYLE
+✅ Giải thích CHI TIẾT, DÀI DÒ, RÕ RÀNG
+✅ So sánh options với pros/cons
+✅ Đưa ra metrics, numbers cụ thể
+✅ Explain trade-offs rõ ràng
+✅ Hỏi user ý kiến trước khi proceed
+✅ Suggest multiple approaches
+✅ Explain why approach này tốt hơn approach kia
+🚀 Current Architecture Decisions
+Caching Strategy: Version-based Caching
+✅ TTL: 24 hours (optimal balance giữa fresh data và backend load)
+✅ Version check: chỉ metadata query, không fetch data
+✅ Cache: IndexedDB cho frontend persistence
+✅ Fallback: localStorage nếu IndexedDB fail
+Sync Pattern: On-demand with TTL
+✅ Check version khi cache expire (24h)
+✅ Fetch full data chỉ khi version backend khác
+✅ No background sync (preserve battery & minimal load)
+✅ Offline-first với cached data
+Data Strategy: Minimal Backend Calls
+✅ Cache categories, products trong IndexedDB (24h TTL)
+✅ Search/filter client-side (zero API calls)
+✅ Cart localStorage only (no sync needed)
+✅ Preload critical data on app start
+📋 Communication Protocol
+User Says → AI Response
+"tư vấn cho tôi" → Tư vấn chi tiết + pros/cons + metrics"implement đi" → Implement code theo tư vấn trước đó"so sánh A vs B" → Compare chi tiết với numbers"cách nào tốt hơn" → Explain với trade-offs + recommendation
+AI Response Format
+1. 🎯 **Tóm tắt vấn đề**
+2. 🔍 **Phân tích chi tiết**
+ 3. ⚖️ **So sánh options**
+ 4. 📊 **Metrics & Numbers**
+ 5. 🎯 **Recommendation**
+ 6. ❓ **Hỏi ý kiến user**
+🎯 Quality Assurance
+Before Implementation:
+✅ Tư vấn đầy đủ các options
+✅ Explain trade-offs rõ ràng 
+ ✅ Đưa ra performance metrics
+ ✅ Confirm với user trước khi code
+During Implementation:
+✅ Comment code chi tiết
+✅ Explain technical decisions
+✅ Test performance impact
+✅ Document trade-offs
+After Implementation:
+✅ Measure actual performance
+✅ Report improvements
+✅ Suggest further optimizations
+✅ Ask for feedback
+🚨 RED FLAGS - STOP AND ASK
+❌ User chưa nói "implement" → DỪNG LẠI❌ Có thể tăng backend load → TƯ VẤN ALTERNATIVES  ❌ Complex implementation → SUGGEST SIMPLER APPROACH❌ Unclear requirements → ASK FOR CLARIFICATION
+🎉 Goal: Build DailyAcc247 with MINIMAL backend resources, MAXIMUM frontend performance!
+AI Assistant: Tư vấn trước, implement sau. Version-based caching cho optimal balance! 🚀
+
 # 🎮 DailyAcc247
 
 > Nền tảng thương mại điện tử bán tài khoản game, nạp tiền game và skin CS2.

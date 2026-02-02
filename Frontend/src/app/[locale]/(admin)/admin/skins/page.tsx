@@ -1,117 +1,486 @@
 "use client";
 
-import { useAdminSkins } from '@/hooks/useAdminSkins';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { adminSkinsApi, CreateSkinDto } from '@/lib/api/admin/skins.api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatCurrency } from '@/lib/utils';
-import { Check, CheckCircle, ExternalLink, Loader2 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip"
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from '@/components/ui/dialog';
+import { formatCurrency } from '@/lib/utils';
+import { Check, ExternalLink, Loader2, Plus, Edit, Trash2, Package, ShoppingCart, Search } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function SkinsAdminPage() {
-    const { requests, loading, isProcessing, completeTrade } = useAdminSkins();
+    const queryClient = useQueryClient();
+    const [activeTab, setActiveTab] = useState('inventory');
+    const [search, setSearch] = useState('');
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [editingSkin, setEditingSkin] = useState<any>(null);
 
-    const handleConfirm = async (id: string) => {
-        if (confirm('Verify you have sent the trade offer on Steam?')) {
-            await completeTrade(id);
+    // Fetch skins inventory
+    const { data: skins, isLoading: loadingSkins } = useQuery({
+        queryKey: ['admin-skins-inventory'],
+        queryFn: adminSkinsApi.getAllSkins,
+    });
+
+    // Fetch trade requests
+    const { data: requests, isLoading: loadingRequests } = useQuery({
+        queryKey: ['admin-skins-requests'],
+        queryFn: adminSkinsApi.getTradeRequests,
+    });
+
+    const skinList = Array.isArray(skins) ? skins : [];
+    const requestList = Array.isArray(requests) ? requests : [];
+
+    // Filter skins
+    const filteredSkins = skinList.filter((skin: any) => {
+        if (!search) return true;
+        return skin.name?.toLowerCase().includes(search.toLowerCase()) ||
+            skin.weaponType?.toLowerCase().includes(search.toLowerCase());
+    });
+
+    // Mutations
+    const toggleAvailability = useMutation({
+        mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
+            adminSkinsApi.updateAvailability(id, isAvailable),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+            toast.success('Availability updated');
+        },
+        onError: () => toast.error('Failed to update'),
+    });
+
+    const deleteSkin = useMutation({
+        mutationFn: adminSkinsApi.delete,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+            toast.success('Skin deleted');
+        },
+        onError: () => toast.error('Failed to delete'),
+    });
+
+    const completeTrade = useMutation({
+        mutationFn: (id: string) => adminSkinsApi.completeTrade(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-requests'] });
+            toast.success('Trade completed');
+        },
+        onError: () => toast.error('Failed to complete trade'),
+    });
+
+    const handleCompleteTrade = async (id: string) => {
+        if (confirm('Confirm you have sent the trade offer on Steam?')) {
+            completeTrade.mutate(id);
         }
     };
 
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h2 className="text-3xl font-bold tracking-tight">Skin Trade Requests</h2>
+                <h2 className="text-3xl font-bold tracking-tight">CS2 Skins Management</h2>
+                <Button onClick={() => setShowAddModal(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Skin
+                </Button>
             </div>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Pending Trades</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {loading ? (
-                        <div className="flex justify-center p-4">
-                            <Loader2 className="h-6 w-6 animate-spin" />
+            {/* Stats */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <Package className="h-8 w-8 text-blue-500" />
+                            <div>
+                                <div className="text-2xl font-bold">{skinList.length}</div>
+                                <div className="text-xs text-muted-foreground">Total Skins</div>
+                            </div>
                         </div>
-                    ) : requests.length === 0 ? (
-                        <div className="text-center p-4 text-muted-foreground">No pending trades</div>
-                    ) : (
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <Check className="h-8 w-8 text-green-500" />
+                            <div>
+                                <div className="text-2xl font-bold">{skinList.filter((s: any) => s.isAvailable).length}</div>
+                                <div className="text-xs text-muted-foreground">Available</div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <ShoppingCart className="h-8 w-8 text-orange-500" />
+                            <div>
+                                <div className="text-2xl font-bold">{requestList.filter((r: any) => r.status === 'PENDING').length}</div>
+                                <div className="text-xs text-muted-foreground">Pending Trades</div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <span className="text-2xl">💰</span>
+                            <div>
+                                <div className="text-2xl font-bold">{formatCurrency(skinList.reduce((acc: number, s: any) => acc + (s.price || 0), 0))}</div>
+                                <div className="text-xs text-muted-foreground">Total Value</div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList>
+                    <TabsTrigger value="inventory" className="gap-2">
+                        <Package className="h-4 w-4" />
+                        Inventory ({skinList.length})
+                    </TabsTrigger>
+                    <TabsTrigger value="trades" className="gap-2">
+                        <ShoppingCart className="h-4 w-4" />
+                        Trade Requests ({requestList.filter((r: any) => r.status === 'PENDING').length})
+                    </TabsTrigger>
+                </TabsList>
+
+                {/* INVENTORY TAB */}
+                <TabsContent value="inventory" className="space-y-4">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search by name or weapon type..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="pl-9 max-w-sm"
+                        />
+                    </div>
+
+                    <div className="rounded-md border">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead>User</TableHead>
-                                    <TableHead>Skin</TableHead>
+                                    <TableHead>Image</TableHead>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Weapon</TableHead>
+                                    <TableHead>Rarity</TableHead>
                                     <TableHead>Price</TableHead>
-                                    <TableHead>Trade Link</TableHead>
+                                    <TableHead>Available</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {requests.map((req: any) => (
-                                    <TableRow key={req.id}>
-                                        <TableCell>{new Date(req.createdAt).toLocaleString('vi-VN')}</TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-col">
-                                                <span>{req.user?.fullName || 'User'}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-2">
-                                                <img
-                                                    src={req.skin?.image}
-                                                    alt="Skin"
-                                                    className="w-8 h-8 object-contain rounded bg-slate-100"
-                                                />
-                                                <span className="font-medium">{req.skin?.name || 'Unknown Skin'}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="font-medium text-emerald-600">
-                                            {formatCurrency(req.price)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <TooltipProvider>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <a
-                                                            href={req.steamTradeLink}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-blue-500 hover:underline flex items-center gap-1 max-w-[150px] truncate"
-                                                        >
-                                                            <ExternalLink className="h-3 w-3" />
-                                                            Open Link
-                                                        </a>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p>Click to open Steam Trade URL</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            </TooltipProvider>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Button
-                                                size="sm"
-                                                className="bg-emerald-600 hover:bg-emerald-700"
-                                                onClick={() => handleConfirm(req.id)}
-                                                disabled={isProcessing}
-                                            >
-                                                <Check className="mr-2 h-4 w-4" />
-                                                Confirm Sent
-                                            </Button>
+                                {loadingSkins ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="text-center h-24">
+                                            <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                                         </TableCell>
                                     </TableRow>
-                                ))}
+                                ) : filteredSkins.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
+                                            {skinList.length > 0 ? 'No skins match search.' : 'No skins in inventory. Add your first skin!'}
+                                        </TableCell>
+                                    </TableRow>
+                                ) : (
+                                    filteredSkins.map((skin: any) => (
+                                        <TableRow key={skin.id}>
+                                            <TableCell>
+                                                <img
+                                                    src={skin.image}
+                                                    alt={skin.name}
+                                                    className="w-16 h-12 object-contain rounded bg-slate-100"
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="font-medium">{skin.name}</div>
+                                                {skin.exterior && <div className="text-xs text-muted-foreground">{skin.exterior}</div>}
+                                            </TableCell>
+                                            <TableCell>{skin.weaponType}</TableCell>
+                                            <TableCell>
+                                                <Badge variant="outline">{skin.rarity}</Badge>
+                                            </TableCell>
+                                            <TableCell className="font-medium text-green-600">
+                                                {formatCurrency(skin.price)}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Switch
+                                                    checked={skin.isAvailable}
+                                                    onCheckedChange={(checked) => toggleAvailability.mutate({ id: skin.id, isAvailable: checked })}
+                                                />
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <div className="flex justify-end gap-2">
+                                                    <Button size="sm" variant="ghost" onClick={() => setEditingSkin(skin)}>
+                                                        <Edit className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        className="text-destructive"
+                                                        onClick={() => {
+                                                            if (confirm('Delete this skin?')) deleteSkin.mutate(skin.id);
+                                                        }}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
                             </TableBody>
                         </Table>
-                    )}
-                </CardContent>
-            </Card>
+                    </div>
+                </TabsContent>
+
+                {/* TRADE REQUESTS TAB */}
+                <TabsContent value="trades">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Pending Trade Requests</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {loadingRequests ? (
+                                <div className="flex justify-center p-4">
+                                    <Loader2 className="h-6 w-6 animate-spin" />
+                                </div>
+                            ) : requestList.filter((r: any) => r.status === 'PENDING').length === 0 ? (
+                                <div className="text-center p-4 text-muted-foreground">No pending trades</div>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>User</TableHead>
+                                            <TableHead>Skin</TableHead>
+                                            <TableHead>Price</TableHead>
+                                            <TableHead>Trade Link</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {requestList.filter((r: any) => r.status === 'PENDING').map((req: any) => (
+                                            <TableRow key={req.id}>
+                                                <TableCell>{new Date(req.createdAt).toLocaleString('vi-VN')}</TableCell>
+                                                <TableCell>{req.user?.fullName || 'User'}</TableCell>
+                                                <TableCell>
+                                                    <div className="flex items-center gap-2">
+                                                        <img src={req.skin?.image} alt="" className="w-8 h-8 object-contain rounded" />
+                                                        <span>{req.skin?.name || 'Unknown'}</span>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="text-green-600 font-medium">{formatCurrency(req.price)}</TableCell>
+                                                <TableCell>
+                                                    <a href={req.steamTradeLink} target="_blank" rel="noopener" className="text-blue-500 hover:underline flex items-center gap-1">
+                                                        <ExternalLink className="h-3 w-3" />
+                                                        Open Link
+                                                    </a>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button
+                                                        size="sm"
+                                                        className="bg-green-600 hover:bg-green-700"
+                                                        onClick={() => handleCompleteTrade(req.id)}
+                                                        disabled={completeTrade.isPending}
+                                                    >
+                                                        <Check className="mr-2 h-4 w-4" />
+                                                        Confirm Sent
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+
+            {/* Add/Edit Skin Modal */}
+            <SkinFormModal
+                isOpen={showAddModal || !!editingSkin}
+                onClose={() => { setShowAddModal(false); setEditingSkin(null); }}
+                skin={editingSkin}
+            />
         </div>
+    );
+}
+
+// Skin Form Modal Component
+function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: () => void; skin?: any }) {
+    const queryClient = useQueryClient();
+    const [formData, setFormData] = useState<CreateSkinDto>({
+        name: skin?.name || '',
+        slug: skin?.slug || '',
+        image: skin?.image || '',
+        weaponType: skin?.weaponType || '',
+        rarity: skin?.rarity || 'Mil-Spec',
+        exterior: skin?.exterior || '',
+        price: skin?.price || 0,
+        steamUrl: skin?.steamUrl || '',
+        isAvailable: skin?.isAvailable ?? true,
+    });
+
+    // Reset form when skin changes
+    useState(() => {
+        if (skin) {
+            setFormData({
+                name: skin.name || '',
+                slug: skin.slug || '',
+                image: skin.image || '',
+                weaponType: skin.weaponType || '',
+                rarity: skin.rarity || 'Mil-Spec',
+                exterior: skin.exterior || '',
+                price: skin.price || 0,
+                steamUrl: skin.steamUrl || '',
+                isAvailable: skin.isAvailable ?? true,
+            });
+        }
+    });
+
+    const createMutation = useMutation({
+        mutationFn: () => adminSkinsApi.create(formData),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+            toast.success('Skin created');
+            onClose();
+        },
+        onError: () => toast.error('Failed to create skin'),
+    });
+
+    const updateMutation = useMutation({
+        mutationFn: () => adminSkinsApi.update(skin.id, formData),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+            toast.success('Skin updated');
+            onClose();
+        },
+        onError: () => toast.error('Failed to update skin'),
+    });
+
+    const handleSubmit = () => {
+        if (!formData.name || !formData.price) {
+            toast.error('Name and price are required');
+            return;
+        }
+        if (skin) {
+            updateMutation.mutate();
+        } else {
+            createMutation.mutate();
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>{skin ? 'Edit Skin' : 'Add New Skin'}</DialogTitle>
+                </DialogHeader>
+
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Name *</Label>
+                            <Input
+                                value={formData.name}
+                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                placeholder="AK-47 | Redline"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Slug</Label>
+                            <Input
+                                value={formData.slug}
+                                onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                                placeholder="ak47-redline"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Image URL</Label>
+                        <Input
+                            value={formData.image}
+                            onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                            placeholder="https://..."
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Weapon Type</Label>
+                            <Input
+                                value={formData.weaponType}
+                                onChange={(e) => setFormData({ ...formData, weaponType: e.target.value })}
+                                placeholder="Rifle, Knife, Gloves..."
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Rarity</Label>
+                            <Input
+                                value={formData.rarity}
+                                onChange={(e) => setFormData({ ...formData, rarity: e.target.value })}
+                                placeholder="Covert, Classified..."
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Exterior</Label>
+                            <Input
+                                value={formData.exterior}
+                                onChange={(e) => setFormData({ ...formData, exterior: e.target.value })}
+                                placeholder="Factory New, Minimal Wear..."
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Price (VND) *</Label>
+                            <Input
+                                type="number"
+                                value={formData.price}
+                                onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Steam Market URL</Label>
+                        <Input
+                            value={formData.steamUrl}
+                            onChange={(e) => setFormData({ ...formData, steamUrl: e.target.value })}
+                            placeholder="https://steamcommunity.com/..."
+                        />
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>Cancel</Button>
+                    <Button
+                        onClick={handleSubmit}
+                        disabled={createMutation.isPending || updateMutation.isPending}
+                    >
+                        {(createMutation.isPending || updateMutation.isPending) && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        {skin ? 'Save Changes' : 'Create Skin'}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

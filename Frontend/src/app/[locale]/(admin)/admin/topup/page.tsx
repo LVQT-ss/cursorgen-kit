@@ -1,24 +1,32 @@
-import { TopupAdminTable } from '@/components/admin/topup/TopupAdminTable';
-import { getTranslations } from 'next-intl/server';
+'use client';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: string } }) {
-    const t = await getTranslations({ locale, namespace: 'Admin' });
-    return {
-        title: 'Topup Management | Admin',
-    };
-}
+import { useSearchParams } from 'next/navigation';
+import { TopupAdminTable } from '@/components/admin/topup/TopupAdminTable';
 
 export default function TopupAdminPage() {
+    const searchParams = useSearchParams();
+    const initialTypeFilter = searchParams.get('type') || 'ALL';
+
+    // Get title based on filter
+    const getTitle = () => {
+        switch (initialTypeFilter) {
+            case 'UID_ONLY': return 'Game Topup Orders';
+            case 'LINK_ONLY': return 'Social Media Orders';
+            case 'CREDENTIALS': return 'Boosting Orders';
+            default: return 'Services Order Management';
+        }
+    };
+
     return (
         <div className="space-y-6">
             <div>
-                <h2 className="text-2xl font-bold tracking-tight">Top-up Requests</h2>
+                <h2 className="text-2xl font-bold tracking-tight">{getTitle()}</h2>
                 <p className="text-muted-foreground">
-                    Manage pending game top-up requests. Process credentials and approve securely.
+                    Manage pending service requests. Process credentials and approve securely.
                 </p>
             </div>
 
-            <TopupAdminTable />
+            <TopupAdminTable initialTypeFilter={initialTypeFilter} />
         </div>
     );
 }

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User, LogOut, ShoppingBag, Wallet } from 'lucide-react';
+import { User, LogOut, ShoppingBag, Wallet, ShieldAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/utils';
 
@@ -87,6 +87,16 @@ export function UserMenu() {
                         <ShoppingBag className="mr-2 h-4 w-4" />
                         <span>My Orders</span>
                     </DropdownMenuItem>
+                    {/* Admin Portal - only for admin users */}
+                    {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
+                        <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => router.push('/admin')} className="text-destructive">
+                                <ShieldAlert className="mr-2 h-4 w-4" />
+                                <span>Admin Portal</span>
+                            </DropdownMenuItem>
+                        </>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout}>
                         <LogOut className="mr-2 h-4 w-4" />
