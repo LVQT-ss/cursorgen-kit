@@ -18,7 +18,8 @@ import {
     Palette,
     PanelLeftClose,
     PanelLeft,
-    Layers
+    Layers,
+    FileText
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -131,6 +132,11 @@ const navItems: NavItem[] = [
         title: 'News / Blog',
         href: '/admin/blog',
         icon: Package,
+    },
+    {
+        title: 'Activity Logs',
+        href: '/admin/logs',
+        icon: FileText,
     },
     {
         title: 'Settings',

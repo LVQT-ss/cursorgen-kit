@@ -30,6 +30,7 @@ import { UsersModule } from './modules/users/users.module';
 import { HealthModule } from './modules/health/health.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { LeaderboardModule } from './modules/leaderboard/leaderboard.module';
+import { ActivityLogModule } from './modules/activity-log/activity-log.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -156,6 +157,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Sync
     SyncModule,
+
+    // Activity Logs (Global)
+    ActivityLogModule,
   ],
   controllers: [AppController],
   providers: [

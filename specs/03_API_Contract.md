@@ -2579,5 +2579,129 @@ CREATE INDEX IF NOT EXISTS idx_skins_updated_at ON skins(updated_at DESC);
 
 ---
 
-*Document version: 1.0*
-*Last updated: 2026-01-22*
+## 📊 Analytics APIs (Admin)
+
+### GET /stats/analytics/revenue
+Lấy dữ liệu doanh thu cho biểu đồ và tổng quan.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+**Query Parameters:**
+| Param | Type | Default | Description |
+|-------|------|---------|-------------|
+| period | string | 30d | 7d, 30d, 90d, year |
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "chartData": [
+      { "date": "2026-01-01", "revenue": 1500000 },
+      { "date": "2026-01-02", "revenue": 2300000 }
+    ],
+    "total": 45000000,
+    "previousTotal": 42000000,
+    "growthPercent": 7.14
+  }
+}
+```
+
+### GET /stats/analytics/products
+Phân tích sản phẩm.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "topSellers": [
+      { "id": "...", "nameVi": "Liên Quân VIP", "soldCount": 150, "revenue": 15000000 }
+    ],
+    "topRevenue": [...],
+    "lowStock": [...],
+    "categoryStats": [
+      { "name": "Valorant", "count": 50, "revenue": 25000000 }
+    ]
+  }
+}
+```
+
+### GET /stats/analytics/customers
+Phân tích khách hàng.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "topSpenders": [
+      { "id": "...", "fullName": "Nguyen Van A", "email": "a@example.com", "totalSpent": 5000000, "orderCount": 12 }
+    ],
+    "newCustomers": { "count": 45, "trend": 12.5 },
+    "returningRate": 68.5,
+    "registrationTrend": [...]
+  }
+}
+```
+
+---
+
+## 📝 Activity Logging APIs (Admin)
+
+### GET /admin/activity-logs
+Lấy danh sách nhật ký hoạt động admin.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+**Query Parameters:**
+| Param | Type | Description |
+|-------|------|-------------|
+| page | number | Trang hiện tại |
+| limit | number | Số bản ghi/trang |
+| adminId | string | Lọc theo admin |
+| action | string | CREATE, UPDATE, DELETE, READ, EXPORT |
+| resourceType | string | USER, PRODUCT, ORDER, PAYMENT, etc. |
+| startDate | string | ISO date |
+| endDate | string | ISO date |
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "data": [
+      {
+        "id": "clx...",
+        "adminId": "clx...",
+        "admin": { "id": "...", "fullName": "Admin", "email": "admin@dailyacc247.com" },
+        "action": "UPDATE",
+        "resourceType": "PRODUCT",
+        "resourceId": "clx...",
+        "oldValues": { "price": 100000 },
+        "newValues": { "price": 120000 },
+        "ipAddress": "192.168.1.1",
+        "userAgent": "Mozilla/5.0...",
+        "timestamp": "2026-02-02T06:00:00Z"
+      }
+    ],
+    "meta": { "page": 1, "limit": 20, "total": 150, "totalPages": 8 }
+  }
+}
+```
+
+### GET /admin/activity-logs/:id
+Lấy chi tiết một bản ghi log.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+**Response:** Single log object as above.
+
+---
+
+*Document version: 1.1*
+*Last updated: 2026-02-02*
