@@ -28,6 +28,10 @@ export class CreateCategoryDto {
   parentId?: string;
 
   @IsOptional()
+  @IsString()
+  domainTypeId?: string;
+
+  @IsOptional()
   @IsInt()
   @IsOptional()
   sortOrder?: number;

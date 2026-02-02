@@ -76,11 +76,16 @@ export class SkinsService {
     }
 
     // --- User ---
-    async findAllAvailable(filter?: any) {
-        // Basic filter support can be added later
+    async findAllAvailable(categoryId?: string) {
         return this.prisma.cs2Skin.findMany({
-            where: { isAvailable: true },
+            where: {
+                isAvailable: true,
+                ...(categoryId && { categoryId }),
+            },
             orderBy: { createdAt: 'desc' },
+            include: {
+                category: true,
+            },
         });
     }
 

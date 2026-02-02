@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Patch, UseGuards, Req, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Patch, UseGuards, Req, Delete, Query } from '@nestjs/common';
 import { SkinsService } from './skins.service';
 import { CreateTradeDto } from './dto/create-trade.dto';
 import { CreateSkinDto } from './dto/create-skin.dto';
@@ -14,8 +14,8 @@ export class SkinsController {
 
     @Get()
     @Public()
-    findAllAvailable() {
-        return this.skinsService.findAllAvailable();
+    findAllAvailable(@Query('categoryId') categoryId?: string) {
+        return this.skinsService.findAllAvailable(categoryId);
     }
 
     @Post()

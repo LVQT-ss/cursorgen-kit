@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
     Dialog,
@@ -16,6 +16,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { adminServicesApi, CreateServiceDto } from '@/lib/api/admin/services.api';
+import { categoriesApi } from '@/lib/api/categories.api';
+import { domainTypesApi, type DomainType } from '@/lib/api/domain-types.api';
+import type { Category } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -28,6 +31,26 @@ interface Props {
 export function ServiceFormModal({ open, onClose, service }: Props) {
     const queryClient = useQueryClient();
     const { register, handleSubmit, reset, setValue, watch } = useForm<CreateServiceDto>();
+    const [categories, setCategories] = useState<Category[]>([]);
+
+    // Fetch categories for SERVICE domain type
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                // Get SERVICE domain type
+                const domainRes = await domainTypesApi.getByCode('SERVICE');
+                const domainData = (domainRes as any).data || domainRes;
+                if (domainData?.id) {
+                    const catRes = await categoriesApi.getAll({ domainTypeId: domainData.id });
+                    const data = (catRes as any).data || catRes;
+                    setCategories(Array.isArray(data) ? data : (data?.data || []));
+                }
+            } catch (error) {
+                console.error('Failed to fetch categories', error);
+            }
+        };
+        fetchCategories();
+    }, []);
 
     useEffect(() => {
         if (service) {
@@ -39,7 +62,8 @@ export function ServiceFormModal({ open, onClose, service }: Props) {
                 gameCode: service.gameCode,
                 inputType: service.inputType,
                 image: service.image,
-                pricingOptions: service.pricingOptions, // This might be object, need to handle if textarea expects string
+                categoryId: service.categoryId,
+                pricingOptions: service.pricingOptions,
             });
         } else {
             reset({
@@ -139,9 +163,30 @@ export function ServiceFormModal({ open, onClose, service }: Props) {
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <Label>Image URL (Optional)</Label>
-                        <Input {...register('image')} placeholder="https://..." />
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Image URL (Optional)</Label>
+                            <Input {...register('image')} placeholder="https://..." />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Category</Label>
+                            <Select
+                                onValueChange={(val) => setValue('categoryId' as any, val === 'none' ? undefined : val)}
+                                defaultValue={service?.categoryId || 'none'}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select category" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">— None —</SelectItem>
+                                    {categories.map((c) => (
+                                        <SelectItem key={c.id} value={c.id}>
+                                            {c.nameVi}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
 
                     <div className="space-y-2">

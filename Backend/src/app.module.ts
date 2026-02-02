@@ -13,6 +13,7 @@ import { PrismaModule } from './database/prisma.module';
 import { CommonModule } from './common/common.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CategoriesModule } from './modules/categories/categories.module';
+import { DomainTypesModule } from './modules/domain-types/domain-types.module';
 import { ProductsModule } from './modules/products/products.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -104,6 +105,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Categories
     CategoriesModule,
+
+    // Domain Types
+    DomainTypesModule,
 
     // Products
     ProductsModule,

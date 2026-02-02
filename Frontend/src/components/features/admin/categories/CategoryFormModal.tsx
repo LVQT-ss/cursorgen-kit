@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import { categoriesApi } from '@/lib/api/categories.api';
+import { domainTypesApi, type DomainType } from '@/lib/api/domain-types.api';
 import type { Category } from '@/types';
 
 const categorySchema = z.object({
@@ -24,6 +25,7 @@ const categorySchema = z.object({
     slugEn: z.string().min(1, 'Slug (EN) is required'),
     image: z.string().optional(),
     parentId: z.string().optional().nullable(),
+    domainTypeId: z.string().optional().nullable(),
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -38,6 +40,15 @@ interface CategoryFormModalProps {
 
 export function CategoryFormModal({ open, onClose, onSuccess, category, categories }: CategoryFormModalProps) {
     const [isLoading, setIsLoading] = useState(false);
+    const [domainTypes, setDomainTypes] = useState<DomainType[]>([]);
+
+    // Fetch domain types
+    useEffect(() => {
+        domainTypesApi.getAll().then(res => {
+            const data = (res as any).data || res;
+            setDomainTypes(Array.isArray(data) ? data : (data?.data || []));
+        }).catch(console.error);
+    }, []);
 
     const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<CategoryFormData>({
         resolver: zodResolver(categorySchema),
@@ -48,6 +59,7 @@ export function CategoryFormModal({ open, onClose, onSuccess, category, categori
             slugEn: '',
             image: '',
             parentId: null,
+            domainTypeId: null,
         }
     });
 
@@ -60,6 +72,7 @@ export function CategoryFormModal({ open, onClose, onSuccess, category, categori
                 slugEn: category.slugEn,
                 image: category.image || '',
                 parentId: category.parentId || null,
+                domainTypeId: (category as any).domainTypeId || null,
             });
         } else {
             reset({
@@ -69,6 +82,7 @@ export function CategoryFormModal({ open, onClose, onSuccess, category, categori
                 slugEn: '',
                 image: '',
                 parentId: null,
+                domainTypeId: null,
             });
         }
     }, [category, reset, open]);
@@ -163,7 +177,26 @@ export function CategoryFormModal({ open, onClose, onSuccess, category, categori
                         </TabsContent>
                     </Tabs>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                            <Label>Domain Type</Label>
+                            <Select
+                                onValueChange={(value) => setValue('domainTypeId', value === 'none' ? null : value)}
+                                defaultValue={(category as any)?.domainTypeId || 'none'}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select domain" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">— Select —</SelectItem>
+                                    {domainTypes.map((d) => (
+                                        <SelectItem key={d.id} value={d.id}>
+                                            {d.icon} {d.nameVi}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                         <div className="space-y-2">
                             <Label>Parent Category</Label>
                             <Select

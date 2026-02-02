@@ -9,6 +9,7 @@ export interface CreateServiceDto {
     inputType?: 'UID_ONLY' | 'CREDENTIALS' | 'LINK_ONLY';
     gameCode: string;
     image?: string;
+    categoryId?: string;
     sortOrder?: number;
     pricingOptions?: any[];
 }

@@ -143,6 +143,29 @@ enum ResourceType {
 // MODELS
 // ============================================
 
+// Domain Types - Top level product categorization
+model DomainType {
+  id          String     @id @default(cuid())
+  code        String     @unique  // 'ACCOUNT', 'SERVICE', 'SKIN', etc.
+  slugVi      String     @unique @map("slug_vi")
+  slugEn      String     @unique @map("slug_en")
+  nameVi      String     @map("name_vi")
+  nameEn      String     @map("name_en")
+  description String?
+  icon        String?
+  sortOrder   Int        @default(0) @map("sort_order")
+  isActive    Boolean    @default(true) @map("is_active")
+
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  categories  Category[]
+
+  @@index([code])
+  @@index([isActive])
+  @@map("domain_types")
+}
+
 model User {
   id            String      @id @default(cuid())
   email         String      @unique
@@ -232,6 +255,9 @@ model Leaderboard {
 model Category {
   id          String    @id @default(cuid())
 
+  // Domain Type - top level categorization
+  domainTypeId String?  @map("domain_type_id")
+
   // SEO: Slug riêng cho mỗi ngôn ngữ
   slugVi      String    @unique @map("slug_vi")
   slugEn      String    @unique @map("slug_en")
@@ -248,10 +274,15 @@ model Category {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  // Relations
+  domainType  DomainType? @relation(fields: [domainTypeId], references: [id])
   parent      Category?   @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children    Category[]  @relation("CategoryHierarchy")
   products    Product[]
+  services    GameTopupService[]
+  skins       Cs2Skin[]
 
+  @@index([domainTypeId])
   @@index([slugVi])
   @@index([slugEn])
   @@index([parentId])
@@ -554,6 +585,9 @@ model GameTopupService {
   gameCode      String    @map("game_code")
   image         String?
 
+  // Category link
+  categoryId    String?   @map("category_id")
+
   inputType     ServiceInputType @default(UID_ONLY) @map("input_type")
 
   // Pricing options (JSON)
@@ -568,8 +602,11 @@ model GameTopupService {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
+  // Relations
+  category      Category? @relation(fields: [categoryId], references: [id])
   topupRequests TopupRequest[]
 
+  @@index([categoryId])
   @@index([slugVi])
   @@index([slugEn])
   @@index([gameCode])
@@ -627,6 +664,9 @@ model Cs2Skin {
   originalPrice   Decimal?  @map("original_price") @db.Decimal(15, 2)
   currency        String    @default("VND")
 
+  // Category link
+  categoryId      String?   @map("category_id")
+
   weapon          String
   skinType        String    @map("skin_type")
   exterior        String
@@ -640,8 +680,11 @@ model Cs2Skin {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
+  // Relations
+  category        Category? @relation(fields: [categoryId], references: [id])
   tradeRequests   SkinTradeRequest[]
 
+  @@index([categoryId])
   @@index([weapon])
   @@index([skinType])
   @@index([isAvailable])

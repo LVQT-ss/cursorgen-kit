@@ -11,6 +11,7 @@ export interface CreateSkinDto {
     price: number;
     steamUrl?: string;
     isAvailable?: boolean;
+    categoryId?: string;
 }
 
 export interface UpdateSkinDto extends Partial<CreateSkinDto> { }

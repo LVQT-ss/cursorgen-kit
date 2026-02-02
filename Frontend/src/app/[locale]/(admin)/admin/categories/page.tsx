@@ -2,30 +2,43 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Search } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CategoryList } from '@/components/features/admin/categories/CategoryList';
 import { CategoryFormModal } from '@/components/features/admin/categories/CategoryFormModal';
 import { categoriesApi } from '@/lib/api/categories.api';
+import { domainTypesApi, type DomainType } from '@/lib/api/domain-types.api';
 import type { Category } from '@/types';
 import { toast } from 'sonner';
 
 export default function AdminCategoriesPage() {
     const [categories, setCategories] = useState<Category[]>([]);
+    const [domainTypes, setDomainTypes] = useState<DomainType[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [activeDomainId, setActiveDomainId] = useState<string>('all');
 
     // Modal State
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
 
+    const fetchDomainTypes = useCallback(async () => {
+        try {
+            const res = await domainTypesApi.getAll();
+            const data = (res as any).data || res;
+            setDomainTypes(Array.isArray(data) ? data : (data?.data || []));
+        } catch (error) {
+            console.error('Failed to fetch domain types', error);
+        }
+    }, []);
+
     const fetchCategories = useCallback(async () => {
         try {
             setIsLoading(true);
-            const res = await categoriesApi.getAll();
-            // Data handling: API might return { data: [...] } or [...]
+            const params = activeDomainId !== 'all' ? { domainTypeId: activeDomainId } : {};
+            const res = await categoriesApi.getAll(params);
             const data = (res as any).data || res;
             const items = Array.isArray(data) ? data : (data?.data || []);
             setCategories(items);
@@ -35,13 +48,17 @@ export default function AdminCategoriesPage() {
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [activeDomainId]);
+
+    useEffect(() => {
+        fetchDomainTypes();
+    }, [fetchDomainTypes]);
 
     useEffect(() => {
         fetchCategories();
     }, [fetchCategories]);
 
-    const handleCreateWrapper = () => { // Renamed to avoid reserved word conflict if any
+    const handleCreate = () => {
         setSelectedCategory(null);
         setIsModalOpen(true);
     };
@@ -76,11 +93,23 @@ export default function AdminCategoriesPage() {
                     <h1 className="text-3xl font-bold tracking-tight">Categories</h1>
                     <p className="text-muted-foreground">Manage product categories and hierarchy.</p>
                 </div>
-                <Button onClick={handleCreateWrapper}>
+                <Button onClick={handleCreate}>
                     <Plus className="mr-2 h-4 w-4" />
                     Add Category
                 </Button>
             </div>
+
+            {/* Domain Type Tabs */}
+            <Tabs value={activeDomainId} onValueChange={setActiveDomainId} className="w-full">
+                <TabsList>
+                    <TabsTrigger value="all">📋 All</TabsTrigger>
+                    {domainTypes.map((d) => (
+                        <TabsTrigger key={d.id} value={d.id}>
+                            {d.icon} {d.nameVi}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </Tabs>
 
             <div className="flex items-center space-x-2">
                 <div className="relative flex-1 max-w-sm">

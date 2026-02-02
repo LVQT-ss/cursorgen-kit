@@ -1,8 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { ServiceSelector } from '@/components/features/services/ServiceSelector';
+import { useCategoriesByDomain } from '@/hooks/useCachedCategories';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { TopupService } from '@/types';
 
 interface Props {
@@ -11,15 +14,22 @@ interface Props {
     description?: string;
     basePath?: string;
     filterInputType?: 'CREDENTIALS' | 'LINK_ONLY' | 'UID_ONLY' | 'OTHER';
-    filterSlugKeywords?: string[]; // Optional additional filter by keywords
+    filterSlugKeywords?: string[];
 }
 
 export function TopupPageContent({ initialData, title, description, basePath, filterInputType, filterSlugKeywords }: Props) {
+    const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
+    const { data: categories = [] } = useCategoriesByDomain('SERVICE');
+
     const allData = useLiveQuery(() => db.topupServices.toArray()) || [];
 
     const data = allData.filter(service => {
+        // Filter by input type if specified
         if (filterInputType && service.inputType !== filterInputType) return false;
+        // Filter by slug keywords if specified  
         if (filterSlugKeywords && !filterSlugKeywords.some(k => service.slugEn.includes(k) || service.slugVi.includes(k))) return false;
+        // Filter by category if selected
+        if (selectedCategoryId !== 'all' && (service as any).categoryId !== selectedCategoryId) return false;
         return true;
     });
 
@@ -32,8 +42,30 @@ export function TopupPageContent({ initialData, title, description, basePath, fi
                 <p className="text-muted-foreground">{description || 'Instant delivery 24/7. Select a service to start.'}</p>
             </div>
 
+            {/* Category Tabs */}
+            {categories.length > 0 && (
+                <div className="mb-6">
+                    <Tabs value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
+                        <TabsList className="flex flex-wrap h-auto gap-1">
+                            <TabsTrigger value="all" className="px-4">
+                                📋 Tất cả
+                            </TabsTrigger>
+                            {categories.map((cat: any) => (
+                                <TabsTrigger key={cat.id} value={cat.id} className="px-4">
+                                    {cat.nameVi}
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+                    </Tabs>
+                </div>
+            )}
+
             {isLoading ? (
                 <div>Loading services...</div>
+            ) : data.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                    Không có dịch vụ nào trong danh mục này.
+                </div>
             ) : (
                 <ServiceSelector services={data} basePath={basePath} />
             )}

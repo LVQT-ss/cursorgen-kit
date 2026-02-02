@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminSkinsApi, CreateSkinDto } from '@/lib/api/admin/skins.api';
+import { categoriesApi } from '@/lib/api/categories.api';
+import { domainTypesApi } from '@/lib/api/domain-types.api';
+import type { Category } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     Dialog,
     DialogContent,
@@ -323,6 +327,7 @@ export default function SkinsAdminPage() {
 // Skin Form Modal Component
 function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: () => void; skin?: any }) {
     const queryClient = useQueryClient();
+    const [categories, setCategories] = useState<Category[]>([]);
     const [formData, setFormData] = useState<CreateSkinDto>({
         name: skin?.name || '',
         slug: skin?.slug || '',
@@ -333,10 +338,29 @@ function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: ()
         price: skin?.price || 0,
         steamUrl: skin?.steamUrl || '',
         isAvailable: skin?.isAvailable ?? true,
+        categoryId: skin?.categoryId || '',
     });
 
+    // Fetch categories for SKIN domain type
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const domainRes = await domainTypesApi.getByCode('SKIN');
+                const domainData = (domainRes as any).data || domainRes;
+                if (domainData?.id) {
+                    const catRes = await categoriesApi.getAll({ domainTypeId: domainData.id });
+                    const data = (catRes as any).data || catRes;
+                    setCategories(Array.isArray(data) ? data : (data?.data || []));
+                }
+            } catch (error) {
+                console.error('Failed to fetch categories', error);
+            }
+        };
+        fetchCategories();
+    }, []);
+
     // Reset form when skin changes
-    useState(() => {
+    useEffect(() => {
         if (skin) {
             setFormData({
                 name: skin.name || '',
@@ -348,9 +372,10 @@ function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: ()
                 price: skin.price || 0,
                 steamUrl: skin.steamUrl || '',
                 isAvailable: skin.isAvailable ?? true,
+                categoryId: skin.categoryId || '',
             });
         }
-    });
+    }, [skin]);
 
     const createMutation = useMutation({
         mutationFn: () => adminSkinsApi.create(formData),
@@ -465,6 +490,26 @@ function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: ()
                             onChange={(e) => setFormData({ ...formData, steamUrl: e.target.value })}
                             placeholder="https://steamcommunity.com/..."
                         />
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Category</Label>
+                        <Select
+                            value={formData.categoryId || 'none'}
+                            onValueChange={(val) => setFormData({ ...formData, categoryId: val === 'none' ? '' : val })}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">— None —</SelectItem>
+                                {categories.map((c) => (
+                                    <SelectItem key={c.id} value={c.id}>
+                                        {c.nameVi}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
                 </div>
 

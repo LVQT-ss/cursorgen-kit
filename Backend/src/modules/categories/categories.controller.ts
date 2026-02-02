@@ -18,7 +18,7 @@ import { UserRole } from '@prisma/client';
 @ApiTags('categories')
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly categoriesService: CategoriesService) {}
+  constructor(private readonly categoriesService: CategoriesService) { }
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
@@ -31,16 +31,18 @@ export class CategoriesController {
 
   @Get()
   @ApiOperation({ summary: 'Get all categories' })
+  @ApiQuery({ name: 'domainTypeId', required: false, description: 'Filter by domain type ID' })
   @ApiResponse({ status: 200, description: 'List of categories' })
-  findAll() {
-    return this.categoriesService.findAll();
+  findAll(@Query('domainTypeId') domainTypeId?: string) {
+    return this.categoriesService.findAll(domainTypeId);
   }
 
   @Get('tree')
   @ApiOperation({ summary: 'Get category tree structure' })
+  @ApiQuery({ name: 'domainTypeId', required: false, description: 'Filter by domain type ID' })
   @ApiResponse({ status: 200, description: 'Category tree' })
-  findTree() {
-    return this.categoriesService.findTree();
+  findTree(@Query('domainTypeId') domainTypeId?: string) {
+    return this.categoriesService.findTree(domainTypeId);
   }
 
   @Get(':id')

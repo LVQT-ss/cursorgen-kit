@@ -52,10 +52,58 @@ async function main() {
   });
   console.log('✅ Test users created');
 
-  // Create sample categories
+  // Create Domain Types (Root categorization)
+  const accountDomain = await prisma.domainType.upsert({
+    where: { code: 'ACCOUNT' },
+    update: {},
+    create: {
+      code: 'ACCOUNT',
+      slugVi: 'tai-khoan',
+      slugEn: 'accounts',
+      nameVi: 'Tài Khoản',
+      nameEn: 'Accounts',
+      description: 'Game accounts, AI accounts, etc.',
+      icon: '🎮',
+      sortOrder: 1,
+    },
+  });
+
+  const serviceDomain = await prisma.domainType.upsert({
+    where: { code: 'SERVICE' },
+    update: {},
+    create: {
+      code: 'SERVICE',
+      slugVi: 'dich-vu',
+      slugEn: 'services',
+      nameVi: 'Dịch Vụ',
+      nameEn: 'Services',
+      description: 'Game topup, social media, boosting',
+      icon: '⚡',
+      sortOrder: 2,
+    },
+  });
+
+  const skinDomain = await prisma.domainType.upsert({
+    where: { code: 'SKIN' },
+    update: {},
+    create: {
+      code: 'SKIN',
+      slugVi: 'skins',
+      slugEn: 'skins',
+      nameVi: 'CS2 Skins',
+      nameEn: 'CS2 Skins',
+      description: 'Counter-Strike 2 weapon skins',
+      icon: '🔫',
+      sortOrder: 3,
+    },
+  });
+
+  console.log('✅ Domain types created');
+
+  // Create sample categories (linked to domains)
   const gameAccountsCategory = await prisma.category.upsert({
     where: { slugVi: 'tai-khoan-game' },
-    update: {},
+    update: { domainTypeId: accountDomain.id },
     create: {
       slugVi: 'tai-khoan-game',
       slugEn: 'game-accounts',
@@ -64,12 +112,13 @@ async function main() {
       descriptionVi: 'Mua bán tài khoản game chất lượng cao',
       descriptionEn: 'High-quality game accounts for sale',
       sortOrder: 1,
+      domainTypeId: accountDomain.id,
     },
   });
 
   const topupCategory = await prisma.category.upsert({
     where: { slugVi: 'nap-tien-game' },
-    update: {},
+    update: { domainTypeId: serviceDomain.id },
     create: {
       slugVi: 'nap-tien-game',
       slugEn: 'game-topup',
@@ -77,13 +126,14 @@ async function main() {
       nameEn: 'Game Top-up',
       descriptionVi: 'Dịch vụ nạp tiền game nhanh chóng',
       descriptionEn: 'Fast game top-up services',
-      sortOrder: 2,
+      sortOrder: 1,
+      domainTypeId: serviceDomain.id,
     },
   });
 
   const skinsCategory = await prisma.category.upsert({
     where: { slugVi: 'skin-cs2' },
-    update: {},
+    update: { domainTypeId: skinDomain.id },
     create: {
       slugVi: 'skin-cs2',
       slugEn: 'cs2-skins',
@@ -91,13 +141,14 @@ async function main() {
       nameEn: 'CS2 Skins',
       descriptionVi: 'Mua bán skin Counter-Strike 2',
       descriptionEn: 'Buy and sell Counter-Strike 2 skins',
-      sortOrder: 3,
+      sortOrder: 1,
+      domainTypeId: skinDomain.id,
     },
   });
 
   const socialCategory = await prisma.category.upsert({
     where: { slugVi: 'dich-vu-mxh' },
-    update: {},
+    update: { domainTypeId: serviceDomain.id },
     create: {
       slugVi: 'dich-vu-mxh',
       slugEn: 'social-services',
@@ -105,13 +156,14 @@ async function main() {
       nameEn: 'Social Services',
       descriptionVi: 'Tăng tương tác Facebook, TikTok, Instagram',
       descriptionEn: 'Boost social media interaction',
-      sortOrder: 4,
+      sortOrder: 2,
+      domainTypeId: serviceDomain.id,
     },
   });
 
   const boostingCategory = await prisma.category.upsert({
     where: { slugVi: 'cay-thue-game' },
-    update: {},
+    update: { domainTypeId: serviceDomain.id },
     create: {
       slugVi: 'cay-thue-game',
       slugEn: 'game-boosting',
@@ -119,13 +171,14 @@ async function main() {
       nameEn: 'Game Boosting',
       descriptionVi: 'Dịch vụ cày thuê game chuyên nghiệp',
       descriptionEn: 'Professional game boosting services',
-      sortOrder: 5,
+      sortOrder: 3,
+      domainTypeId: serviceDomain.id,
     },
   });
 
   const aiCategory = await prisma.category.upsert({
     where: { slugVi: 'tai-khoan-ai' },
-    update: {},
+    update: { domainTypeId: accountDomain.id },
     create: {
       slugVi: 'tai-khoan-ai',
       slugEn: 'ai-accounts',
@@ -133,7 +186,8 @@ async function main() {
       nameEn: 'AI Accounts',
       descriptionVi: 'Tài khoản ChatGPT, Midjourney, Canva...',
       descriptionEn: 'ChatGPT, Midjourney, Canva accounts...',
-      sortOrder: 6,
+      sortOrder: 2,
+      domainTypeId: accountDomain.id,
     },
   });
 

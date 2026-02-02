@@ -5,7 +5,7 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Injectable()
 export class CategoriesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async create(dto: CreateCategoryDto) {
     // Generate slugs
@@ -46,29 +46,48 @@ export class CategoriesService {
         descriptionEn: dto.descriptionEn,
         image: dto.image,
         parentId: dto.parentId,
+        domainTypeId: dto.domainTypeId,
         sortOrder: dto.sortOrder ?? 0,
         isActive: dto.isActive ?? true,
+      },
+      include: {
+        domainType: true,
       },
     });
   }
 
-  async findAll() {
+  async findAll(domainTypeId?: string) {
     return this.prisma.category.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        ...(domainTypeId && { domainTypeId }),
+      },
       orderBy: [
         { sortOrder: 'asc' },
         { createdAt: 'desc' },
       ],
+      include: {
+        domainType: true,
+        _count: {
+          select: { products: true, services: true, skins: true },
+        },
+      },
     });
   }
 
-  async findTree() {
+  async findTree(domainTypeId?: string) {
     const categories = await this.prisma.category.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        ...(domainTypeId && { domainTypeId }),
+      },
       orderBy: [
         { sortOrder: 'asc' },
         { createdAt: 'desc' },
       ],
+      include: {
+        domainType: true,
+      },
     });
 
     return this.buildTree(categories);

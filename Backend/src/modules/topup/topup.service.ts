@@ -104,16 +104,26 @@ export class TopupService {
     }
 
 
-    async findAllServices() {
+    async findAllServices(categoryId?: string) {
         return this.prisma.gameTopupService.findMany({
-            where: { isActive: true },
+            where: {
+                isActive: true,
+                ...(categoryId && { categoryId }),
+            },
             orderBy: { sortOrder: 'asc' },
+            include: {
+                category: true,
+            },
         });
     }
 
-    async findAllServicesAdmin() {
+    async findAllServicesAdmin(categoryId?: string) {
         return this.prisma.gameTopupService.findMany({
+            where: categoryId ? { categoryId } : {},
             orderBy: { sortOrder: 'asc' },
+            include: {
+                category: true,
+            },
         });
     }
 

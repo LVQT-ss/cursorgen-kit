@@ -17,7 +17,8 @@ import {
     ChevronLeft,
     Palette,
     PanelLeftClose,
-    PanelLeft
+    PanelLeft,
+    Layers
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -46,6 +47,11 @@ const navItems: NavItem[] = [
         title: 'Products',
         href: '/admin/products',
         icon: Package,
+    },
+    {
+        title: 'Domain Types',
+        href: '/admin/domain-types',
+        icon: Layers,
     },
     {
         title: 'Categories',

@@ -45,4 +45,8 @@ export class CreateSkinDto {
     @IsOptional()
     @IsString()
     inspectLink?: string;
+
+    @IsOptional()
+    @IsString()
+    categoryId?: string; // Link to Category
 }

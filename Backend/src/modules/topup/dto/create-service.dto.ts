@@ -33,6 +33,9 @@ export class CreateServiceDto {
     @IsOptional()
     image?: string;
 
+    @IsString()
+    @IsOptional()
+    categoryId?: string; // Link to Category
 
     @IsNumber()
     @IsOptional()

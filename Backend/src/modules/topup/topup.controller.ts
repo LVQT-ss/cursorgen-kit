@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Patch, Delete, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Patch, Delete, UseGuards, Req, Query } from '@nestjs/common';
 import { TopupService } from './topup.service';
 import { CreateTopupDto } from './dto/create-topup.dto';
 import { CreateServiceDto } from './dto/create-service.dto';
@@ -22,14 +22,14 @@ export class TopupController {
 
     @Get('services/all')
     @Roles(UserRole.ADMIN)
-    async getAllServicesAdmin() {
-        return this.topupService.findAllServicesAdmin();
+    async getAllServicesAdmin(@Query('categoryId') categoryId?: string) {
+        return this.topupService.findAllServicesAdmin(categoryId);
     }
 
     @Get('services')
     @Public()
-    findAllServices() {
-        return this.topupService.findAllServices();
+    findAllServices(@Query('categoryId') categoryId?: string) {
+        return this.topupService.findAllServices(categoryId);
     }
 
     @Post('services')
