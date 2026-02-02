@@ -19,7 +19,8 @@ import {
     PanelLeftClose,
     PanelLeft,
     Layers,
-    FileText
+    FileText,
+    MessageCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -137,6 +138,11 @@ const navItems: NavItem[] = [
         title: 'Activity Logs',
         href: '/admin/logs',
         icon: FileText,
+    },
+    {
+        title: 'Chat Support',
+        href: '/admin/chat',
+        icon: MessageCircle,
     },
     {
         title: 'Settings',

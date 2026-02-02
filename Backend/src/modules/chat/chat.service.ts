@@ -113,4 +113,53 @@ export class ChatService {
             chatGateway.sendMessageToRoom(conversationId, messageReply);
         }
     }
+
+    // Admin methods
+    async adminReply(adminId: string, conversationId: string, content: string) {
+        // Create admin message
+        const message = await this.prisma.chatMessage.create({
+            data: {
+                conversationId,
+                senderId: adminId,
+                senderType: 'ADMIN',
+                content,
+                contentType: 'TEXT',
+            }
+        });
+
+        // Broadcast to room
+        const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
+        chatGateway.sendMessageToRoom(conversationId, message);
+
+        // Update conversation
+        await this.prisma.chatConversation.update({
+            where: { id: conversationId },
+            data: {
+                lastMessageAt: new Date(),
+            }
+        });
+
+        return message;
+    }
+
+    async closeConversation(conversationId: string) {
+        return this.prisma.chatConversation.update({
+            where: { id: conversationId },
+            data: { status: 'CLOSED' }
+        });
+    }
+
+    async markAsRead(conversationId: string) {
+        // Mark all messages as read
+        await this.prisma.chatMessage.updateMany({
+            where: { conversationId, isRead: false },
+            data: { isRead: true }
+        });
+
+        // Reset unread count
+        return this.prisma.chatConversation.update({
+            where: { id: conversationId },
+            data: { unreadCount: 0 }
+        });
+    }
 }

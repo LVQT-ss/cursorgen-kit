@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards, Req } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -36,5 +36,27 @@ export class ChatController {
     @Post('messages')
     sendMessage(@Req() req, @Body() dto: CreateMessageDto) {
         return this.chatService.sendMessage(req.user.id, dto);
+    }
+
+    // Admin reply to customer
+    @Post('admin/reply')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
+    adminReply(@Req() req, @Body() dto: { conversationId: string; content: string }) {
+        return this.chatService.adminReply(req.user.id, dto.conversationId, dto.content);
+    }
+
+    // Close conversation
+    @Patch('conversations/:id/close')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
+    closeConversation(@Param('id') id: string) {
+        return this.chatService.closeConversation(id);
+    }
+
+    // Mark as read
+    @Patch('conversations/:id/read')
+    markAsRead(@Param('id') id: string) {
+        return this.chatService.markAsRead(id);
     }
 }
