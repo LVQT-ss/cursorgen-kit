@@ -18,7 +18,7 @@ interface UseChatReturn {
     conversation: ChatConversation | null;
     sendMessage: (content: string) => Promise<void>;
     loadMessages: (conversationId: string) => Promise<void>;
-    createOrGetConversation: () => Promise<ChatConversation | null>;
+    createOrGetConversation: (context?: { type?: string; orderId?: string }) => Promise<ChatConversation | null>;
 }
 
 export function useChat(options: UseChatOptions = {}): UseChatReturn {
@@ -80,7 +80,7 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
     }, [conversation?.id]);
 
     // Create or get existing conversation
-    const createOrGetConversation = useCallback(async (): Promise<ChatConversation | null> => {
+    const createOrGetConversation = useCallback(async (context?: any): Promise<ChatConversation | null> => {
         if (!user) return null;
 
         try {
@@ -88,7 +88,20 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
             // Try to get existing conversations
             const result = await chatApi.getMyConversations();
             const conversations = Array.isArray(result) ? result : [];
-            const openConv = conversations.find(c => c.status === 'OPEN');
+
+            // Find open conversation matching context
+            // Simple logic: If context provided (e.g. orderId), look for it. Else look for General.
+            const openConv = conversations.find(c => {
+                if (c.status !== 'OPEN') return false;
+                if (!context) return c.type === 'GENERAL'; // Default fallback
+                if (context.orderId) return c.orderId === context.orderId; // Note backend needs to return orderId or we check relation
+                // Ideally we check c.type equals context.type
+                return true;
+            });
+
+            // For now, simpler: Just find ANY open conversation if no context specific logic enforced in frontend yet.
+            // But we want context.
+            // If we are passing context, we force create/find specific.
 
             if (openConv) {
                 setConversation(openConv);
@@ -96,7 +109,7 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
             }
 
             // Create new if none exists
-            const newConv = await chatApi.createConversation();
+            const newConv = await chatApi.createConversation(context);
             setConversation(newConv);
             return newConv;
         } catch (error) {
@@ -191,16 +204,27 @@ export function useAdminChat(): UseAdminChatReturn {
         });
 
         socket.on('chat:message', (message: ChatMessage) => {
-            // Update conversation list
+            const isViewingThisConversation = message.conversationId === activeConversation?.id;
+
+            // Update conversation list - only increment unread for USER messages when NOT viewing
             setConversations(prev => prev.map(conv =>
                 conv.id === message.conversationId
-                    ? { ...conv, lastMessageAt: message.createdAt, unreadCount: conv.unreadCount + 1 }
+                    ? {
+                        ...conv,
+                        lastMessageAt: message.createdAt,
+                        // Only count USER messages as unread, and only if not currently viewing
+                        unreadCount: (message.senderType === 'USER' && !isViewingThisConversation)
+                            ? (conv.unreadCount || 0) + 1
+                            : conv.unreadCount
+                    }
                     : conv
             ));
 
             // Update messages if viewing this conversation
-            if (message.conversationId === activeConversation?.id) {
+            if (isViewingThisConversation) {
                 setMessages(prev => [...prev, message]);
+                // Auto mark as read since we're viewing it
+                chatApi.markAsRead(message.conversationId).catch(() => { });
             }
         });
 
@@ -235,6 +259,10 @@ export function useAdminChat(): UseAdminChatReturn {
             setMessages(Array.isArray(msgs) ? msgs : []);
             // Mark as read
             await chatApi.markAsRead(conversationId).catch(() => { }); // Ignore mark-as-read errors
+            // Update local conversations state to reflect read status
+            setConversations(prev => prev.map(c =>
+                c.id === conversationId ? { ...c, unreadCount: 0 } : c
+            ));
         } catch (error) {
             console.error('[AdminChat] Failed to load messages:', error);
             setMessages([]);

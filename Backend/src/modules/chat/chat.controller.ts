@@ -12,20 +12,29 @@ export class ChatController {
     constructor(private readonly chatService: ChatService) { }
 
     @Post('conversations')
-    createConversation(@Req() req) {
-        return this.chatService.createConversation(req.user.id);
+    createConversation(@Req() req, @Body() body: any) {
+        return this.chatService.createConversation({
+            userId: req.user.id,
+            ...body
+        });
     }
 
     @Get('conversations')
     getMyConversations(@Req() req) {
-        return this.chatService.getConversations(req.user.id);
+        // Customer view
+        return this.chatService.getConversations(req.user.id, req.user.role || 'CUSTOMER');
     }
 
     @Get('admin/conversations')
     @UseGuards(RolesGuard)
-    @Roles(UserRole.ADMIN, UserRole.STAFF)
-    getAllConversations() {
-        return this.chatService.getConversations();
+    @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
+    getAllConversations(@Req() req) {
+        // Admin view with permissions
+        return this.chatService.getConversations(
+            req.user.id,
+            req.user.role,
+            req.user.permissions || []
+        );
     }
 
     @Get('conversations/:id/messages')

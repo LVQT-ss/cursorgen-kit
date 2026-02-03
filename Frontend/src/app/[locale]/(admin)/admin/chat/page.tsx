@@ -29,6 +29,17 @@ export default function AdminChatPage() {
     const [inputText, setInputText] = useState('');
     const [isSending, setIsSending] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [filterDomain, setFilterDomain] = useState<string>('ALL');
+    const [filterStatus, setFilterStatus] = useState<string>('ALL');
+    const [filterType, setFilterType] = useState<string>('ALL');
+    const [filterService, setFilterService] = useState<string>('ALL');
+
+    // Service type to domain codes mapping (matches backend)
+    const serviceTypeToDomains: Record<string, string[]> = {
+        'GAME_TOPUP': ['GAME_TOPUP', 'STEAM', 'VALORANT', 'MOBILE_LEGENDS'],
+        'SOCIAL_MEDIA': ['ACCOUNTS', 'NETFLIX', 'SPOTIFY', 'YOUTUBE'],
+        'BOOSTING': ['BOOSTING', 'CS2_SKINS', 'CS2SKINS'],
+    };
 
     // Load conversations on mount
     useEffect(() => {
@@ -57,6 +68,37 @@ export default function AdminChatPage() {
         }
     };
 
+    // Extract unique domains for filter
+    const uniqueDomains = Array.from(new Set(
+        conversations
+            .map(c => c.domainType?.code)
+            .filter(Boolean)
+    ));
+
+    const filteredConversations = conversations.filter(c => {
+        // Domain filter
+        if (filterDomain !== 'ALL' && c.domainType?.code !== filterDomain) return false;
+        // Status filter
+        if (filterStatus !== 'ALL' && c.status !== filterStatus) return false;
+        // Type filter
+        if (filterType === 'GENERAL' && c.type !== 'GENERAL') return false;
+        if (filterType === 'ORDER' && !c.orderId) return false;
+        if (filterType === 'PRODUCT' && !c.productId) return false;
+        if (filterType === 'UNREAD' && (c.unreadCount || 0) <= 0) return false;
+        // Service filter (maps domain codes to service categories)
+        if (filterService !== 'ALL') {
+            const allowedDomains = serviceTypeToDomains[filterService] || [];
+            const convDomain = c.domainType?.code;
+            if (!convDomain || !allowedDomains.includes(convDomain)) return false;
+        }
+        return true;
+    });
+
+    // Count for badges
+    const openCount = conversations.filter(c => c.status === 'OPEN').length;
+    // Count number of conversations with unread messages (not total messages)
+    const unreadConversationsCount = conversations.filter(c => (c.unreadCount || 0) > 0).length;
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -67,12 +109,70 @@ export default function AdminChatPage() {
                         <Badge variant={isConnected ? 'default' : 'secondary'} className="text-xs">
                             {isConnected ? '🟢 Online' : '🔴 Offline'}
                         </Badge>
+                        {openCount > 0 && (
+                            <Badge variant="outline" className="text-xs">
+                                {openCount} đang mở
+                            </Badge>
+                        )}
                     </p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => loadConversations()}>
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    Làm mới
-                </Button>
+                <div className="flex gap-2 flex-wrap justify-end">
+                    {/* Status Filter */}
+                    <select
+                        className="h-9 w-[130px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        value={filterStatus}
+                        onChange={(e) => setFilterStatus(e.target.value)}
+                    >
+                        <option value="ALL">Tất cả trạng thái</option>
+                        <option value="OPEN">🟢 Đang mở</option>
+                        <option value="CLOSED">⚪ Đã đóng</option>
+                        <option value="PENDING">🟡 Chờ xử lý</option>
+                    </select>
+
+                    {/* Type Filter */}
+                    <select
+                        className="h-9 w-[140px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        value={filterType}
+                        onChange={(e) => setFilterType(e.target.value)}
+                    >
+                        <option value="ALL">Tất cả loại</option>
+                        <option value="UNREAD">📩 Chưa đọc ({unreadConversationsCount})</option>
+                        <option value="GENERAL">💬 Tư vấn chung</option>
+                        <option value="ORDER">📦 Hỗ trợ đơn hàng</option>
+                        <option value="PRODUCT">🛍️ Sản phẩm</option>
+                    </select>
+
+                    {/* Service Category Filter - matches Access Control permissions */}
+                    <select
+                        className="h-9 w-[150px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        value={filterService}
+                        onChange={(e) => setFilterService(e.target.value)}
+                    >
+                        <option value="ALL">Tất cả dịch vụ</option>
+                        <option value="GAME_TOPUP">🎮 Game Top-up</option>
+                        <option value="SOCIAL_MEDIA">📱 Social Media</option>
+                        <option value="BOOSTING">⚔️ Boosting</option>
+                    </select>
+
+                    {/* Domain Filter */}
+                    {uniqueDomains.length > 0 && (
+                        <select
+                            className="h-9 w-[140px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            value={filterDomain}
+                            onChange={(e) => setFilterDomain(e.target.value)}
+                        >
+                            <option value="ALL">Tất cả Domain</option>
+                            {uniqueDomains.map(d => (
+                                <option key={d as string} value={d as string}>{d}</option>
+                            ))}
+                        </select>
+                    )}
+
+                    <Button variant="outline" size="sm" onClick={() => loadConversations()}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Làm mới
+                    </Button>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-200px)]">
@@ -95,13 +195,13 @@ export default function AdminChatPage() {
                                 <div className="flex justify-center py-8">
                                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                                 </div>
-                            ) : conversations.length === 0 ? (
+                            ) : filteredConversations.length === 0 ? (
                                 <div className="text-center py-8 text-muted-foreground text-sm">
-                                    Chưa có cuộc hội thoại nào
+                                    {conversations.length > 0 ? 'Không tìm thấy kết quả lọc' : 'Chưa có cuộc hội thoại nào'}
                                 </div>
                             ) : (
                                 <div className="divide-y">
-                                    {conversations.map((conv) => (
+                                    {filteredConversations.map((conv) => (
                                         <button
                                             key={conv.id}
                                             className={cn(
@@ -128,7 +228,24 @@ export default function AdminChatPage() {
                                                             </Badge>
                                                         )}
                                                     </div>
-                                                    <p className="text-xs text-muted-foreground truncate">
+
+                                                    {/* Context Badges */}
+                                                    <div className="flex flex-wrap gap-1 mt-1">
+                                                        {conv.domainType && (
+                                                            <Badge variant="outline" className="text-[10px] h-4 px-1 py-0">{conv.domainType.code}</Badge>
+                                                        )}
+                                                        {conv.order && (
+                                                            <Badge variant="secondary" className="text-[10px] h-4 px-1 py-0 text-blue-600 bg-blue-50">#{conv.order.orderNumber}</Badge>
+                                                        )}
+                                                        {conv.product && !conv.order && (
+                                                            <Badge variant="secondary" className="text-[10px] h-4 px-1 py-0">{conv.product.nameVi}</Badge>
+                                                        )}
+                                                        {conv.type === 'GENERAL' && !conv.domainType && (
+                                                            <Badge variant="outline" className="text-[10px] h-4 px-1 py-0 text-gray-500">General</Badge>
+                                                        )}
+                                                    </div>
+
+                                                    <p className="text-xs text-muted-foreground truncate mt-1">
                                                         {conv.messages?.[0]?.content || 'Chưa có tin nhắn'}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground mt-1">
@@ -160,9 +277,16 @@ export default function AdminChatPage() {
                                         </AvatarFallback>
                                     </Avatar>
                                     <div>
-                                        <CardTitle className="text-base">
-                                            {activeConversation.user?.fullName || activeConversation.user?.email || 'Khách'}
-                                        </CardTitle>
+                                        <div className="flex items-center gap-2">
+                                            <CardTitle className="text-base">
+                                                {activeConversation.user?.fullName || activeConversation.user?.email || 'Khách'}
+                                            </CardTitle>
+
+                                            {/* Header Context Badges */}
+                                            {activeConversation.domainType && <Badge variant="outline">{activeConversation.domainType.nameEn}</Badge>}
+                                            {activeConversation.order && <Badge variant="secondary">Order #{activeConversation.order.orderNumber}</Badge>}
+
+                                        </div>
                                         <p className="text-xs text-muted-foreground">{activeConversation.user?.email}</p>
                                     </div>
                                 </div>

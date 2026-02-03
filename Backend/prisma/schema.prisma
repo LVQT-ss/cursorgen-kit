@@ -160,6 +160,7 @@ model DomainType {
   updatedAt   DateTime   @updatedAt @map("updated_at")
 
   categories  Category[]
+  chatConversations ChatConversation[]
 
   @@index([code])
   @@index([isActive])
@@ -282,6 +283,7 @@ model Category {
   products    Product[]
   services    GameTopupService[]
   skins       Cs2Skin[]
+  chatConversations ChatConversation[]
 
   @@index([domainTypeId])
   @@index([slugVi])
@@ -351,6 +353,7 @@ model Product {
   children      Product[]     @relation("ProductVariants")
   accounts      ProductAccount[]
   orderItems    OrderItem[]
+  chatConversations ChatConversation[]
 
   @@index([slugVi])
   @@index([slugEn])
@@ -420,6 +423,7 @@ model Order {
   payments        Payment[]
   accounts        ProductAccount[]
   refundReports   RefundReport[]
+  chatConversations ChatConversation[]
 
   @@index([orderNumber])
   @@index([userId])
@@ -791,14 +795,32 @@ model ChatConversation {
   unreadCount   Int       @default(0) @map("unread_count")
   lastMessageAt DateTime? @map("last_message_at")
 
+  // Context Fields
+  type          String    @default("GENERAL") // GENERAL, ORDER, PRODUCT
+  
+  domainTypeId  String?   @map("domain_type_id")
+  categoryId    String?   @map("category_id")
+  productId     String?   @map("product_id")
+  orderId       String?   @map("order_id")
+
+  contextData   Json?     @map("context_data")
+
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
   user          User      @relation(fields: [userId], references: [id])
+  domainType    DomainType? @relation(fields: [domainTypeId], references: [id])
+  category      Category?   @relation(fields: [categoryId], references: [id])
+  product       Product?    @relation(fields: [productId], references: [id])
+  order         Order?      @relation(fields: [orderId], references: [id])
+  
   messages      ChatMessage[]
 
   @@index([userId])
   @@index([status])
+  @@index([type])
+  @@index([domainTypeId])
+  @@index([categoryId])
   @@map("chat_conversations")
 }
 

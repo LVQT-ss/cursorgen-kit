@@ -3,6 +3,17 @@ import { ModuleRef } from '@nestjs/core';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { ChatGateway } from './chat.gateway';
+import { Prisma } from '@prisma/client';
+
+export interface CreateConversationParams {
+    userId: string;
+    type?: string;
+    domainTypeId?: string;
+    categoryId?: string;
+    productId?: string;
+    orderId?: string;
+    contextData?: any;
+}
 
 @Injectable()
 export class ChatService {
@@ -11,22 +22,106 @@ export class ChatService {
         private moduleRef: ModuleRef,
     ) { }
 
-    async createConversation(userId: string) {
+    async createConversation(params: CreateConversationParams) {
         return this.prisma.chatConversation.create({
             data: {
-                userId,
+                userId: params.userId,
                 status: 'OPEN',
+                type: params.type || 'GENERAL',
+                domainTypeId: params.domainTypeId,
+                categoryId: params.categoryId,
+                productId: params.productId,
+                orderId: params.orderId,
+                contextData: params.contextData
             },
             include: { messages: true }
         });
     }
 
-    async getConversations(userId?: string) {
-        const where = userId ? { userId } : {};
+    async getConversations(userId: string, role: string, permissions: string[] = []) {
+        // Base where clause
+        let where: Prisma.ChatConversationWhereInput = {};
+
+        if (role === 'CUSTOMER') {
+            // Customers see only their own
+            where.userId = userId;
+        } else {
+            // Admins: Apply Permission Filters
+            if (role !== 'SUPER_ADMIN') {
+                const typeFilters: string[] = [];
+                const domainFilters: string[] = [];
+
+                // 1. Check Chat Types
+                if (permissions.includes('chat:general')) typeFilters.push('GENERAL');
+                if (permissions.includes('chat:order')) typeFilters.push('ORDER', 'PRODUCT'); // Merge product into order support often
+
+                // 2. Check Service Type permissions - map to domainType codes
+                // game_topup -> STEAM, VALORANT, MOBILE_LEGENDS, etc.
+                // social_media -> ACCOUNTS (Netflix, Spotify, etc.)
+                // boosting -> CS2_SKINS, etc.
+                const serviceTypeToDomains: Record<string, string[]> = {
+                    'chat:service:game_topup': ['GAME_TOPUP', 'STEAM', 'VALORANT'],
+                    'chat:service:social_media': ['ACCOUNTS', 'NETFLIX', 'SPOTIFY', 'YOUTUBE'],
+                    'chat:service:boosting': ['BOOSTING', 'CS2_SKINS', 'CS2SKINS'],
+                };
+
+                permissions.forEach(p => {
+                    if (serviceTypeToDomains[p]) {
+                        domainFilters.push(...serviceTypeToDomains[p]);
+                    }
+                });
+
+                // 3. Check Domain Specifics
+                permissions.forEach(p => {
+                    if (p.startsWith('chat:domain:')) {
+                        const domainCode = p.split(':')[2];
+                        // We need the ID for this code. Ideally we cache this map.
+                        // For now, we'll let the query handle it via relation or fetch IDs first.
+                        // Since domainTypeId is UUID, we can't filter by CODE directly without join.
+                        domainFilters.push(domainCode);
+                    }
+                });
+
+                // Construct complex OR query
+                const orConditions: Prisma.ChatConversationWhereInput[] = [];
+
+                if (typeFilters.length > 0) {
+                    orConditions.push({ type: { in: typeFilters } });
+                }
+
+                // If filtering by domain, we need to look up domain IDs. 
+                // Optimization: Fetch domain definitions once or assume frontend passes IDs. 
+                // For robustness, let's fetch domain IDs matching the codes.
+                if (domainFilters.length > 0) {
+                    const domains = await this.prisma.domainType.findMany({
+                        where: { code: { in: domainFilters } },
+                        select: { id: true }
+                    });
+                    const domainIds = domains.map(d => d.id);
+                    if (domainIds.length > 0) {
+                        orConditions.push({ domainTypeId: { in: domainIds } });
+                    }
+                }
+
+                if (orConditions.length > 0) {
+                    where.OR = orConditions;
+                } else {
+                    // No chat permissions? See nothing? Or maybe see nothing.
+                    // If explicit permissions required, and none match, show empty.
+                    // If array is empty, return empty
+                    return [];
+                }
+            }
+            // Super Admin sees everything (empty where, or just status filters if needed)
+        }
+
         return this.prisma.chatConversation.findMany({
             where,
             include: {
                 user: { select: { id: true, email: true, fullName: true, avatar: true } },
+                domainType: { select: { code: true, nameVi: true, nameEn: true } }, // Include context info
+                product: { select: { nameVi: true } },
+                order: { select: { orderNumber: true } },
                 messages: {
                     orderBy: { createdAt: 'desc' },
                     take: 1
@@ -46,11 +141,42 @@ export class ChatService {
     async sendMessage(userId: string, dto: CreateMessageDto) {
         // 1. Find or create conversation
         let conversationId = dto.conversationId;
+
         if (!conversationId) {
-            const conv = await this.prisma.chatConversation.findFirst({
-                where: { userId, status: 'OPEN' }
-            });
-            conversationId = conv ? conv.id : (await this.createConversation(userId)).id;
+            // Logic change: Don't just find ANY open conversation. 
+            // If context is provided (e.g. Order #123), find one matching that context first?
+            // For simplicity: If context is provided, we prefer creating a NEW contextual thread 
+            // OR finding one specifically for that context. 
+            // Current "Simple" Chat: 1 open conversation per user.
+
+            // New Logic: 
+            // - If General: reuse open unique general thread.
+            // - If Order/Product: reuse open thread for THAT order/product.
+
+            const where: Prisma.ChatConversationWhereInput = {
+                userId,
+                status: 'OPEN',
+                type: dto.type || 'GENERAL'
+            };
+
+            if (dto.orderId) where.orderId = dto.orderId;
+            if (dto.productId) where.productId = dto.productId;
+
+            const conv = await this.prisma.chatConversation.findFirst({ where });
+
+            if (conv) {
+                conversationId = conv.id;
+            } else {
+                conversationId = (await this.createConversation({
+                    userId,
+                    type: dto.type,
+                    domainTypeId: dto.domainTypeId,
+                    categoryId: dto.categoryId,
+                    productId: dto.productId,
+                    orderId: dto.orderId,
+                    contextData: dto.contextData
+                })).id;
+            }
         }
 
         // 2. Create message

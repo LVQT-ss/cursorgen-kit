@@ -8,4 +8,27 @@ export class CreateMessageDto {
     @IsNotEmpty()
     @IsString()
     content: string;
+
+    @IsOptional()
+    @IsString()
+    type?: string;
+
+    @IsOptional()
+    @IsString()
+    domainTypeId?: string;
+
+    @IsOptional()
+    @IsString()
+    categoryId?: string;
+
+    @IsOptional()
+    @IsString()
+    productId?: string;
+
+    @IsOptional()
+    @IsString()
+    orderId?: string;
+
+    @IsOptional()
+    contextData?: any;
 }

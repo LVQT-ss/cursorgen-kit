@@ -33,7 +33,7 @@ interface NavItem {
     href: string;
     icon: any;
     key?: string; // Permission key (e.g., 'orders', 'products')
-    children?: { title: string; href: string; icon: any }[];
+    children?: { title: string; href: string; icon: any; key?: string }[];
 }
 
 const allNavItems: NavItem[] = [
@@ -71,27 +71,31 @@ const allNavItems: NavItem[] = [
         title: 'Services',
         href: '/admin/services',
         icon: Package,
-        key: 'services',
+        key: 'services', // Parent checks if ANY child is allowed
         children: [
             {
                 title: 'All Services',
                 href: '/admin/services',
                 icon: Package,
+                key: 'services', // Shown if any services:* permission
             },
             {
                 title: 'Game Topup',
                 href: '/admin/services?type=UID_ONLY',
                 icon: Gamepad2,
+                key: 'services:game_topup',
             },
             {
                 title: 'Social Media',
                 href: '/admin/services?type=LINK_ONLY',
                 icon: Users2,
+                key: 'services:social_media',
             },
             {
                 title: 'Boosting',
                 href: '/admin/services?type=CREDENTIALS',
                 icon: Zap,
+                key: 'services:boosting',
             },
         ],
     },
@@ -197,9 +201,22 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }: AdminSideb
         // Regular Admin sees only permitted items
         const permissions = user.permissions || [];
         // Always show Dashboard
-        const visibleItems = allNavItems.filter(item =>
-            item.key === 'dashboard' || (item.key && permissions.includes(item.key))
-        );
+        const visibleItems = allNavItems.filter(item => {
+            if (item.key === 'dashboard') return true;
+            if (!item.key) return true;
+
+            // Special logic for Chat
+            if (item.key === 'chat') {
+                return permissions.includes('chat') || permissions.some(p => p.startsWith('chat:'));
+            }
+
+            // Special logic for Services - show parent if user has ANY services:* permission
+            if (item.key === 'services') {
+                return permissions.some(p => p.startsWith('services:'));
+            }
+
+            return permissions.includes(item.key);
+        });
 
         return visibleItems;
     }, [user]);
@@ -296,22 +313,34 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }: AdminSideb
                                             </button>
                                             {expandedItems.has(item.title) && (
                                                 <div className="ml-4 mt-1 space-y-1 border-l pl-2">
-                                                    {item.children.map((child) => (
-                                                        <Link
-                                                            key={child.href}
-                                                            href={child.href}
-                                                            className={cn(
-                                                                buttonVariants({ variant: 'ghost', size: 'sm' }),
-                                                                isActive(child.href)
-                                                                    ? 'bg-muted hover:bg-muted'
-                                                                    : 'hover:bg-transparent hover:underline',
-                                                                'justify-start w-full text-sm h-8'
-                                                            )}
-                                                        >
-                                                            <child.icon className="mr-2 h-3 w-3" />
-                                                            {child.title}
-                                                        </Link>
-                                                    ))}
+                                                    {item.children
+                                                        .filter((child) => {
+                                                            // SuperAdmin sees all
+                                                            if (user?.role === 'SUPER_ADMIN') return true;
+                                                            // No key = always show
+                                                            if (!child.key) return true;
+                                                            // "All Services" shown if ANY services:* permission
+                                                            if (child.key === 'services') {
+                                                                return (user?.permissions || []).some(p => p.startsWith('services:'));
+                                                            }
+                                                            return (user?.permissions || []).includes(child.key);
+                                                        })
+                                                        .map((child) => (
+                                                            <Link
+                                                                key={child.href}
+                                                                href={child.href}
+                                                                className={cn(
+                                                                    buttonVariants({ variant: 'ghost', size: 'sm' }),
+                                                                    isActive(child.href)
+                                                                        ? 'bg-muted hover:bg-muted'
+                                                                        : 'hover:bg-transparent hover:underline',
+                                                                    'justify-start w-full text-sm h-8'
+                                                                )}
+                                                            >
+                                                                <child.icon className="mr-2 h-3 w-3" />
+                                                                {child.title}
+                                                            </Link>
+                                                        ))}
                                                 </div>
                                             )}
                                         </>
