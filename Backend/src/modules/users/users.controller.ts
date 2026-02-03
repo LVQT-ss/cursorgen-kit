@@ -43,6 +43,16 @@ export class UsersController {
         @Param('id') userId: string,
         @Body('status') status: 'ACTIVE' | 'BANNED' | 'INACTIVE',
     ) {
-        return this.usersService.updateUserStatus(userId, status);
+    }
+
+    @Patch('admin/:id/permissions')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.SUPER_ADMIN)
+    @ApiOperation({ summary: 'Update user permissions (SuperAdmin)' })
+    async updatePermissions(
+        @Param('id') userId: string,
+        @Body('permissions') permissions: string[],
+    ) {
+        return this.usersService.updatePermissions(userId, permissions);
     }
 }

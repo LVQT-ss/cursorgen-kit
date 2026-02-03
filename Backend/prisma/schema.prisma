@@ -175,6 +175,7 @@ model User {
   avatar        String?
   role          UserRole    @default(CUSTOMER)
   status        UserStatus  @default(ACTIVE)
+  permissions   String[]    @default([]) @map("permissions") // List of allowed sidebar/feature keys
 
   // Wallet
   walletBalance Decimal     @default(0) @map("wallet_balance") @db.Decimal(15, 2)

@@ -6,23 +6,58 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding database...');
 
-  // Create admin user
+  // Create SUPER ADMIN (Full Access)
   const adminEmail = 'admin@dailyacc247.com';
   const passwordHash = await bcrypt.hash('Admin@123', 10);
 
-  const admin = await prisma.user.upsert({
+  const superAdmin = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: {},
+    update: {
+      role: 'SUPER_ADMIN', // Ensure existing user gets updated role
+    },
     create: {
       email: adminEmail,
       passwordHash,
       fullName: 'Super Admin',
-      role: 'ADMIN',
+      role: 'SUPER_ADMIN',
       status: 'ACTIVE',
+      permissions: [], // SuperAdmin implicitly has all, but empty array is fine
     },
   });
+  console.log('✅ Super Admin created:', superAdmin.email);
+  const admin = superAdmin; // Alias for backward compatibility with existing seed logic
 
-  console.log('✅ Admin user created:', admin.email);
+  // Create REGULAR ADMIN (Restricted Access)
+  const regularAdminEmail = 'mod@dailyacc247.com';
+  const regularAdmin = await prisma.user.upsert({
+    where: { email: regularAdminEmail },
+    update: {
+      role: 'ADMIN',
+    },
+    create: {
+      email: regularAdminEmail,
+      passwordHash,
+      fullName: 'Regular Admin',
+      role: 'ADMIN',
+      status: 'ACTIVE',
+      permissions: [], // Start with NO permissions as requested
+    },
+  });
+  console.log('✅ Regular Admin created:', regularAdmin.email);
+
+  // Save logins for ease of use
+  const fs = require('fs');
+  const path = require('path');
+  const loginInfo = {
+    superAdmin: { email: adminEmail, password: 'Admin@123', role: 'SUPER_ADMIN' },
+    regularAdmin: { email: regularAdminEmail, password: 'Admin@123', role: 'ADMIN' },
+    customer: { email: 'user1@test.com', password: 'Admin@123', role: 'CUSTOMER' }
+  };
+
+  // Save to project root
+  const loginPath = path.join(__dirname, '../../login.json');
+  fs.writeFileSync(loginPath, JSON.stringify(loginInfo, null, 2));
+  console.log('✅ Login info saved to:', loginPath);
 
   // Create Test Users
   const user1 = await prisma.user.upsert({

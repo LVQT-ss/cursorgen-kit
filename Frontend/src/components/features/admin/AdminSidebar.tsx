@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -14,56 +14,64 @@ import {
     Zap,
     ChevronDown,
     ChevronRight,
-    ChevronLeft,
     Palette,
     PanelLeftClose,
     PanelLeft,
     Layers,
     FileText,
-    MessageCircle
+    MessageCircle,
+    Shield
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useAuthStore } from '@/stores/auth.store';
 
 interface NavItem {
     title: string;
     href: string;
     icon: any;
+    key?: string; // Permission key (e.g., 'orders', 'products')
     children?: { title: string; href: string; icon: any }[];
 }
 
-const navItems: NavItem[] = [
+const allNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: '/admin',
         icon: LayoutDashboard,
+        key: 'dashboard'
     },
     {
         title: 'Orders',
         href: '/admin/orders',
         icon: ShoppingBag,
+        key: 'orders'
     },
     {
         title: 'Products',
         href: '/admin/products',
         icon: Package,
+        key: 'products'
     },
     {
         title: 'Domain Types',
         href: '/admin/domain-types',
         icon: Layers,
+        key: 'domain_types'
     },
     {
         title: 'Categories',
         href: '/admin/categories',
         icon: LayoutDashboard,
+        key: 'categories'
     },
     {
         title: 'Services',
         href: '/admin/services',
         icon: Package,
+        key: 'services',
         children: [
             {
                 title: 'All Services',
@@ -91,11 +99,13 @@ const navItems: NavItem[] = [
         title: 'Skins',
         href: '/admin/skins',
         icon: Palette,
+        key: 'skins'
     },
     {
         title: 'Services Order',
         href: '/admin/topup',
         icon: ShoppingBag,
+        key: 'topup_orders',
         children: [
             {
                 title: 'All Orders',
@@ -123,31 +133,37 @@ const navItems: NavItem[] = [
         title: 'Withdrawals',
         href: '/admin/withdraw',
         icon: ShoppingBag,
+        key: 'withdrawals'
     },
     {
         title: 'Users',
         href: '/admin/users',
         icon: Users,
+        key: 'users'
     },
     {
         title: 'News / Blog',
         href: '/admin/blog',
         icon: Package,
+        key: 'blog'
     },
     {
         title: 'Activity Logs',
         href: '/admin/logs',
         icon: FileText,
+        key: 'logs'
     },
     {
         title: 'Chat Support',
         href: '/admin/chat',
         icon: MessageCircle,
+        key: 'chat'
     },
     {
         title: 'Settings',
         href: '/admin/settings',
         icon: Settings,
+        key: 'settings'
     },
 ];
 
@@ -160,6 +176,33 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }: AdminSideb
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set(['Services']));
+    const { user } = useAuthStore();
+
+    const navItems = useMemo(() => {
+        if (!user) return [];
+
+        // Super Admin sees everything
+        if (user.role === 'SUPER_ADMIN') {
+            return [
+                ...allNavItems,
+                {
+                    title: 'Access Control',
+                    href: '/admin/access-control',
+                    icon: Shield,
+                    key: 'access_control'
+                }
+            ];
+        }
+
+        // Regular Admin sees only permitted items
+        const permissions = user.permissions || [];
+        // Always show Dashboard
+        const visibleItems = allNavItems.filter(item =>
+            item.key === 'dashboard' || (item.key && permissions.includes(item.key))
+        );
+
+        return visibleItems;
+    }, [user]);
 
     const toggleExpand = (title: string) => {
         if (collapsed) return; // Don't expand when collapsed
@@ -238,6 +281,7 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }: AdminSideb
                                                     buttonVariants({ variant: 'ghost' }),
                                                     'w-full justify-between',
                                                     pathname.includes(item.href.split('?')[0]) && 'bg-muted/50'
+
                                                 )}
                                             >
                                                 <span className="flex items-center">

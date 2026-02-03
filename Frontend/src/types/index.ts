@@ -5,6 +5,7 @@ export interface User {
     role: 'USER' | 'ADMIN' | 'STAFF' | 'SUPER_ADMIN';
     phone?: string;
     walletBalance?: number;
+    permissions?: string[];
     createdAt: string;
 }
 

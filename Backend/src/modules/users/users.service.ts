@@ -72,4 +72,11 @@ export class UsersService {
             select: { id: true, status: true },
         });
     }
+    async updatePermissions(userId: string, permissions: string[]) {
+        return this.prisma.user.update({
+            where: { id: userId },
+            data: { permissions },
+            select: { id: true, permissions: true },
+        });
+    }
 }

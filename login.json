@@ -1,0 +1,17 @@
+{
+  "superAdmin": {
+    "email": "admin@dailyacc247.com",
+    "password": "Admin@123",
+    "role": "SUPER_ADMIN"
+  },
+  "regularAdmin": {
+    "email": "mod@dailyacc247.com",
+    "password": "Admin@123",
+    "role": "ADMIN"
+  },
+  "customer": {
+    "email": "user1@test.com",
+    "password": "Admin@123",
+    "role": "CUSTOMER"
+  }
+}
