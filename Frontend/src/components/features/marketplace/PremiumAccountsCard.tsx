@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Gamepad2, Flame, Key, CreditCard, Crosshair, Facebook, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 interface CarouselItem {
     id: number;
@@ -105,20 +105,35 @@ export function PremiumAccountsCard() {
     const [isPaused, setIsPaused] = useState(false);
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-    const startAutoSlide = () => {
+    const startAutoSlide = useCallback(() => {
         if (intervalRef.current) clearInterval(intervalRef.current);
         intervalRef.current = setInterval(() => {
             setCurrentIndex((prev) => (prev + 1) % carouselItems.length);
         }, 4000);
-    };
+    }, []);
 
     useEffect(() => {
-        if (!isPaused) startAutoSlide();
-        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-    }, [isPaused]);
+        if (!isPaused) {
+            startAutoSlide();
+        } else {
+            if (intervalRef.current) clearInterval(intervalRef.current);
+        }
+        return () => {
+            if (intervalRef.current) clearInterval(intervalRef.current);
+        };
+    }, [isPaused, startAutoSlide]);
 
-    const nextSlide = () => { setCurrentIndex((prev) => (prev + 1) % carouselItems.length); startAutoSlide(); };
-    const prevSlide = () => { setCurrentIndex((prev) => (prev - 1 + carouselItems.length) % carouselItems.length); startAutoSlide(); };
+    const nextSlide = () => {
+        setCurrentIndex((prev) => (prev + 1) % carouselItems.length);
+        // Reset timer
+        if (!isPaused) startAutoSlide();
+    };
+
+    const prevSlide = () => {
+        setCurrentIndex((prev) => (prev - 1 + carouselItems.length) % carouselItems.length);
+        // Reset timer
+        if (!isPaused) startAutoSlide();
+    };
 
     const currentItem = carouselItems[currentIndex];
 
@@ -131,13 +146,27 @@ export function PremiumAccountsCard() {
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
+            {/* Progress Bar */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-transparent z-20">
+                {!isPaused && (
+                    <motion.div
+                        key={currentIndex}
+                        initial={{ width: "0%" }}
+                        animate={{ width: "100%" }}
+                        transition={{ duration: 4, ease: "linear" }}
+                        className="h-full"
+                        style={{ backgroundColor: currentItem.accentColor }}
+                    />
+                )}
+            </div>
+
             {/* Background gradient */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
                 <div className="absolute -right-20 -top-20 w-40 lg:w-64 h-40 lg:h-64 rounded-full blur-3xl opacity-20" style={{ backgroundColor: currentItem.accentColor }} />
             </div>
 
             {/* Content */}
-            <div className="relative z-10 flex flex-col h-full p-3 lg:p-6">
+            <div className="relative z-10 flex flex-col h-full p-3 lg:p-6 pt-4 lg:pt-7">
                 {/* Badge */}
                 <motion.div
                     key={`badge-${currentItem.id}`}

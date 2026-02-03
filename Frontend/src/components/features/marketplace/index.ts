@@ -2,5 +2,8 @@ export { MarketplaceHeader } from './MarketplaceHeader';
 export { PremiumAccountsCard } from './PremiumAccountsCard';
 export { CS2SkinsCard } from './CS2SkinsCard';
 export { PopularServicesCard } from './PopularServicesCard';
+export { LicensedGamesCard } from './LicensedGamesCard';
 export { InstantTopUpCard } from './InstantTopUpCard';
+export { SocialBoostCard } from './SocialBoostCard';
+export { SoftwareKeysCard } from './SoftwareKeysCard';
 export { TrustBadges } from './TrustBadges';
