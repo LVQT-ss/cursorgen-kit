@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import type { Skin } from '@/types';
+import { type CachedSkin } from '@/lib/db';
 import { useCartStore } from '@/stores/cart.store';
 import { useMutation } from '@tanstack/react-query';
 import { servicesApi } from '@/lib/api/services.api';
 import { toast } from 'sonner';
 
 interface Props {
-    skin: Skin;
+    skin: CachedSkin;
 }
 
 export function SkinCard({ skin }: Props) {

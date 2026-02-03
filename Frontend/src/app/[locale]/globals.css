@@ -124,6 +124,19 @@
   }
 }
 
+/* Smooth dark/light mode transition - only during theme switch */
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition: background-color 0.4s ease-in-out,
+    border-color 0.4s ease-in-out,
+    color 0.3s ease-in-out,
+    fill 0.3s ease-in-out,
+    stroke 0.3s ease-in-out,
+    box-shadow 0.3s ease-in-out !important;
+}
+
 /* Center container on large screens - outside @layer for higher specificity */
 .container {
   margin-left: auto !important;

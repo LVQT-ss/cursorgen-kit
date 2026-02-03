@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { motion } from 'framer-motion';
 import { db } from '@/lib/db';
 import { ServiceSelector } from '@/components/features/services/ServiceSelector';
 import { useCategoriesByDomain } from '@/hooks/useCachedCategories';
@@ -37,14 +38,24 @@ export function TopupPageContent({ initialData, title, description, basePath, fi
 
     return (
         <div className="container py-8">
-            <div className="mb-8">
+            <motion.div
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="mb-8"
+            >
                 <h1 className="text-3xl font-bold">{title || 'Game Top-up'}</h1>
                 <p className="text-muted-foreground">{description || 'Instant delivery 24/7. Select a service to start.'}</p>
-            </div>
+            </motion.div>
 
             {/* Category Tabs */}
             {categories.length > 0 && (
-                <div className="mb-6">
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.1 }}
+                    className="mb-6"
+                >
                     <Tabs value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
                         <TabsList className="flex flex-wrap h-auto gap-1">
                             <TabsTrigger value="all" className="px-4">
@@ -57,18 +68,24 @@ export function TopupPageContent({ initialData, title, description, basePath, fi
                             ))}
                         </TabsList>
                     </Tabs>
-                </div>
+                </motion.div>
             )}
 
-            {isLoading ? (
-                <div>Loading services...</div>
-            ) : data.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">
-                    Không có dịch vụ nào trong danh mục này.
-                </div>
-            ) : (
-                <ServiceSelector services={data} basePath={basePath} />
-            )}
+            <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.2 }}
+            >
+                {isLoading ? (
+                    <div>Loading services...</div>
+                ) : data.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                        Không có dịch vụ nào trong danh mục này.
+                    </div>
+                ) : (
+                    <ServiceSelector services={data} basePath={basePath} />
+                )}
+            </motion.div>
         </div>
     );
 }

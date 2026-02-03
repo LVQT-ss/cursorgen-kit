@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Search, ShoppingCart, ShieldCheck } from 'lucide-react';
+import { Menu, Search, ShieldCheck } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from '@/components/ui/sheet';
@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { UserMenu } from './UserMenu';
 import { CartDrawer } from '@/components/features/cart/CartDrawer';
 import { NotificationDropdown } from '@/components/features/support/NotificationDropdown';
+import { ThemeToggle } from './ThemeToggle';
+import { LanguageToggle } from './LanguageToggle';
 
 const navigation = [
     { name: 'Accounts', href: '/accounts' },
@@ -54,6 +56,11 @@ export function Header() {
                                     </Link>
                                 ))}
                             </nav>
+                            {/* Mobile Theme & Language Toggle */}
+                            <div className="flex items-center gap-2 pt-4 border-t">
+                                <ThemeToggle />
+                                <LanguageToggle />
+                            </div>
                         </div>
                     </SheetContent>
                 </Sheet>
@@ -78,7 +85,7 @@ export function Header() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-1 items-center justify-end space-x-4">
+                <div className="flex flex-1 items-center justify-end space-x-2">
                     <div className="w-full flex-1 md:w-auto md:flex-none">
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -89,15 +96,18 @@ export function Header() {
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                         const query = e.currentTarget.value;
-                                        // Simple navigation to accounts page with search param
-                                        // Using window.location.href to force full reload if needed, but router.push is better
-                                        // Just accessing router from closure
                                         window.location.href = `/accounts?search=${encodeURIComponent(query)}`;
                                     }
                                 }}
                             />
                         </div>
                     </div>
+
+                    {/* Language Toggle */}
+                    <LanguageToggle />
+
+                    {/* Theme Toggle */}
+                    <ThemeToggle />
 
                     <NotificationDropdown />
 
