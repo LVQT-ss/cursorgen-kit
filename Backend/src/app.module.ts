@@ -31,6 +31,7 @@ import { HealthModule } from './modules/health/health.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { LeaderboardModule } from './modules/leaderboard/leaderboard.module';
 import { ActivityLogModule } from './modules/activity-log/activity-log.module';
+import { ReactionsModule } from './modules/reactions/reactions.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -160,6 +161,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Activity Logs (Global)
     ActivityLogModule,
+
+    // Product Reactions (Likes & Comments)
+    ReactionsModule,
   ],
   controllers: [AppController],
   providers: [

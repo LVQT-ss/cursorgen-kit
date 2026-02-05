@@ -195,6 +195,8 @@ model User {
   topupRequests       TopupRequest[]
   skinTradeRequests   SkinTradeRequest[]
   chatConversations   ChatConversation[]
+  assignedChats       ChatConversation[] @relation("AssignedChats")
+  resolvedChats       ChatConversation[] @relation("ResolvedChats")
   notifications       Notification[]
   refreshTokens       RefreshToken[]
   walletTransactions  WalletTransaction[]
@@ -203,6 +205,8 @@ model User {
   leaderboard         Leaderboard?
   adminActivityLogs   AdminActivityLog[]
   blogPosts           BlogPost[]
+  productLikes        ProductLike[]
+  productComments     ProductComment[]
 
   @@index([email])
   @@index([status])
@@ -344,6 +348,7 @@ model Product {
   // Stats
   viewCount     Int           @default(0) @map("view_count")
   soldCount     Int           @default(0) @map("sold_count")
+  likeCount     Int           @default(0) @map("like_count")
 
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
@@ -354,6 +359,8 @@ model Product {
   accounts      ProductAccount[]
   orderItems    OrderItem[]
   chatConversations ChatConversation[]
+  likes         ProductLike[]
+  comments      ProductComment[]
 
   @@index([slugVi])
   @@index([slugEn])
@@ -790,8 +797,8 @@ model ChatConversation {
   id            String    @id @default(cuid())
   userId        String    @map("user_id")
   subject       String?
-  status        String    @default("OPEN")
-  assignedTo    String?   @map("assigned_to")
+  status        String    @default("OPEN") // OPEN, CLOSED, RESOLVED, PENDING
+  assignedToId  String?   @map("assigned_to_id")
   unreadCount   Int       @default(0) @map("unread_count")
   lastMessageAt DateTime? @map("last_message_at")
 
@@ -805,6 +812,10 @@ model ChatConversation {
 
   contextData   Json?     @map("context_data")
 
+  // Resolution tracking
+  resolvedAt    DateTime? @map("resolved_at")
+  resolvedById  String?   @map("resolved_by_id")
+
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
@@ -813,6 +824,8 @@ model ChatConversation {
   category      Category?   @relation(fields: [categoryId], references: [id])
   product       Product?    @relation(fields: [productId], references: [id])
   order         Order?      @relation(fields: [orderId], references: [id])
+  assignedTo    User?       @relation("AssignedChats", fields: [assignedToId], references: [id])
+  resolvedBy    User?       @relation("ResolvedChats", fields: [resolvedById], references: [id])
   
   messages      ChatMessage[]
 
@@ -821,6 +834,7 @@ model ChatConversation {
   @@index([type])
   @@index([domainTypeId])
   @@index([categoryId])
+  @@index([assignedToId])
   @@map("chat_conversations")
 }
 
@@ -836,6 +850,9 @@ model ChatMessage {
   isRead          Boolean   @default(false) @map("is_read")
   readAt          DateTime? @map("read_at")
 
+  // Message status
+  status          String    @default("SENT") // SENT, DELIVERED, READ
+
   createdAt       DateTime  @default(now()) @map("created_at")
 
   conversation    ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -843,6 +860,7 @@ model ChatMessage {
 
   @@index([conversationId])
   @@index([senderId])
+  @@index([status])
   @@map("chat_messages")
 }
 
@@ -862,6 +880,24 @@ model ChatScript {
   @@index([isActive])
   @@map("chat_scripts")
 }
+
+model ChatQuickReply {
+  id          String    @id @default(cuid())
+  title       String
+  content     String    @db.Text
+  category    String    @default("GENERAL") // GENERAL, GREETING, PAYMENT, ORDER, CLOSING
+  shortcut    String?   // e.g., "/hi", "/thanks"
+  isActive    Boolean   @default(true) @map("is_active")
+  sortOrder   Int       @default(0) @map("sort_order")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@index([isActive])
+  @@map("chat_quick_replies")
+}
+
 
 model Notification {
   id          String    @id @default(cuid())
@@ -1010,4 +1046,52 @@ model AdminActivityLog {
   @@index([action])
   @@index([timestamp])
   @@map("admin_activity_logs")
+}
+
+// ============================================
+// PRODUCT REACTIONS (LIKES & COMMENTS)
+// ============================================
+
+model ProductLike {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, productId])
+  @@index([productId])
+  @@index([userId])
+  @@map("product_likes")
+}
+
+model ProductComment {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  content   String   @db.Text
+  rating    Int?     // 1-5 stars (optional review rating)
+  
+  // Moderation
+  isApproved Boolean @default(true) @map("is_approved")
+  
+  // Parent comment for replies (optional)
+  parentId  String?  @map("parent_id")
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  parent    ProductComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   ProductComment[] @relation("CommentReplies")
+  
+  @@index([productId])
+  @@index([userId])
+  @@index([parentId])
+  @@index([isApproved])
+  @@map("product_comments")
 }

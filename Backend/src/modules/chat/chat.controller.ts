@@ -68,4 +68,58 @@ export class ChatController {
     markAsRead(@Param('id') id: string) {
         return this.chatService.markAsRead(id);
     }
+
+    // Assign conversation to staff
+    @Patch('admin/conversations/:id/assign')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+    assignConversation(
+        @Param('id') id: string,
+        @Body() body: { staffId: string }
+    ) {
+        return this.chatService.assignConversation(id, body.staffId);
+    }
+
+    // Resolve conversation (mark as resolved)
+    @Patch('admin/conversations/:id/resolve')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
+    resolveConversation(
+        @Param('id') id: string,
+        @Req() req
+    ) {
+        return this.chatService.resolveConversation(id, req.user.id);
+    }
+
+    // Reopen conversation
+    @Patch('admin/conversations/:id/reopen')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
+    reopenConversation(@Param('id') id: string) {
+        return this.chatService.reopenConversation(id);
+    }
+
+    // Get quick reply templates
+    @Get('admin/quick-replies')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
+    getQuickReplies() {
+        return this.chatService.getQuickReplies();
+    }
+
+    // Create quick reply template
+    @Post('admin/quick-replies')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+    createQuickReply(@Body() body: { title: string; content: string; category?: string }) {
+        return this.chatService.createQuickReply(body);
+    }
+
+    // Get staff list for assignment
+    @Get('admin/staff')
+    @UseGuards(RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+    getStaffList() {
+        return this.chatService.getStaffList();
+    }
 }

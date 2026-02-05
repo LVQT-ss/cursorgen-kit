@@ -7,6 +7,7 @@ import { OrderFilterDto } from './dto/order-filter.dto';
 import { OrderStatus, PaymentMethod } from '@prisma/client';
 import { WalletService } from '../wallet/wallet.service';
 import { PaymentsService } from '../payments/payments.service';
+import { NotificationService } from '../notification/notification.service';
 
 @Injectable()
 export class OrdersService {
@@ -18,7 +19,10 @@ export class OrdersService {
     private paymentsService: PaymentsService,
     private orderDeliveryService: OrderDeliveryService,
     private orderQueueService: OrderQueueService,
+    @Inject(forwardRef(() => NotificationService))
+    private notificationService: NotificationService,
   ) { }
+
 
   async createOrder(userId: string, dto: CreateOrderDto) {
     console.log('Creating Order:', { userId, paymentMethod: dto.paymentMethod, total: dto.total });
@@ -156,6 +160,12 @@ export class OrdersService {
 
     if (!orderResult) throw new BadRequestException('System busy, please try again.');
 
+    // Send notification to customer about order creation
+    this.sendOrderNotification(userId, orderResult.order.orderNumber, 'ORDER_CREATED').catch(console.error);
+
+    // Send notification to admins about new order
+    this.notifyAdminsNewOrder(orderResult.order.orderNumber, orderResult.order.total).catch(console.error);
+
     // If Wallet, return immediately
     if (dto.paymentMethod === PaymentMethod.WALLET) {
       // Trigger delivery via Queue (Event-driven)
@@ -163,8 +173,12 @@ export class OrdersService {
         console.error(`Queue add failed for order ${orderResult.order.orderNumber}:`, err);
       });
 
+      // Notify: Payment success (wallet)
+      this.sendOrderNotification(userId, orderResult.order.orderNumber, 'PAYMENT_SUCCESS').catch(console.error);
+
       return orderResult;
     }
+
 
     // Call Payment Service
     if (dto.paymentMethod === 'PAYOS') {
@@ -400,7 +414,7 @@ export class OrdersService {
       throw new NotFoundException('Order not found');
     }
 
-    return this.prisma.order.update({
+    const updatedOrder = await this.prisma.order.update({
       where: { id: orderId },
       data: {
         status,
@@ -409,7 +423,17 @@ export class OrdersService {
         ...(status === OrderStatus.COMPLETED && { completedAt: new Date() }),
       },
     });
+
+    // Send notification to customer on status change
+    if (status === OrderStatus.COMPLETED) {
+      this.sendOrderNotification(order.userId, order.orderNumber, 'ORDER_COMPLETED').catch(console.error);
+    } else if (status === OrderStatus.CANCELLED) {
+      this.sendOrderNotification(order.userId, order.orderNumber, 'ORDER_CANCELLED').catch(console.error);
+    }
+
+    return updatedOrder;
   }
+
 
   private async generateOrderNumber(): Promise<string> {
     const date = new Date();
@@ -440,5 +464,74 @@ export class OrdersService {
     }
 
     return `DA${year}${month}${day}-${String(sequence).padStart(4, '0')}`;
+  }
+
+  // =============================================
+  // NOTIFICATION HELPERS
+  // =============================================
+
+  private async sendOrderNotification(
+    userId: string,
+    orderNumber: string,
+    type: 'ORDER_CREATED' | 'PAYMENT_SUCCESS' | 'ORDER_COMPLETED' | 'ORDER_CANCELLED'
+  ) {
+    const notifications: Record<string, { titleVi: string; titleEn: string; messageVi: string; messageEn: string }> = {
+      ORDER_CREATED: {
+        titleVi: 'Đơn hàng mới',
+        titleEn: 'New Order',
+        messageVi: `Đơn hàng ${orderNumber} đã được tạo thành công.`,
+        messageEn: `Order ${orderNumber} has been created successfully.`,
+      },
+      PAYMENT_SUCCESS: {
+        titleVi: 'Thanh toán thành công',
+        titleEn: 'Payment Successful',
+        messageVi: `Đơn hàng ${orderNumber} đã được thanh toán thành công.`,
+        messageEn: `Order ${orderNumber} has been paid successfully.`,
+      },
+      ORDER_COMPLETED: {
+        titleVi: 'Đơn hàng hoàn thành',
+        titleEn: 'Order Completed',
+        messageVi: `Đơn hàng ${orderNumber} đã được hoàn thành. Cảm ơn bạn!`,
+        messageEn: `Order ${orderNumber} has been completed. Thank you!`,
+      },
+      ORDER_CANCELLED: {
+        titleVi: 'Đơn hàng đã hủy',
+        titleEn: 'Order Cancelled',
+        messageVi: `Đơn hàng ${orderNumber} đã bị hủy.`,
+        messageEn: `Order ${orderNumber} has been cancelled.`,
+      },
+    };
+
+    const content = notifications[type];
+    if (!content) return;
+
+    await this.notificationService.create(userId, {
+      ...content,
+      type,
+      data: { orderNumber },
+    });
+  }
+
+  private async notifyAdminsNewOrder(orderNumber: string, total: any) {
+    // Get all admin users
+    const admins = await this.prisma.user.findMany({
+      where: {
+        role: { in: ['ADMIN', 'SUPER_ADMIN'] },
+        status: 'ACTIVE',
+      },
+      select: { id: true },
+    });
+
+    // Send notification to each admin
+    for (const admin of admins) {
+      await this.notificationService.create(admin.id, {
+        titleVi: '🛒 Đơn hàng mới',
+        titleEn: '🛒 New Order',
+        messageVi: `Có đơn hàng mới ${orderNumber} - ${total}đ`,
+        messageEn: `New order ${orderNumber} - ${total}đ`,
+        type: 'ADMIN_NEW_ORDER',
+        data: { orderNumber, total: total.toString() },
+      });
+    }
   }
 }

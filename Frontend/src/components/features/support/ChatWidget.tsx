@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send, Wifi, WifiOff, Loader2, Package, HelpCircle, ArrowLeft } from 'lucide-react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { MessageCircle, X, Send, Wifi, WifiOff, Loader2, Package, HelpCircle, ArrowLeft, ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
@@ -12,9 +12,48 @@ import { useAuthStore } from '@/stores/auth.store';
 import { ordersApi } from '@/lib/api/orders.api';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { Order } from '@/types';
+import { cn } from '@/lib/utils';
+
+// Types
+interface Order {
+    id: string;
+    orderNumber: string;
+    status: string;
+    createdAt: string;
+    items?: Array<{ productName?: string }>;
+}
 
 type ChatScreen = 'topic-selection' | 'chat';
+
+// Typing Indicator Component
+function TypingIndicator() {
+    return (
+        <div className="flex justify-start">
+            <div className="bg-muted rounded-lg px-3 py-2 text-sm">
+                <div className="flex gap-1 items-center">
+                    <span className="text-[10px] font-medium opacity-70 mr-1">👤 Hỗ trợ</span>
+                    <span className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                    <span className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                    <span className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Message Status Component
+function MessageStatus({ status }: { status?: string }) {
+    switch (status) {
+        case 'SENT':
+            return <span className="text-[10px]" title="Đã gửi">✓</span>;
+        case 'DELIVERED':
+            return <span className="text-[10px]" title="Đã nhận">✓✓</span>;
+        case 'READ':
+            return <span className="text-[10px] text-blue-500" title="Đã đọc">✓✓</span>;
+        default:
+            return <span className="text-[10px]" title="Đang gửi">○</span>;
+    }
+}
 
 export function ChatWidget() {
     const [isOpen, setIsOpen] = useState(false);
@@ -23,7 +62,10 @@ export function ChatWidget() {
     const [screen, setScreen] = useState<ChatScreen>('topic-selection');
     const [recentOrders, setRecentOrders] = useState<Order[]>([]);
     const [loadingOrders, setLoadingOrders] = useState(false);
+    const [showScrollButton, setShowScrollButton] = useState(false);
+    const [isTyping, setIsTyping] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const scrollAreaRef = useRef<HTMLDivElement>(null);
 
     const { user, isAuthenticated } = useAuthStore();
     const {
@@ -36,13 +78,56 @@ export function ChatWidget() {
         createOrGetConversation
     } = useChat({ autoConnect: isAuthenticated });
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
+    const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+        messagesEndRef.current?.scrollIntoView({ behavior });
+    }, []);
 
+    // Check if scrolled to bottom
+    const handleScroll = useCallback((e: Event) => {
+        const target = e.target as HTMLElement;
+        const isNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight < 100;
+        setShowScrollButton(!isNearBottom);
+    }, []);
+
+    // Attach scroll listener
     useEffect(() => {
-        if (isOpen) scrollToBottom();
-    }, [messages, isOpen]);
+        const scrollContainer = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+        if (scrollContainer) {
+            scrollContainer.addEventListener('scroll', handleScroll);
+            return () => scrollContainer.removeEventListener('scroll', handleScroll);
+        }
+    }, [handleScroll, isOpen]);
+
+    // Auto-scroll on new messages
+    useEffect(() => {
+        if (isOpen && messages.length > 0) {
+            const lastMessage = messages[messages.length - 1];
+            // Auto-scroll if user sent the message or if already near bottom
+            if (lastMessage.senderType === 'USER' || !showScrollButton) {
+                scrollToBottom();
+            }
+        }
+    }, [messages, isOpen, showScrollButton, scrollToBottom]);
+
+    // Simulate typing indicator when waiting for response
+    useEffect(() => {
+        if (isSending) {
+            const timer = setTimeout(() => setIsTyping(true), 500);
+            return () => clearTimeout(timer);
+        } else {
+            setIsTyping(false);
+        }
+    }, [isSending]);
+
+    // Turn off typing when new message arrives
+    useEffect(() => {
+        if (messages.length > 0) {
+            const lastMessage = messages[messages.length - 1];
+            if (lastMessage.senderType !== 'USER') {
+                setIsTyping(false);
+            }
+        }
+    }, [messages]);
 
     // Load recent orders when widget opens
     useEffect(() => {
@@ -118,10 +203,10 @@ export function ChatWidget() {
     // Not authenticated - show login prompt
     if (!isAuthenticated) {
         return (
-            <div className="fixed bottom-6 right-6 z-50">
+            <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end">
                 {isOpen ? (
-                    <Card className="w-[380px] max-w-[calc(100vw-3rem)] shadow-2xl border-primary/20">
-                        <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground rounded-t-lg">
+                    <Card className="w-[calc(100vw-2rem)] sm:w-[380px] shadow-2xl border-primary/20 p-0 gap-0 overflow-hidden">
+                        <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground">
                             <CardTitle className="text-sm font-medium flex items-center gap-2">
                                 <MessageCircle className="h-4 w-4" /> Hỗ trợ trực tuyến
                             </CardTitle>
@@ -158,10 +243,10 @@ export function ChatWidget() {
     }
 
     return (
-        <div className="fixed bottom-6 right-6 z-50">
+        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end">
             {isOpen ? (
-                <Card className="w-[380px] max-w-[calc(100vw-3rem)] shadow-2xl border-primary/20">
-                    <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground rounded-t-lg">
+                <Card className="w-[calc(100vw-2rem)] sm:w-[380px] shadow-2xl border-primary/20 p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-sm">
+                    <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground">
                         <CardTitle className="text-sm font-medium flex items-center gap-2">
                             {screen === 'chat' && conversation && (
                                 <Button
@@ -274,8 +359,8 @@ export function ChatWidget() {
                     {/* Chat Screen */}
                     {(screen === 'chat' || conversation) && (
                         <>
-                            <CardContent className="p-0">
-                                <ScrollArea className="h-[300px] p-4">
+                            <CardContent className="p-0 relative">
+                                <ScrollArea ref={scrollAreaRef} className="h-[300px] sm:h-[450px] p-4">
                                     {isLoading ? (
                                         <div className="flex justify-center items-center h-full">
                                             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -290,15 +375,20 @@ export function ChatWidget() {
                                             {messages.map((msg) => (
                                                 <div
                                                     key={msg.id}
-                                                    className={`flex ${msg.senderType === 'USER' ? 'justify-end' : 'justify-start'}`}
+                                                    className={cn(
+                                                        "flex",
+                                                        msg.senderType === 'USER' ? 'justify-end' : 'justify-start'
+                                                    )}
                                                 >
                                                     <div
-                                                        className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${msg.senderType === 'USER'
-                                                            ? 'bg-primary text-primary-foreground'
-                                                            : msg.senderType === 'SYSTEM'
-                                                                ? 'bg-blue-100 dark:bg-blue-900/30 text-foreground'
-                                                                : 'bg-muted text-foreground'
-                                                            }`}
+                                                        className={cn(
+                                                            "max-w-[85%] rounded-lg px-3 py-2 text-sm break-words",
+                                                            msg.senderType === 'USER'
+                                                                ? 'bg-primary text-primary-foreground'
+                                                                : msg.senderType === 'SYSTEM'
+                                                                    ? 'bg-blue-100 dark:bg-blue-900/30 text-foreground'
+                                                                    : 'bg-muted text-foreground'
+                                                        )}
                                                     >
                                                         {msg.senderType !== 'USER' && (
                                                             <div className="text-[10px] font-medium mb-1 opacity-70">
@@ -306,33 +396,67 @@ export function ChatWidget() {
                                                             </div>
                                                         )}
                                                         {msg.content}
-                                                        <div className={`text-[10px] mt-1 opacity-70 ${msg.senderType === 'USER' ? 'text-right' : 'text-left'}`}>
+                                                        <div className={cn(
+                                                            "text-[10px] mt-1 opacity-70 flex items-center gap-1",
+                                                            msg.senderType === 'USER' ? 'justify-end' : 'justify-start'
+                                                        )}>
                                                             {formatDistanceToNow(new Date(msg.createdAt), { addSuffix: true, locale: vi })}
+                                                            {msg.senderType === 'USER' && (
+                                                                <MessageStatus status={(msg as any).status} />
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </div>
                                             ))}
+
+                                            {/* Typing Indicator */}
+                                            {isTyping && <TypingIndicator />}
+
                                             <div ref={messagesEndRef} />
                                         </div>
                                     )}
                                 </ScrollArea>
+
+                                {/* Scroll to bottom button */}
+                                {showScrollButton && (
+                                    <Button
+                                        size="icon"
+                                        variant="secondary"
+                                        className="absolute bottom-2 right-4 h-8 w-8 rounded-full shadow-lg"
+                                        onClick={() => scrollToBottom()}
+                                    >
+                                        <ArrowDown className="h-4 w-4" />
+                                    </Button>
+                                )}
                             </CardContent>
                             <CardFooter className="p-3 border-t">
                                 <form
-                                    className="flex w-full items-center gap-2"
+                                    className="flex w-full items-end gap-2"
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        handleSend();
+                                        if (inputText.length <= 500) handleSend();
                                     }}
                                 >
-                                    <Input
-                                        placeholder="Nhập tin nhắn..."
-                                        value={inputText}
-                                        onChange={(e) => setInputText(e.target.value)}
-                                        className="flex-1 focus-visible:ring-1"
-                                        disabled={isSending}
-                                    />
-                                    <Button type="submit" size="icon" disabled={!inputText.trim() || isSending}>
+                                    <div className="flex-1 relative">
+                                        <Input
+                                            placeholder="Nhập tin nhắn..."
+                                            value={inputText}
+                                            onChange={(e) => {
+                                                if (e.target.value.length <= 500) {
+                                                    setInputText(e.target.value);
+                                                }
+                                            }}
+                                            className="w-full focus-visible:ring-1 pr-12"
+                                            disabled={isSending}
+                                        />
+                                        <span className={cn(
+                                            "absolute right-2 top-1/2 -translate-y-1/2 text-[10px] pointer-events-none",
+                                            inputText.length >= 450 ? 'text-destructive' : 'text-muted-foreground'
+                                        )}>
+                                            {inputText.length}/500
+                                        </span>
+                                    </div>
+                                    <Button type="submit" size="icon" disabled={!inputText.trim() || isSending || inputText.length > 500}>
                                         {isSending ? (
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                         ) : (

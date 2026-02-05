@@ -53,6 +53,10 @@ export interface Product {
     planPrice?: number;
     parentProductId?: string;
     children?: Product[];
+    // Stats
+    likeCount?: number;
+    viewCount?: number;
+    soldCount?: number;
     _count?: {
         plans?: number; // children
         accounts?: number;
@@ -329,3 +333,40 @@ export interface Message {
     isRead: boolean;
 }
 
+// ============================================
+// PRODUCT REACTIONS (LIKES & COMMENTS)
+// ============================================
+
+export interface ProductLikeInfo {
+    likeCount: number;
+    userHasLiked: boolean;
+}
+
+export interface ProductComment {
+    id: string;
+    userId: string;
+    productId: string;
+    content: string;
+    rating?: number; // 1-5 stars
+    isApproved: boolean;
+    parentId?: string;
+    createdAt: string;
+    updatedAt: string;
+    user: {
+        id: string;
+        fullName: string;
+        avatar?: string;
+    };
+    replies?: ProductComment[];
+}
+
+export interface ProductCommentStats {
+    averageRating: number;
+    totalRatings: number;
+}
+
+export interface ProductCommentsResponse {
+    items: ProductComment[];
+    stats: ProductCommentStats;
+    pagination: PaginationMeta;
+}

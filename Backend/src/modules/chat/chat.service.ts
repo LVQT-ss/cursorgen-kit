@@ -4,6 +4,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { ChatGateway } from './chat.gateway';
 import { Prisma } from '@prisma/client';
+import { NotificationService } from '../notification/notification.service';
 
 export interface CreateConversationParams {
     userId: string;
@@ -20,7 +21,10 @@ export class ChatService {
     constructor(
         private readonly prisma: PrismaService,
         private moduleRef: ModuleRef,
+        @Inject(forwardRef(() => NotificationService))
+        private notificationService: NotificationService,
     ) { }
+
 
     async createConversation(params: CreateConversationParams) {
         return this.prisma.chatConversation.create({
@@ -206,8 +210,12 @@ export class ChatService {
             }
         });
 
+        // 5. Send notification to admins about new chat message
+        this.notifyAdminsNewChat(userId, conversationId, dto.content).catch(console.error);
+
         return message;
     }
+
 
 
     private async checkAutoReply(conversationId: string, content: string) {
@@ -287,5 +295,168 @@ export class ChatService {
             where: { id: conversationId },
             data: { unreadCount: 0 }
         });
+    }
+
+    // Assign conversation to staff member
+    async assignConversation(conversationId: string, staffId: string) {
+        // Verify staff exists and has correct role
+        const staff = await this.prisma.user.findFirst({
+            where: {
+                id: staffId,
+                role: { in: ['ADMIN', 'STAFF', 'SUPER_ADMIN'] }
+            }
+        });
+
+        if (!staff) {
+            throw new Error('Staff member not found');
+        }
+
+        const conversation = await this.prisma.chatConversation.update({
+            where: { id: conversationId },
+            data: {
+                assignedToId: staffId,
+                status: 'OPEN' // Ensure it's open when assigned
+            },
+            include: {
+                user: { select: { id: true, email: true, fullName: true } },
+                assignedTo: { select: { id: true, email: true, fullName: true } }
+            }
+        });
+
+        // Send system message about assignment
+        const systemMessage = await this.prisma.chatMessage.create({
+            data: {
+                conversationId,
+                senderId: 'SYSTEM',
+                senderType: 'SYSTEM',
+                content: `Cuộc hội thoại đã được giao cho ${staff.fullName || staff.email}`,
+                contentType: 'TEXT'
+            }
+        });
+
+        const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
+        chatGateway.sendMessageToRoom(conversationId, systemMessage);
+
+        return conversation;
+    }
+
+    // Resolve conversation (mark as resolved/closed)
+    async resolveConversation(conversationId: string, adminId: string) {
+        const conversation = await this.prisma.chatConversation.update({
+            where: { id: conversationId },
+            data: {
+                status: 'RESOLVED',
+                resolvedAt: new Date(),
+                resolvedById: adminId
+            },
+            include: {
+                user: { select: { id: true, email: true, fullName: true } }
+            }
+        });
+
+        // Send system message
+        const systemMessage = await this.prisma.chatMessage.create({
+            data: {
+                conversationId,
+                senderId: 'SYSTEM',
+                senderType: 'SYSTEM',
+                content: '✅ Cuộc hội thoại đã được đánh dấu là đã giải quyết. Cảm ơn bạn đã liên hệ!',
+                contentType: 'TEXT'
+            }
+        });
+
+        const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
+        chatGateway.sendMessageToRoom(conversationId, systemMessage);
+
+        return conversation;
+    }
+
+    // Reopen a closed/resolved conversation
+    async reopenConversation(conversationId: string) {
+        return this.prisma.chatConversation.update({
+            where: { id: conversationId },
+            data: {
+                status: 'OPEN',
+                resolvedAt: null,
+                resolvedById: null
+            }
+        });
+    }
+
+    // Get quick reply templates
+    async getQuickReplies() {
+        return this.prisma.chatQuickReply.findMany({
+            where: { isActive: true },
+            orderBy: [
+                { category: 'asc' },
+                { title: 'asc' }
+            ]
+        });
+    }
+
+    // Create quick reply template
+    async createQuickReply(data: { title: string; content: string; category?: string }) {
+        return this.prisma.chatQuickReply.create({
+            data: {
+                title: data.title,
+                content: data.content,
+                category: data.category || 'GENERAL',
+                isActive: true
+            }
+        });
+    }
+
+    // Get staff list for assignment
+    async getStaffList() {
+        return this.prisma.user.findMany({
+            where: {
+                role: { in: ['ADMIN', 'STAFF', 'SUPER_ADMIN'] },
+                status: 'ACTIVE'
+            },
+            select: {
+                id: true,
+                email: true,
+                fullName: true,
+                role: true,
+                avatar: true
+            },
+            orderBy: { fullName: 'asc' }
+        });
+    }
+
+    // =============================================
+    // NOTIFICATION HELPERS
+    // =============================================
+
+    private async notifyAdminsNewChat(userId: string, conversationId: string, messagePreview: string) {
+        // Get user info
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { fullName: true, email: true }
+        });
+
+        const userName = user?.fullName || user?.email || 'Khách';
+        const preview = messagePreview.length > 50 ? messagePreview.substring(0, 50) + '...' : messagePreview;
+
+        // Get all admin/staff users
+        const admins = await this.prisma.user.findMany({
+            where: {
+                role: { in: ['ADMIN', 'STAFF', 'SUPER_ADMIN'] },
+                status: 'ACTIVE',
+            },
+            select: { id: true },
+        });
+
+        // Send notification to each admin/staff
+        for (const admin of admins) {
+            await this.notificationService.create(admin.id, {
+                titleVi: '💬 Tin nhắn mới',
+                titleEn: '💬 New Message',
+                messageVi: `${userName}: ${preview}`,
+                messageEn: `${userName}: ${preview}`,
+                type: 'CHAT_NEW_MESSAGE',
+                data: { conversationId, userId, userName },
+            });
+        }
     }
 }

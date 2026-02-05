@@ -1,0 +1,332 @@
+# 📋 DailyAcc247 - Task List
+
+> **Hướng dẫn**: Chọn 1 task, nói "làm task X", sau đó hoàn thành sẽ được đánh dấu ✅
+> 
+> **Last Updated**: 2026-02-05
+
+---
+
+## 🎯 TASK SELECTION TABLE
+
+| Task ID | Tên Task | Priority | Effort | Status |
+|---------|----------|----------|--------|
+| T1 | Product Like & Comment System | 🔴 HIGH | 2-3 days | ✅ DONE |
+| T2 | Email Notifications | 🔴 HIGH | 2-3 days | ⏳ TODO |
+| T3 | User Dashboard (Order History) | 🔴 HIGH | 2-3 days | ✅ DONE |
+| T4 | Chat Widget - Hoàn thiện UI | 🔴 HIGH | 1-2 days | ✅ DONE |
+| T5 | Admin Chat Management Page | 🔴 HIGH | 1-2 days | ✅ DONE |
+| T6 | Real Activity Logging | 🟡 MEDIUM | 1-2 days | ⏳ TODO |
+| T7 | Push Notifications (Real-time) | 🟡 MEDIUM | 2 days | ⏳ TODO |
+| T8 | 2FA Authentication | 🟡 MEDIUM | 1-2 days | ⏳ TODO |
+| T9 | Settings Backend (Save real) | 🟡 MEDIUM | 1 day | ⏳ TODO |
+| T10 | Telegram Bot Notifications | 🟢 LOW | 1-2 days | ⏳ TODO |
+| T11 | Home Page Category Filter | 🟢 LOW | 0.5 day | ⏳ TODO |
+| T12 | Chat AI Integration | 🟡 MEDIUM | 2-3 days | ⏳ TODO |
+
+---
+
+## 📝 CHI TIẾT TỪNG TASK
+
+---
+
+### T1: Product Like & Comment System ⏳
+
+**Mô tả**: Cho phép user like và comment trên sản phẩm
+
+**Backend cần làm**:
+- [ ] Thêm model `ProductLike` vào Prisma schema
+- [ ] Thêm model `ProductComment` vào Prisma schema  
+- [ ] Tạo module `reactions/` (hoặc thêm vào products module)
+- [ ] API: `POST /products/:id/like` - Toggle like
+- [ ] API: `GET /products/:id/likes` - Get like count
+- [ ] API: `POST /products/:id/comments` - Add comment
+- [ ] API: `GET /products/:id/comments` - Get comments (paginated)
+- [ ] API: `DELETE /products/:id/comments/:commentId` - Delete own comment
+
+**Frontend cần làm**:
+- [ ] Component `ProductLikeButton.tsx`
+- [ ] Component `ProductComments.tsx`
+- [ ] Hook `useProductReactions.ts`
+- [ ] Tích hợp vào Product Detail page
+- [ ] Real-time update like count (optional)
+
+**Files ảnh hưởng**:
+- `backend/prisma/schema.prisma`
+- `backend/src/modules/products/`
+- `Frontend/src/components/features/products/`
+- `Frontend/src/lib/api/products.api.ts`
+
+---
+
+### T2: Email Notifications ⏳
+
+**Mô tả**: Gửi email khi có đơn hàng mới, thanh toán thành công, refund
+
+**Backend cần làm**:
+- [ ] Setup Nodemailer với Gmail SMTP
+- [ ] Tạo module `mail/` 
+- [ ] Email templates (Handlebars hoặc React Email)
+- [ ] Gửi email khi: Order created, Payment success, Refund
+- [ ] Queue emails với BullMQ (tránh block request)
+
+**Frontend cần làm**:
+- [ ] Thêm email preference trong User Profile
+- [ ] Toggle on/off email notifications
+
+**Environment variables cần thêm**:
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=your-app-password
+```
+
+---
+
+### T3: User Dashboard (Order History) ⏳
+
+**Mô tả**: Trang lịch sử đơn hàng, ví tiền cho customer
+
+**Backend cần làm**:
+- [ ] API: `GET /users/me/orders` - Order history (paginated)
+- [ ] API: `GET /users/me/wallet/transactions` - Wallet history
+- [ ] API: `GET /users/me/stats` - Thống kê tổng quan
+
+**Frontend cần làm**:
+- [ ] Page `/user/dashboard`
+- [ ] Page `/user/orders`
+- [ ] Page `/user/wallet`
+- [ ] Component `OrderHistoryTable.tsx`
+- [ ] Component `WalletTransactionList.tsx`
+- [ ] Component `UserStatsCard.tsx`
+
+---
+
+### T4: Chat Widget - Hoàn thiện UI ✅
+
+**Mô tả**: Cải thiện Chat Widget cho user
+
+**Completed**: 2026-02-05
+
+**Frontend đã làm**:
+- [x] Typing indicator (animated dots khi đang chờ phản hồi)
+- [x] Message status (sent, delivered, read icons)
+- [x] Scroll to bottom button (với smart auto-scroll)
+- [x] Tăng character limit lên 500
+- [ ] File/Image upload support (tương lai)
+- [ ] Emoji picker (tương lai)
+- [ ] Sound notification cho new message (tương lai)
+
+---
+
+### T5: Admin Chat Management Page ✅
+
+**Mô tả**: Trang quản lý chat cho admin/staff
+
+**Completed**: 2026-02-05
+
+**Frontend đã làm**:
+- [x] Page `/admin/chat` - với UI hoàn chỉnh
+- [x] Conversation list sidebar với avatar, badges, filter
+- [x] Chat window với reply functionality
+- [x] Assign conversation cho staff (dropdown menu)
+- [x] Quick reply templates (với panel toggle)
+- [x] Mark as resolved / Reopen button
+- [x] Filter: All/Open/Resolved/Closed, Unread, Order, General
+
+**Backend đã làm**:
+- [x] API: `GET /chat/admin/conversations` - List all conversations
+- [x] API: `PATCH /chat/admin/conversations/:id/assign` - Assign to staff
+- [x] API: `PATCH /chat/admin/conversations/:id/resolve` - Mark as resolved
+- [x] API: `PATCH /chat/admin/conversations/:id/reopen` - Reopen conversation
+- [x] API: `GET /chat/admin/quick-replies` - Get quick reply templates
+- [x] API: `POST /chat/admin/quick-replies` - Create template
+- [x] API: `GET /chat/admin/staff` - Get staff list for assignment
+
+---
+
+### T6: Real Activity Logging ⏳
+
+**Mô tả**: Ghi log thực sự các action của admin vào database
+
+**Backend cần làm**:
+- [ ] Tích hợp `AdminActivityLog` vào các controller:
+  - Products CRUD
+  - Orders update
+  - Users update
+  - Settings change
+- [ ] Interceptor hoặc Decorator để auto-log
+
+**Frontend cần làm**:
+- [ ] Cải thiện Admin Activity Log page (đang hiển thị mock data)
+- [ ] Filter theo action type, date range, admin
+
+---
+
+### T7: Push Notifications (Real-time) ⏳
+
+**Mô tả**: Real-time notifications cho admin khi có order mới
+
+**Backend cần làm**:
+- [ ] Emit Socket event khi có order mới
+- [ ] Emit khi có chat message mới
+- [ ] Emit khi có refund request
+
+**Frontend cần làm**:
+- [ ] NotificationBell component với badge count
+- [ ] Toast notification khi nhận event
+- [ ] Sound alert option
+
+---
+
+### T8: 2FA Authentication ⏳
+
+**Mô tả**: Xác thực 2 bước cho admin accounts
+
+**Backend cần làm**:
+- [ ] Install `speakeasy` và `qrcode`
+- [ ] Thêm fields: `twoFactorSecret`, `twoFactorEnabled` vào User
+- [ ] API: `POST /auth/2fa/setup` - Generate secret & QR
+- [ ] API: `POST /auth/2fa/verify` - Verify code
+- [ ] API: `POST /auth/2fa/disable` - Disable 2FA
+- [ ] Update login flow để check 2FA
+
+**Frontend cần làm**:
+- [ ] 2FA Setup page trong Profile
+- [ ] QR Code display
+- [ ] 2FA verification form khi login
+
+---
+
+### T9: Settings Backend (Save real) ⏳
+
+**Mô tả**: API lưu settings thực sự (đang mock)
+
+**Backend cần làm**:
+- [ ] Tạo module `settings/`
+- [ ] API: `GET /settings` - Get all settings
+- [ ] API: `PATCH /settings/:key` - Update setting
+- [ ] Settings groups: GENERAL, PAYMENT, EMAIL, SECURITY
+
+**Frontend cần làm**:
+- [ ] Kết nối Admin Settings page với API thật
+- [ ] Save/Load settings từ backend
+
+---
+
+### T10: Telegram Bot Notifications ⏳
+
+**Mô tả**: Bot Telegram thông báo đơn hàng mới cho admin
+
+**Backend cần làm**:
+- [ ] Setup Telegram Bot với `node-telegram-bot-api`
+- [ ] Gửi message khi có order mới
+- [ ] Gửi khi có chat message cần reply
+- [ ] Command: `/orders` - Xem orders pending
+
+**Environment variables**:
+```env
+TELEGRAM_BOT_TOKEN=your-bot-token
+TELEGRAM_ADMIN_CHAT_ID=your-chat-id
+```
+
+---
+
+### T11: Home Page Category Filter ⏳
+
+**Mô tả**: Filter products theo category trên homepage
+
+**Frontend cần làm**:
+- [ ] Category tabs/buttons trên homepage
+- [ ] Filter products client-side (đã cache)
+- [ ] URL update với query param `?category=xxx`
+
+---
+
+### T12: Chat AI Integration ⏳
+
+**Mô tả**: AI trả lời tự động khi không match script
+
+**Backend cần làm**:
+- [ ] Integrate OpenAI/Gemini API
+- [ ] Fallback: Nếu không match script → gọi AI
+- [ ] Prompt engineering cho context DailyAcc247
+- [ ] Rate limiting cho AI calls
+
+**Environment variables**:
+```env
+OPENAI_API_KEY=your-key
+# hoặc
+GEMINI_API_KEY=your-key
+```
+
+---
+
+## ✅ COMPLETED TASKS
+
+| Task ID | Tên Task | Completed Date | Notes |
+|---------|----------|----------------|-------|
+| T1 | Product Like & Comment System | 2026-02-05 | Full implementation |
+| T3 | User Dashboard (Order History) | 2026-02-05 | Dashboard, Orders, Wallet, Liked pages |
+
+---
+
+## 📊 WORK LOG
+
+### T1: Product Like & Comment System
+
+**Date: 2026-02-05**
+
+✅ **Backend đã hoàn thành:**
+- Added `ProductLike` model to Prisma schema
+- Added `ProductComment` model to Prisma schema  
+- Added `likeCount` field to Product model
+- Created `reactions` module with service & controller
+- APIs: toggle like, get likes, CRUD comments, admin moderation
+
+✅ **Frontend đã hoàn thành:**
+- Added types for ProductLikeInfo, ProductComment
+- Created `reactions.api.ts` with all API functions
+- Created `ProductLikeButton.tsx` component
+- Created `ProductComments.tsx` component with star rating
+
+✅ **Đã hoàn thành TOÀN BỘ:**
+- Migration chạy thành công
+- Tích hợp vào Product Detail page
+- Like button + Comments section hoạt động
+
+---
+
+### T3: User Dashboard (Order History)
+
+**Date: 2026-02-05**
+
+✅ **Frontend đã hoàn thành:**
+- `/dashboard` - Main dashboard page with stats cards
+- `/orders` - Order history with status filter & pagination
+- `/wallet` - Wallet overview with transaction history
+- `/liked` - Liked products page
+- Improved `UserSidebar` with all navigation links
+- Improved `WalletOverview` component with icons & i18n
+- Updated `OrderList` component
+
+✅ **Backend (already existed):**
+- `GET /orders` - User orders with filters
+- `GET /wallet` - Wallet balance
+- `GET /wallet/transactions` - Transaction history
+- `GET /wallet/stats` - Wallet statistics
+- `GET /users/me/likes` - Liked products
+
+---
+
+## 📌 HOW TO USE
+
+1. **Chọn task**: Nói "làm task T1" hoặc "làm task Product Like"
+2. **Làm từng bước**: AI sẽ hướng dẫn từng bước
+3. **Test**: Verify trên browser
+4. **Đánh dấu xong**: AI sẽ update status sang ✅
+
+---
+
+*Created: 2026-02-05*
+*Project: DailyAcc247*
