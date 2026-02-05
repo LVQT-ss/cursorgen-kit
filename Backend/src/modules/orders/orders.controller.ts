@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   Patch,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
@@ -17,6 +18,8 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { LogActivity } from '../../common/decorators/activity-log.decorator';
+import { ActivityLogInterceptor } from '../../common/interceptors/activity-log.interceptor';
 import { UserRole } from '@prisma/client';
 
 @ApiTags('orders')
@@ -71,14 +74,18 @@ export class OrdersController {
 
   @Post('admin/delivery/trigger')
   @UseGuards(RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'UPDATE', resourceType: 'ORDER', description: 'Trigger delivery thủ công' })
   triggerDelivery() {
     return this.orderDeliveryService.deliverPendingOrders();
   }
 
   @Patch('admin/:id/status')
   @UseGuards(RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'UPDATE', resourceType: 'ORDER', description: 'Cập nhật trạng thái đơn hàng' })
   @ApiOperation({ summary: 'Manually update order status' })
   updateStatus(
     @Param('id') id: string,

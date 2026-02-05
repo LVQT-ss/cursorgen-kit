@@ -9,19 +9,21 @@
 ## 🎯 TASK SELECTION TABLE
 
 | Task ID | Tên Task | Priority | Effort | Status |
-|---------|----------|----------|--------|
+|---------|----------|----------|--------|--------|
 | T1 | Product Like & Comment System | 🔴 HIGH | 2-3 days | ✅ DONE |
 | T2 | Email Notifications | 🔴 HIGH | 2-3 days | ⏳ TODO |
 | T3 | User Dashboard (Order History) | 🔴 HIGH | 2-3 days | ✅ DONE |
 | T4 | Chat Widget - Hoàn thiện UI | 🔴 HIGH | 1-2 days | ✅ DONE |
 | T5 | Admin Chat Management Page | 🔴 HIGH | 1-2 days | ✅ DONE |
-| T6 | Real Activity Logging | 🟡 MEDIUM | 1-2 days | ⏳ TODO |
-| T7 | Push Notifications (Real-time) | 🟡 MEDIUM | 2 days | ⏳ TODO |
+| T6 | Real Activity Logging | 🟡 MEDIUM | 1-2 days | ✅ DONE |
+| T7 | Push Notifications (Real-time) | 🟡 MEDIUM | 2 days | ✅ DONE |
 | T8 | 2FA Authentication | 🟡 MEDIUM | 1-2 days | ⏳ TODO |
-| T9 | Settings Backend (Save real) | 🟡 MEDIUM | 1 day | ⏳ TODO |
+| T9 | Settings Backend (Save real) | 🟡 MEDIUM | 1 day | ✅ DONE |
 | T10 | Telegram Bot Notifications | 🟢 LOW | 1-2 days | ⏳ TODO |
 | T11 | Home Page Category Filter | 🟢 LOW | 0.5 day | ⏳ TODO |
 | T12 | Chat AI Integration | 🟡 MEDIUM | 2-3 days | ⏳ TODO |
+| **T13** | **Inventory Management Flow** | 🔴 HIGH | 1 day | ✅ DONE |
+
 
 ---
 
@@ -145,37 +147,59 @@ SMTP_PASS=your-app-password
 
 ---
 
-### T6: Real Activity Logging ⏳
+### T6: Real Activity Logging ✅
 
 **Mô tả**: Ghi log thực sự các action của admin vào database
 
-**Backend cần làm**:
-- [ ] Tích hợp `AdminActivityLog` vào các controller:
-  - Products CRUD
-  - Orders update
-  - Users update
-  - Settings change
-- [ ] Interceptor hoặc Decorator để auto-log
+**Completed**: 2026-02-05
 
-**Frontend cần làm**:
-- [ ] Cải thiện Admin Activity Log page (đang hiển thị mock data)
+**Backend đã làm**:
+- [x] Tạo `@LogActivity` decorator - `activity-log.decorator.ts`
+- [x] Tạo `ActivityLogInterceptor` - tự động log actions
+- [x] Tích hợp vào ProductsController (Create, Update, Delete, Import)
+- [x] Tích hợp vào OrdersController (Update status, Trigger delivery)
+- [x] Log các thông tin: adminId, action, resourceType, resourceId, oldValues, newValues, IP, userAgent
+
+**Frontend cần làm (optional)**:
+- [ ] Cải thiện Admin Activity Log page UI
 - [ ] Filter theo action type, date range, admin
+
+**Usage**:
+```typescript
+@UseInterceptors(ActivityLogInterceptor)
+@LogActivity({ action: 'UPDATE', resourceType: 'PRODUCT', description: 'Cập nhật sản phẩm' })
+```
 
 ---
 
-### T7: Push Notifications (Real-time) ⏳
+### T7: Push Notifications (Real-time) ✅
 
 **Mô tả**: Real-time notifications cho admin khi có order mới
 
-**Backend cần làm**:
-- [ ] Emit Socket event khi có order mới
-- [ ] Emit khi có chat message mới
-- [ ] Emit khi có refund request
+**Completed**: 2026-02-05
 
-**Frontend cần làm**:
-- [ ] NotificationBell component với badge count
-- [ ] Toast notification khi nhận event
-- [ ] Sound alert option
+**Backend đã làm**:
+- [x] NotificationService tích hợp vào OrdersService
+- [x] Gửi notification khi: Order Created, Payment Success, Order Completed, Order Cancelled
+- [x] Gửi notification cho Admin khi có đơn hàng mới
+- [x] Gửi notification cho Admin khi có tin nhắn chat mới
+- [x] Real-time emit qua Socket.IO
+
+**Frontend đã làm**:
+- [x] useNotifications hook - lắng nghe real-time events
+- [x] NotificationDropdown component với badge count
+- [x] Toast notification popup khi nhận event mới
+- [x] Icons theo loại notification
+- [x] Connection status indicator
+- [ ] Sound alert option (tương lai)
+
+**Notification Types**:
+- `ORDER_CREATED` - Khi tạo đơn hàng
+- `PAYMENT_SUCCESS` - Khi thanh toán thành công
+- `ORDER_COMPLETED` - Khi đơn hàng hoàn thành
+- `ORDER_CANCELLED` - Khi hủy đơn
+- `ADMIN_NEW_ORDER` - Thông báo cho Admin có đơn mới
+- `CHAT_NEW_MESSAGE` - Thông báo cho Admin có tin nhắn mới
 
 ---
 
@@ -198,19 +222,35 @@ SMTP_PASS=your-app-password
 
 ---
 
-### T9: Settings Backend (Save real) ⏳
+### T9: Settings Backend (Save real) ✅
 
-**Mô tả**: API lưu settings thực sự (đang mock)
+**Mô tả**: API lưu settings thực sự (trước đó mock)
 
-**Backend cần làm**:
-- [ ] Tạo module `settings/`
-- [ ] API: `GET /settings` - Get all settings
-- [ ] API: `PATCH /settings/:key` - Update setting
-- [ ] Settings groups: GENERAL, PAYMENT, EMAIL, SECURITY
+**Completed**: 2026-02-05
 
-**Frontend cần làm**:
+**Backend đã làm**:
+- [x] Tạo `SystemSetting` model trong Prisma schema
+- [x] Tạo `settings.module.ts`, `settings.service.ts`, `settings.controller.ts`
+- [x] API: `GET /settings/public` - Get public settings (no auth)
+- [x] API: `GET /settings` - Get all settings (admin)
+- [x] API: `GET /settings/:key` - Get by key
+- [x] API: `POST /settings` - Create new setting (super_admin)
+- [x] API: `PATCH /settings/:key` - Update setting
+- [x] API: `POST /settings/bulk` - Bulk update
+- [x] API: `DELETE /settings/:key` - Delete (super_admin)
+- [x] API: `POST /settings/seed` - Seed default settings
+- [x] Categories: SITE, PAYMENT, EMAIL, SECURITY, CHAT
+
+**Frontend cần làm (optional)**:
 - [ ] Kết nối Admin Settings page với API thật
 - [ ] Save/Load settings từ backend
+
+**Default Settings**:
+- `site.name`, `site.description`, `site.logo`
+- `payment.payos.enabled`, `payment.paypal.enabled`
+- `email.notifications.enabled`, `email.sender.name`
+- `security.2fa.required`, `security.password.minLength`
+- `chat.autoReply.enabled`, `chat.workingHours.start/end`
 
 ---
 
@@ -268,6 +308,8 @@ GEMINI_API_KEY=your-key
 |---------|----------|----------------|-------|
 | T1 | Product Like & Comment System | 2026-02-05 | Full implementation |
 | T3 | User Dashboard (Order History) | 2026-02-05 | Dashboard, Orders, Wallet, Liked pages |
+| T13 | Inventory Management Flow | 2026-02-05 | Auto-delivery, notifications, admin dashboard |
+
 
 ---
 
@@ -319,6 +361,46 @@ GEMINI_API_KEY=your-key
 
 ---
 
+### T13: Inventory Management Flow
+
+**Date: 2026-02-05**
+
+**Mô tả**: Cải thiện flow quản lý kho tài khoản (ProductAccount), tự động giao hàng, và thông báo cho khách.
+
+✅ **Backend đã làm:**
+- Auto-trigger `deliverPendingOrders()` sau khi import accounts (trong `ProductsService.importAccounts`)
+- Gửi notification cho customer khi đơn được giao (trong `OrderDeliveryService.deliverOrder`)
+- 3 APIs mới cho Inventory Dashboard:
+  - `GET /products/admin/inventory-stats` - Tổng quan kho
+  - `GET /products/admin/low-stock?threshold=X` - Sản phẩm sắp hết
+  - `GET /products/:id/accounts` - Danh sách accounts của product
+
+**Files thay đổi:**
+- `products.service.ts` - Thêm auto-delivery trigger + 3 inventory methods
+- `products.controller.ts` - Thêm 3 inventory endpoints
+- `order-delivery.service.ts` - Thêm notification khi deliver
+- `products.module.ts` - Import OrdersModule với forwardRef
+
+✅ **Frontend đã làm:**
+- Trang `/admin/inventory` - Inventory Dashboard với:
+  - Overview cards: Total, Available, Sold, Shortage
+  - Low stock alert (badge đỏ cảnh báo)
+  - Pending orders table (đơn đang chờ stock)
+  - Products inventory table (chi tiết theo sản phẩm)
+- Cập nhật `OrderList.tsx` để hiển thị `deliveredData` (accounts đã mua)
+- Thêm type `deliveredData` vào `OrderItem` interface
+- Thêm component `Progress` (`ui/progress.tsx`)
+- Thêm link "Inventory" vào `AdminSidebar.tsx`
+
+**Files thay đổi:**
+- `app/[locale]/(admin)/admin/inventory/page.tsx` (NEW)
+- `components/features/user/OrderList.tsx` - Sử dụng deliveredData
+- `components/features/admin/AdminSidebar.tsx` - Thêm menu Inventory
+- `components/ui/progress.tsx` (NEW)
+- `types/index.ts` - Thêm deliveredData vào OrderItem
+
+---
+
 ## 📌 HOW TO USE
 
 1. **Chọn task**: Nói "làm task T1" hoặc "làm task Product Like"
@@ -330,3 +412,4 @@ GEMINI_API_KEY=your-key
 
 *Created: 2026-02-05*
 *Project: DailyAcc247*
+

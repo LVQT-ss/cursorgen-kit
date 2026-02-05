@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { OrderStatus } from '@prisma/client';
+import { NotificationService } from '../notification/notification.service';
 
 @Injectable()
 export class OrderDeliveryService {
@@ -10,6 +11,8 @@ export class OrderDeliveryService {
   constructor(
     private prisma: PrismaService,
     private cryptoService: CryptoService,
+    @Inject(forwardRef(() => NotificationService))
+    private notificationService: NotificationService,
   ) { }
 
   /**
@@ -138,8 +141,19 @@ export class OrderDeliveryService {
       });
     });
 
-    // TODO: Send notification to user
-    // await this.notificationService.sendOrderDelivered(order);
+    // Send notification to user
+    try {
+      await this.notificationService.create(order.userId, {
+        titleVi: 'Đơn hàng đã được giao!',
+        titleEn: 'Order Delivered!',
+        messageVi: `Đơn hàng #${order.orderNumber} đã được hoàn thành. Vui lòng kiểm tra tài khoản trong mục "Đơn hàng của tôi".`,
+        messageEn: `Order #${order.orderNumber} has been completed. Please check your accounts in "My Orders".`,
+        type: 'ORDER_COMPLETED',
+        data: { orderId: order.id, orderNumber: order.orderNumber },
+      });
+    } catch (err) {
+      this.logger.error(`Failed to send delivery notification: ${err.message}`);
+    }
   }
 
   /**

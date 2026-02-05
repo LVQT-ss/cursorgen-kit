@@ -56,6 +56,12 @@ const allNavItems: NavItem[] = [
         key: 'products'
     },
     {
+        title: 'Inventory',
+        href: '/admin/inventory',
+        icon: Package,
+        key: 'inventory'
+    },
+    {
         title: 'Domain Types',
         href: '/admin/domain-types',
         icon: Layers,

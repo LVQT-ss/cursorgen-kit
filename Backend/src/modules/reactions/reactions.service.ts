@@ -157,6 +157,9 @@ export class ReactionsService {
 
     /**
      * Create a new comment
+     * Rules:
+     * 1. User must have purchased this product
+     * 2. User can only comment once per product (but can reply to other comments)
      */
     async createComment(userId: string, productId: string, dto: CreateCommentDto) {
         // Check product exists
@@ -166,6 +169,37 @@ export class ReactionsService {
 
         if (!product) {
             throw new NotFoundException('Product not found');
+        }
+
+        // If this is a reply, skip purchase check (anyone can reply)
+        if (!dto.parentId) {
+            // Check if user has purchased this product
+            const hasPurchased = await this.prisma.orderItem.findFirst({
+                where: {
+                    productId,
+                    order: {
+                        userId,
+                        status: { in: ['COMPLETED', 'PAID'] }, // Only count successful orders
+                    },
+                },
+            });
+
+            if (!hasPurchased) {
+                throw new ForbiddenException('Bạn chỉ có thể đánh giá sản phẩm đã mua');
+            }
+
+            // Check if user already has a comment on this product (top-level only)
+            const existingComment = await this.prisma.productComment.findFirst({
+                where: {
+                    userId,
+                    productId,
+                    parentId: null, // Only top-level comments count
+                },
+            });
+
+            if (existingComment) {
+                throw new ForbiddenException('Bạn đã đánh giá sản phẩm này rồi');
+            }
         }
 
         // If replying, check parent comment exists
@@ -184,7 +218,7 @@ export class ReactionsService {
                 userId,
                 productId,
                 content: dto.content,
-                rating: dto.rating,
+                rating: dto.parentId ? null : dto.rating, // Only allow rating on top-level comments
                 parentId: dto.parentId,
             },
             include: {
@@ -198,6 +232,7 @@ export class ReactionsService {
             },
         });
     }
+
 
     /**
      * Get comments for a product (paginated)

@@ -207,6 +207,7 @@ model User {
   blogPosts           BlogPost[]
   productLikes        ProductLike[]
   productComments     ProductComment[]
+  settingUpdates      SystemSetting[] @relation("SettingUpdates")
 
   @@index([email])
   @@index([status])
@@ -1094,4 +1095,29 @@ model ProductComment {
   @@index([parentId])
   @@index([isApproved])
   @@map("product_comments")
+}
+
+// ============================================
+// SYSTEM SETTINGS
+// ============================================
+
+model SystemSetting {
+  id          String    @id @default(cuid())
+  key         String    @unique // e.g., "site.name", "payment.payos.enabled"
+  value       String    @db.Text // JSON string for complex values
+  type        String    @default("STRING") // STRING, NUMBER, BOOLEAN, JSON
+  category    String    @default("GENERAL") // GENERAL, PAYMENT, EMAIL, SECURITY, etc.
+  description String?   @db.Text
+  
+  isPublic    Boolean   @default(false) @map("is_public") // Can be fetched without auth
+  
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  updatedById String?   @map("updated_by_id")
+  
+  updatedBy   User?     @relation("SettingUpdates", fields: [updatedById], references: [id])
+  
+  @@index([category])
+  @@index([isPublic])
+  @@map("system_settings")
 }

@@ -29,11 +29,11 @@ interface UseNotificationsReturn {
 
 export function useNotifications(): UseNotificationsReturn {
     const socketRef = useRef<Socket | null>(null);
-    const { user, tokens, notifications: storeNotifications } = useAuthStore();
+    const { user, tokens, notifications: storeNotifications, refreshUser } = useAuthStore();
     const accessToken = tokens?.accessToken;
 
     const [isConnected, setIsConnected] = useState(false);
-    const [notifications, setNotifications] = useState<Notification[]>(storeNotifications || []);
+    const [notifications, setNotifications] = useState<Notification[]>([]);
 
     // Initialize socket connection
     useEffect(() => {
@@ -56,8 +56,8 @@ export function useNotifications(): UseNotificationsReturn {
             setIsConnected(false);
         });
 
-        // Listen for new notifications
-        socket.on('notification', (payload: { notification: Notification; unreadCount: number }) => {
+        // Listen for new notifications (support both event names)
+        const handleNotification = (payload: { notification: Notification; unreadCount: number }) => {
             console.log('[Notifications] New notification:', payload);
 
             // Add to state (prevent duplicates)
@@ -78,17 +78,25 @@ export function useNotifications(): UseNotificationsReturn {
                 case 'CHAT_NEW_MESSAGE':
                     toast(title, { description: message, duration: 4000 });
                     break;
-                case 'ORDER_COMPLETED':
+                case 'ORDER_CREATED':
                 case 'PAYMENT_SUCCESS':
+                case 'ORDER_COMPLETED':
                     toast.success(title, { description: message, duration: 5000 });
+                    // Refresh user data to update wallet balance
+                    refreshUser();
                     break;
                 case 'ORDER_CANCELLED':
                     toast.warning(title, { description: message, duration: 5000 });
+                    // Refund may have been issued, refresh wallet
+                    refreshUser();
                     break;
                 default:
                     toast(title, { description: message });
             }
-        });
+        };
+
+        socket.on('notification', handleNotification);
+        socket.on('notification:new', handleNotification);
 
         socket.on('connect_error', (error) => {
             console.error('[Notifications] Connection error:', error);

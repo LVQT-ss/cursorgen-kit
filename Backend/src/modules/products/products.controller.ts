@@ -8,6 +8,7 @@ import {
   Delete,
   Query,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
@@ -19,6 +20,8 @@ import { ImportAccountsDto } from './dto/import-accounts.dto';
 import { ProductFilterDto } from './dto/product-filter.dto';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { LogActivity } from '../../common/decorators/activity-log.decorator';
+import { ActivityLogInterceptor } from '../../common/interceptors/activity-log.interceptor';
 import { UserRole } from '@prisma/client';
 
 @ApiTags('products')
@@ -28,7 +31,9 @@ export class ProductsController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'CREATE', resourceType: 'PRODUCT', description: 'Tạo sản phẩm mới' })
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Create new product (Admin)' })
   @ApiResponse({ status: 201, description: 'Product created' })
@@ -38,7 +43,9 @@ export class ProductsController {
 
   @Post('with-plans')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'CREATE', resourceType: 'PRODUCT', description: 'Tạo sản phẩm với plans' })
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Create product with plans (Admin)' })
   @ApiResponse({ status: 201, description: 'Product with plans created' })
@@ -87,7 +94,9 @@ export class ProductsController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'UPDATE', resourceType: 'PRODUCT', description: 'Cập nhật sản phẩm' })
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Update product (Admin)' })
   @ApiResponse({ status: 200, description: 'Product updated' })
@@ -97,7 +106,9 @@ export class ProductsController {
 
   @Post(':id/import-accounts')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'CREATE', resourceType: 'PRODUCT', description: 'Import tài khoản' })
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Import accounts to product (Admin)' })
   @ApiResponse({ status: 200, description: 'Accounts imported' })
@@ -107,11 +118,58 @@ export class ProductsController {
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'DELETE', resourceType: 'PRODUCT', description: 'Xóa sản phẩm' })
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Delete product (Admin)' })
   @ApiResponse({ status: 200, description: 'Product deleted' })
   remove(@Param('id') id: string) {
     return this.productsService.remove(id);
   }
+
+  // ============================================
+  // INVENTORY MANAGEMENT
+  // ============================================
+
+  @Get('admin/inventory-stats')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Get inventory statistics (Admin)' })
+  @ApiResponse({ status: 200, description: 'Inventory stats returned' })
+  getInventoryStats() {
+    return this.productsService.getInventoryStats();
+  }
+
+  @Get('admin/low-stock')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Get low stock products (Admin)' })
+  @ApiResponse({ status: 200, description: 'Low stock products returned' })
+  getLowStockProducts(@Query('threshold') threshold?: string) {
+    return this.productsService.getLowStockProducts(threshold ? parseInt(threshold) : 5);
+  }
+
+  @Get(':id/accounts')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Get product accounts (Admin)' })
+  @ApiResponse({ status: 200, description: 'Product accounts returned' })
+  getProductAccounts(
+    @Param('id') id: string,
+    @Query('status') status?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.productsService.getProductAccounts(
+      id,
+      status,
+      page ? parseInt(page) : 1,
+      limit ? parseInt(limit) : 50,
+    );
+  }
 }
+

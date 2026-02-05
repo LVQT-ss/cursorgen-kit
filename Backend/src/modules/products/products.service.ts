@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, Inject } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -9,6 +9,7 @@ import { ProductFilterDto } from './dto/product-filter.dto';
 import { ProductStatus } from '@prisma/client';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import { OrderDeliveryService } from '../orders/order-delivery.service';
 
 @Injectable()
 export class ProductsService {
@@ -16,6 +17,8 @@ export class ProductsService {
     private prisma: PrismaService,
     private cryptoService: CryptoService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
+    @Inject(forwardRef(() => OrderDeliveryService))
+    private orderDeliveryService: OrderDeliveryService,
   ) { }
 
   async create(dto: CreateProductDto) {
@@ -485,10 +488,22 @@ export class ProductsService {
       },
     });
 
+    // Invalidate product cache
+    await this.cacheManager.del(`products:one:${productId}`);
+
+    // Auto-trigger delivery for pending orders (async, don't wait)
+    this.orderDeliveryService.deliverPendingOrders().then(result => {
+      if (result.delivered.length > 0) {
+        console.log(`[Import] Auto-delivered ${result.delivered.length} orders after import`);
+      }
+    }).catch(err => {
+      console.error('[Import] Auto-delivery failed:', err.message);
+    });
+
     return {
       imported: dto.accounts.length,
       productId,
-      message: 'Accounts imported successfully',
+      message: 'Accounts imported successfully. Pending orders are being processed.',
     };
   }
 
@@ -529,5 +544,167 @@ export class ProductsService {
     const prefix = name.substring(0, 3).toUpperCase();
     const timestamp = Date.now().toString().slice(-6);
     return `${prefix}-${timestamp}`;
+  }
+
+  // ============================================
+  // INVENTORY MANAGEMENT
+  // ============================================
+
+  /**
+   * Get inventory statistics for admin dashboard
+   */
+  async getInventoryStats() {
+    // Get overall stats
+    const [totalAccounts, statusCounts, productStats] = await Promise.all([
+      this.prisma.productAccount.count(),
+      this.prisma.productAccount.groupBy({
+        by: ['status'],
+        _count: { id: true },
+      }),
+      this.prisma.product.findMany({
+        where: {
+          status: ProductStatus.ACTIVE,
+        },
+        select: {
+          id: true,
+          nameVi: true,
+          sku: true,
+          stockCount: true,
+          soldCount: true,
+          category: {
+            select: { nameVi: true },
+          },
+          accounts: {
+            select: { status: true },
+          },
+          _count: {
+            select: {
+              orderItems: {
+                where: {
+                  order: { status: 'PAID' }, // Pending delivery
+                },
+              },
+            },
+          },
+        },
+        orderBy: { stockCount: 'desc' },
+      }),
+    ]);
+
+    // Count pending orders by product
+    const pendingOrdersByProduct = await this.prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: {
+        order: { status: 'PAID' },
+      },
+      _sum: { quantity: true },
+    });
+
+    const pendingMap = new Map(
+      pendingOrdersByProduct.map(p => [p.productId, p._sum.quantity || 0])
+    );
+
+    // Process stats
+    const statsMap = new Map<string, number>();
+    statusCounts.forEach(s => statsMap.set(s.status, s._count.id));
+
+    const result = {
+      totalAccounts,
+      availableAccounts: statsMap.get('AVAILABLE') || 0,
+      soldAccounts: statsMap.get('SOLD') || 0,
+      reservedAccounts: statsMap.get('RESERVED') || 0,
+      productStats: productStats.map(product => {
+        const accounts = product.accounts || [];
+        const available = accounts.filter(a => a.status === 'AVAILABLE').length;
+        const sold = accounts.filter(a => a.status === 'SOLD').length;
+        const reserved = accounts.filter(a => a.status === 'RESERVED').length;
+
+        return {
+          productId: product.id,
+          productName: product.nameVi,
+          productSku: product.sku,
+          categoryName: product.category?.nameVi || 'Unknown',
+          available,
+          sold,
+          reserved,
+          total: accounts.length,
+          pendingOrders: pendingMap.get(product.id) || 0,
+          stockShortage: Math.max(0, (pendingMap.get(product.id) || 0) - available),
+        };
+      }),
+    };
+
+    return result;
+  }
+
+  /**
+   * Get accounts list for a specific product (admin view)
+   */
+  async getProductAccounts(productId: string, status?: string, page = 1, limit = 50) {
+    const skip = (page - 1) * limit;
+
+    const where: any = { productId };
+    if (status) {
+      where.status = status;
+    }
+
+    const [accounts, total] = await Promise.all([
+      this.prisma.productAccount.findMany({
+        where,
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          soldAt: true,
+          orderId: true,
+          order: {
+            select: {
+              orderNumber: true,
+              user: {
+                select: { email: true, fullName: true },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.productAccount.count({ where }),
+    ]);
+
+    return {
+      data: accounts,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Get low stock products (for alerts)
+   */
+  async getLowStockProducts(threshold = 5) {
+    const products = await this.prisma.product.findMany({
+      where: {
+        status: ProductStatus.ACTIVE,
+        stockCount: { lte: threshold },
+      },
+      select: {
+        id: true,
+        nameVi: true,
+        sku: true,
+        stockCount: true,
+        category: {
+          select: { nameVi: true },
+        },
+      },
+      orderBy: { stockCount: 'asc' },
+    });
+
+    return products;
   }
 }

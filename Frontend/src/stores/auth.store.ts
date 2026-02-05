@@ -10,7 +10,7 @@ interface AuthState {
     notifications: Notification[];
     isAuthenticated: boolean;
     isLoading: boolean;
-    isHydrated: boolean; // Add this
+    isHydrated: boolean;
 
     // Actions
     login: (email: string, password: string) => Promise<void>;
@@ -18,18 +18,20 @@ interface AuthState {
     logout: () => void;
     setTokens: (tokens: Tokens) => void;
     setUser: (user: User) => void;
+    updateWalletBalance: (newBalance: number) => void;
+    refreshUser: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>()(
     persist(
-        (set) => ({
+        (set, get) => ({
             user: null,
             tokens: null,
             wallet: null,
             notifications: [],
             isAuthenticated: false,
             isLoading: false,
-            isHydrated: false, // Initial state
+            isHydrated: false,
 
             login: async (email, password) => {
                 set({ isLoading: true });
@@ -54,9 +56,7 @@ export const useAuthStore = create<AuthState>()(
             register: async (data) => {
                 set({ isLoading: true });
                 try {
-                    const response = await authApi.register(data);
-                    // Usually register logs you in or asks to verify email. 
-                    // Assuming auto-login or just redirect for now.
+                    await authApi.register(data);
                     set({ isLoading: false });
                 } catch (error) {
                     set({ isLoading: false });
@@ -65,9 +65,6 @@ export const useAuthStore = create<AuthState>()(
             },
 
             logout: () => {
-                // Call API to invalidate tokens on server if needed
-                // authApi.logout().catch(console.error);
-
                 set({
                     user: null,
                     tokens: null,
@@ -79,10 +76,29 @@ export const useAuthStore = create<AuthState>()(
 
             setTokens: (tokens) => set({ tokens }),
             setUser: (user) => set({ user }),
+
+            updateWalletBalance: (newBalance: number) => {
+                const currentUser = get().user;
+                if (currentUser) {
+                    set({ user: { ...currentUser, walletBalance: newBalance } });
+                }
+            },
+
+            refreshUser: async () => {
+                try {
+                    const response = await authApi.getMe();
+                    const userData = (response.data as any)?.data || response.data;
+                    if (userData) {
+                        set({ user: userData });
+                    }
+                } catch (error) {
+                    console.error('[AuthStore] Failed to refresh user:', error);
+                }
+            },
         }),
         {
             name: 'auth-storage',
-            storage: createJSONStorage(() => typeof window !== 'undefined' ? localStorage : sessionStorage), // fallback to sessionStorage or dummy
+            storage: createJSONStorage(() => typeof window !== 'undefined' ? localStorage : sessionStorage),
             partialize: (state) => ({ tokens: state.tokens, user: state.user, isAuthenticated: state.isAuthenticated }),
             onRehydrateStorage: () => (state) => {
                 if (state) {
@@ -92,3 +108,4 @@ export const useAuthStore = create<AuthState>()(
         }
     )
 );
+

@@ -129,6 +129,11 @@ export interface OrderItem {
     unitPrice: number;
     totalPrice: number;
     price: number; // Alias for compatibility
+    deliveredData?: Array<{
+        username: string;
+        password: string;
+        extraInfo?: string;
+    }>;
     account?: {
         username: string;
         password: string;

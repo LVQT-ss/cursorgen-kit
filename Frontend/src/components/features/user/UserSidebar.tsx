@@ -45,7 +45,7 @@ export function UserSidebar() {
     const locale = useLocale();
 
     return (
-        <nav className="flex space-x-2 lg:flex-col lg:space-x-0 lg:space-y-1">
+        <nav className="flex gap-1 lg:flex-col lg:gap-1 min-w-max lg:min-w-0">
             {navItems.map((item) => {
                 const isActive = pathname.endsWith(item.href);
                 return (
@@ -53,18 +53,19 @@ export function UserSidebar() {
                         key={item.href}
                         href={`/${locale}${item.href}`}
                         className={cn(
-                            buttonVariants({ variant: 'ghost' }),
+                            buttonVariants({ variant: 'ghost', size: 'sm' }),
                             isActive
-                                ? 'bg-muted hover:bg-muted'
-                                : 'hover:bg-transparent hover:underline',
-                            'justify-start'
+                                ? 'bg-muted hover:bg-muted font-medium'
+                                : 'hover:bg-muted/50',
+                            'justify-start whitespace-nowrap px-3 lg:px-4 lg:w-full'
                         )}
                     >
-                        <item.icon className="mr-2 h-4 w-4" />
-                        {locale === 'vi' ? item.titleVi : item.titleEn}
+                        <item.icon className="mr-2 h-4 w-4 shrink-0" />
+                        <span className="text-sm">{locale === 'vi' ? item.titleVi : item.titleEn}</span>
                     </Link>
                 );
             })}
         </nav>
     );
 }
+

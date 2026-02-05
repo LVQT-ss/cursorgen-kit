@@ -14,28 +14,31 @@ export default function DashboardLayout({
     const { user } = useAuthStore();
 
     return (
-        <div className="container py-8">
-            <div className="space-y-0.5 mb-8">
-                <h2 className="text-2xl font-bold tracking-tight">
+        <div className="container px-4 sm:px-6 py-6 sm:py-8">
+            <div className="space-y-0.5 mb-6 sm:mb-8">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
                     {locale === 'vi'
                         ? `Xin chào, ${user?.fullName || 'Khách'}`
                         : `Hello, ${user?.fullName || 'Guest'}`}
                 </h2>
-                <p className="text-muted-foreground">
+                <p className="text-sm sm:text-base text-muted-foreground">
                     {locale === 'vi'
                         ? 'Quản lý tài khoản, đơn hàng và ví tiền của bạn'
                         : 'Manage your account, orders and wallet'}
                 </p>
             </div>
-            <Separator className="my-6" />
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-x-12 lg:space-y-0">
-                <aside className="-mx-4 lg:w-1/5">
+            <Separator className="my-4 sm:my-6" />
+            <div className="flex flex-col lg:flex-row lg:gap-8 xl:gap-12">
+                {/* Sidebar - horizontal scroll on mobile, vertical on desktop */}
+                <aside className="w-full lg:w-48 xl:w-56 flex-shrink-0 mb-6 lg:mb-0 overflow-x-auto pb-2 lg:pb-0">
                     <UserSidebar />
                 </aside>
-                <div className="flex-1 lg:max-w-4xl">
+                {/* Main content */}
+                <div className="flex-1 min-w-0">
                     {children}
                 </div>
             </div>
         </div>
     );
 }
+

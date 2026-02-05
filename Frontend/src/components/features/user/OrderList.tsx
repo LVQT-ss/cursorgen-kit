@@ -151,8 +151,8 @@ export function OrderList({ orders }: OrderListProps) {
                                                     ))}
                                                 </div>
 
-                                                {/* Account Credentials */}
-                                                {order.status === 'COMPLETED' && order.items?.some(item => item.account) && (
+                                                {/* Account Credentials - using deliveredData from backend */}
+                                                {order.status === 'COMPLETED' && order.items?.some(item => item.deliveredData && (item.deliveredData as any[]).length > 0) && (
                                                     <>
                                                         <Separator />
                                                         <div className="space-y-3">
@@ -160,50 +160,58 @@ export function OrderList({ orders }: OrderListProps) {
                                                                 🔐 Account Credentials
                                                             </h4>
                                                             {order.items?.map((item) => {
-                                                                if (!item.account) return null;
+                                                                const accounts = item.deliveredData as any[] || [];
+                                                                if (accounts.length === 0) return null;
                                                                 return (
-                                                                    <Card key={item.id} className="bg-green-50 border-green-200">
-                                                                        <CardContent className="pt-4 space-y-2">
-                                                                            <div className="flex justify-between items-center">
-                                                                                <span className="text-sm text-muted-foreground">Username</span>
-                                                                                <div className="flex items-center gap-2">
-                                                                                    <code className="bg-white px-2 py-1 rounded text-sm">
-                                                                                        {item.account.username}
-                                                                                    </code>
-                                                                                    <Button
-                                                                                        size="icon"
-                                                                                        variant="ghost"
-                                                                                        className="h-6 w-6"
-                                                                                        onClick={() => copyToClipboard(item.account!.username)}
-                                                                                    >
-                                                                                        <Copy className="w-3 h-3" />
-                                                                                    </Button>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div className="flex justify-between items-center">
-                                                                                <span className="text-sm text-muted-foreground">Password</span>
-                                                                                <div className="flex items-center gap-2">
-                                                                                    <code className="bg-white px-2 py-1 rounded text-sm">
-                                                                                        {item.account.password}
-                                                                                    </code>
-                                                                                    <Button
-                                                                                        size="icon"
-                                                                                        variant="ghost"
-                                                                                        className="h-6 w-6"
-                                                                                        onClick={() => copyToClipboard(item.account!.password)}
-                                                                                    >
-                                                                                        <Copy className="w-3 h-3" />
-                                                                                    </Button>
-                                                                                </div>
-                                                                            </div>
-                                                                            {item.account.extraInfo && (
-                                                                                <div className="pt-2 border-t">
-                                                                                    <span className="text-sm text-muted-foreground">Extra Info</span>
-                                                                                    <p className="text-sm">{item.account.extraInfo}</p>
-                                                                                </div>
-                                                                            )}
-                                                                        </CardContent>
-                                                                    </Card>
+                                                                    <div key={item.id} className="space-y-2">
+                                                                        <p className="text-sm font-medium text-muted-foreground">
+                                                                            {item.productName} ({accounts.length} account{accounts.length > 1 ? 's' : ''})
+                                                                        </p>
+                                                                        {accounts.map((acc, idx) => (
+                                                                            <Card key={idx} className="bg-green-50 border-green-200 dark:bg-green-950/20 dark:border-green-800">
+                                                                                <CardContent className="pt-4 space-y-2">
+                                                                                    <div className="flex justify-between items-center">
+                                                                                        <span className="text-sm text-muted-foreground">Username</span>
+                                                                                        <div className="flex items-center gap-2">
+                                                                                            <code className="bg-white dark:bg-gray-800 px-2 py-1 rounded text-sm">
+                                                                                                {acc.username}
+                                                                                            </code>
+                                                                                            <Button
+                                                                                                size="icon"
+                                                                                                variant="ghost"
+                                                                                                className="h-6 w-6"
+                                                                                                onClick={() => copyToClipboard(acc.username)}
+                                                                                            >
+                                                                                                <Copy className="w-3 h-3" />
+                                                                                            </Button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <div className="flex justify-between items-center">
+                                                                                        <span className="text-sm text-muted-foreground">Password</span>
+                                                                                        <div className="flex items-center gap-2">
+                                                                                            <code className="bg-white dark:bg-gray-800 px-2 py-1 rounded text-sm">
+                                                                                                {acc.password}
+                                                                                            </code>
+                                                                                            <Button
+                                                                                                size="icon"
+                                                                                                variant="ghost"
+                                                                                                className="h-6 w-6"
+                                                                                                onClick={() => copyToClipboard(acc.password)}
+                                                                                            >
+                                                                                                <Copy className="w-3 h-3" />
+                                                                                            </Button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    {acc.extraInfo && (
+                                                                                        <div className="pt-2 border-t">
+                                                                                            <span className="text-sm text-muted-foreground">Extra Info</span>
+                                                                                            <p className="text-sm">{acc.extraInfo}</p>
+                                                                                        </div>
+                                                                                    )}
+                                                                                </CardContent>
+                                                                            </Card>
+                                                                        ))}
+                                                                    </div>
                                                                 );
                                                             })}
                                                         </div>
