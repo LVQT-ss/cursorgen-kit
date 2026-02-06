@@ -4,9 +4,25 @@ import { OrderStatus } from '@prisma/client';
 
 @Injectable()
 export class StatsService {
+    // In-memory cache for stats (TTL: 5 minutes)
+    private dashboardCache: { data: any; expiry: number } | null = null;
+    private revenueCache: Map<string, { data: any; expiry: number }> = new Map();
+    private productsCache: { data: any; expiry: number } | null = null;
+    private customersCache: { data: any; expiry: number } | null = null;
+
+    private readonly CACHE_TTL = 5 * 60 * 1000; // 5 minutes in ms
+
     constructor(private readonly prisma: PrismaService) { }
 
     async getDashboardStats() {
+        // Check cache first
+        if (this.dashboardCache && Date.now() < this.dashboardCache.expiry) {
+            console.log('[StatsService] Returning cached dashboard stats');
+            return this.dashboardCache.data;
+        }
+
+        console.log('[StatsService] Fetching fresh dashboard stats from DB');
+
         // 1. Total Users
         const totalUsers = await this.prisma.user.count();
 
@@ -53,7 +69,7 @@ export class StatsService {
             where: { status: 'PENDING' }
         });
 
-        return {
+        const result = {
             totalUsers,
             totalRevenue: Number(totalRevenue),
             totalOrders,
@@ -63,10 +79,26 @@ export class StatsService {
             pendingSkinTrades,
             pendingWithdrawals,
         };
+
+        // Cache the result
+        this.dashboardCache = {
+            data: result,
+            expiry: Date.now() + this.CACHE_TTL
+        };
+
+        return result;
     }
 
     // ==================== REVENUE ANALYTICS ====================
     async getRevenueAnalytics(period: 'day' | 'week' | 'month' | 'year' = 'month') {
+        // Check cache first
+        const cached = this.revenueCache.get(period);
+        if (cached && Date.now() < cached.expiry) {
+            console.log(`[StatsService] Returning cached revenue analytics for ${period}`);
+            return cached.data;
+        }
+
+        console.log(`[StatsService] Fetching fresh revenue analytics for ${period}`);
         const now = new Date();
         let startDate: Date;
         let groupBy: 'day' | 'week' | 'month';
@@ -129,7 +161,7 @@ export class StatsService {
         });
         const skinRevenue = skinOrders.reduce((sum, o) => sum + Number(o.price), 0);
 
-        return {
+        const result = {
             period,
             startDate,
             endDate: now,
@@ -139,6 +171,14 @@ export class StatsService {
             productRevenue: totalRevenue, // Orders are for products
             chartData
         };
+
+        // Cache the result
+        this.revenueCache.set(period, {
+            data: result,
+            expiry: Date.now() + this.CACHE_TTL
+        });
+
+        return result;
     }
 
     private aggregateByPeriod(orders: { total: any; createdAt: Date }[], groupBy: 'day' | 'week' | 'month') {
@@ -173,6 +213,13 @@ export class StatsService {
 
     // ==================== PRODUCTS ANALYTICS ====================
     async getProductsAnalytics(limit: number = 10) {
+        // Check cache first (ignore limit for caching simplicity - use limit=10 cache)
+        if (this.productsCache && Date.now() < this.productsCache.expiry) {
+            console.log('[StatsService] Returning cached products analytics');
+            return this.productsCache.data;
+        }
+
+        console.log('[StatsService] Fetching fresh products analytics');
         // Top selling products
         const topSelling = await this.prisma.product.findMany({
             where: { status: 'ACTIVE' },
@@ -245,7 +292,7 @@ export class StatsService {
             }
         });
 
-        return {
+        const result = {
             topSelling,
             topRevenue: topRevenueWithCalc,
             lowStock,
@@ -256,10 +303,25 @@ export class StatsService {
                 productCount: c._count.products
             }))
         };
+
+        // Cache the result
+        this.productsCache = {
+            data: result,
+            expiry: Date.now() + this.CACHE_TTL
+        };
+
+        return result;
     }
 
     // ==================== CUSTOMERS ANALYTICS ====================
     async getCustomersAnalytics(limit: number = 10) {
+        // Check cache first
+        if (this.customersCache && Date.now() < this.customersCache.expiry) {
+            console.log('[StatsService] Returning cached customers analytics');
+            return this.customersCache.data;
+        }
+
+        console.log('[StatsService] Fetching fresh customers analytics');
         // Top spenders (users with most spending)
         const topSpenders = await this.prisma.user.findMany({
             where: {
@@ -323,13 +385,21 @@ export class StatsService {
         // Registration trend (last 7 days)
         const registrationTrend = await this.getRegistrationTrend();
 
-        return {
+        const result = {
             topSpenders: spendersWithTotal,
             newCustomers,
             totalCustomers,
             returningRate: totalCustomers > 0 ? Math.round((returningCustomers / totalCustomers) * 100) : 0,
             registrationTrend
         };
+
+        // Cache the result
+        this.customersCache = {
+            data: result,
+            expiry: Date.now() + this.CACHE_TTL
+        };
+
+        return result;
     }
 
     private async getRegistrationTrend() {

@@ -156,19 +156,21 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Get product accounts (Admin)' })
+  @ApiOperation({ summary: 'Get product accounts with decrypted credentials (Admin)' })
   @ApiResponse({ status: 200, description: 'Product accounts returned' })
   getProductAccounts(
     @Param('id') id: string,
     @Query('status') status?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('search') search?: string,
   ) {
     return this.productsService.getProductAccounts(
       id,
       status,
       page ? parseInt(page) : 1,
       limit ? parseInt(limit) : 50,
+      search,
     );
   }
 }

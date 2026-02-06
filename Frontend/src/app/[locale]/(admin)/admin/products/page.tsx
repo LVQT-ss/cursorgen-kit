@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Plus, MoreHorizontal, ChevronDown, ChevronRight, Edit, Trash2, Search, Package, DollarSign } from 'lucide-react';
+import { Plus, MoreHorizontal, ChevronDown, ChevronRight, Edit, Trash2, Search, Package, DollarSign, Eye } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -259,6 +259,10 @@ export default function AdminProductsPage() {
                                                     <DropdownMenuItem onClick={() => router.push(`/admin/products/edit/${product.id}`)}>
                                                         <Edit className="h-4 w-4 mr-2" />
                                                         Edit Product
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => router.push(`/admin/products/${product.id}/accounts`)}>
+                                                        <Eye className="h-4 w-4 mr-2" />
+                                                        View Accounts
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => {
                                                         setSelectedProductId(product.id);

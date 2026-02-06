@@ -54,18 +54,20 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
       },
     }),
 
-    // Queue Config
-    BullModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        connection: {
-          host: configService.get('redis.host'),
-          port: configService.get('redis.port'),
-          password: configService.get('redis.password'),
-        },
-      }),
-      inject: [ConfigService],
-    }),
+    // Queue Config - DISABLED: Using direct delivery instead of queue
+    // Redis is still needed for WebSocket and Rate Limiting
+    // Uncomment when Redis queue is needed
+    // BullModule.forRootAsync({
+    //   imports: [ConfigModule],
+    //   useFactory: async (configService: ConfigService) => ({
+    //     connection: {
+    //       host: configService.get('redis.host'),
+    //       port: configService.get('redis.port'),
+    //       password: configService.get('redis.password'),
+    //     },
+    //   }),
+    //   inject: [ConfigService],
+    // }),
 
     // Memory Cache (Global)
     CacheModule.registerAsync({

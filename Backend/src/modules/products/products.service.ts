@@ -639,8 +639,15 @@ export class ProductsService {
 
   /**
    * Get accounts list for a specific product (admin view)
+   * Returns decrypted credentials for admin support
    */
-  async getProductAccounts(productId: string, status?: string, page = 1, limit = 50) {
+  async getProductAccounts(
+    productId: string,
+    status?: string,
+    page = 1,
+    limit = 50,
+    search?: string,
+  ) {
     const skip = (page - 1) * limit;
 
     const where: any = { productId };
@@ -648,11 +655,14 @@ export class ProductsService {
       where.status = status;
     }
 
-    const [accounts, total] = await Promise.all([
+    const [accounts, total, product] = await Promise.all([
       this.prisma.productAccount.findMany({
         where,
         select: {
           id: true,
+          username: true,
+          password: true,
+          extraInfo: true,
           status: true,
           createdAt: true,
           soldAt: true,
@@ -661,7 +671,7 @@ export class ProductsService {
             select: {
               orderNumber: true,
               user: {
-                select: { email: true, fullName: true },
+                select: { id: true, email: true, fullName: true },
               },
             },
           },
@@ -671,15 +681,92 @@ export class ProductsService {
         take: limit,
       }),
       this.prisma.productAccount.count({ where }),
+      this.prisma.product.findUnique({
+        where: { id: productId },
+        select: {
+          id: true,
+          nameVi: true,
+          nameEn: true,
+          sku: true,
+          stockCount: true,
+          soldCount: true,
+        },
+      }),
     ]);
 
+    // Decrypt credentials for admin view
+    const decryptedAccounts = accounts.map(account => {
+      let decryptedUsername = '';
+      let decryptedPassword = '';
+      let decryptedExtraInfo = '';
+
+      try {
+        // Check if data looks encrypted (has iv:ciphertext format)
+        const isEncrypted = (str: string) => str && str.includes(':') && str.split(':')[0].length === 32;
+
+        if (isEncrypted(account.username)) {
+          decryptedUsername = this.cryptoService.decrypt(account.username);
+        } else {
+          // Fallback: data is plaintext (from old import or seed)
+          decryptedUsername = account.username || '';
+        }
+
+        if (isEncrypted(account.password)) {
+          decryptedPassword = this.cryptoService.decrypt(account.password);
+        } else {
+          decryptedPassword = account.password || '';
+        }
+
+        if (account.extraInfo) {
+          if (isEncrypted(account.extraInfo)) {
+            decryptedExtraInfo = this.cryptoService.decrypt(account.extraInfo);
+          } else {
+            decryptedExtraInfo = account.extraInfo;
+          }
+        }
+      } catch (err: any) {
+        console.error(`[Decrypt Error] Account ${account.id}:`, err.message);
+        // Fallback to raw values if decrypt fails
+        decryptedUsername = account.username || '[Error]';
+        decryptedPassword = account.password || '[Error]';
+        decryptedExtraInfo = account.extraInfo || '';
+      }
+
+      return {
+        id: account.id,
+        username: decryptedUsername,
+        password: decryptedPassword,
+        extraInfo: decryptedExtraInfo || null,
+        status: account.status,
+        createdAt: account.createdAt,
+        soldAt: account.soldAt,
+        orderId: account.orderId,
+        orderNumber: account.order?.orderNumber || null,
+        buyerEmail: account.order?.user?.email || null,
+        buyerName: account.order?.user?.fullName || null,
+        buyerId: account.order?.user?.id || null,
+      };
+    });
+
+    // Filter by search if provided
+    let filteredAccounts = decryptedAccounts;
+    if (search) {
+      const searchLower = search.toLowerCase();
+      filteredAccounts = decryptedAccounts.filter(acc =>
+        acc.username.toLowerCase().includes(searchLower) ||
+        (acc.buyerEmail && acc.buyerEmail.toLowerCase().includes(searchLower)) ||
+        (acc.orderNumber && acc.orderNumber.toLowerCase().includes(searchLower))
+      );
+    }
+
     return {
-      data: accounts,
+      product,
+      data: filteredAccounts,
       meta: {
         page,
         limit,
-        total,
-        totalPages: Math.ceil(total / limit),
+        total: search ? filteredAccounts.length : total,
+        totalPages: Math.ceil((search ? filteredAccounts.length : total) / limit),
       },
     };
   }

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { OrderDeliveryService } from './order-delivery.service';
-import { OrderQueueService } from '../../jobs/queues/order.queue';
+// import { OrderQueueService } from '../../jobs/queues/order.queue'; // DISABLED - using direct delivery
 import { PrismaService } from '../../database/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderFilterDto } from './dto/order-filter.dto';
@@ -18,7 +18,7 @@ export class OrdersService {
     @Inject(forwardRef(() => PaymentsService))
     private paymentsService: PaymentsService,
     private orderDeliveryService: OrderDeliveryService,
-    private orderQueueService: OrderQueueService,
+    // private orderQueueService: OrderQueueService, // DISABLED - using direct delivery
     @Inject(forwardRef(() => NotificationService))
     private notificationService: NotificationService,
   ) { }
@@ -168,9 +168,10 @@ export class OrdersService {
 
     // If Wallet, return immediately
     if (dto.paymentMethod === PaymentMethod.WALLET) {
-      // Trigger delivery via Queue (Event-driven)
-      this.orderQueueService.addDeliveryJob(orderResult.order.id).catch(err => {
-        console.error(`Queue add failed for order ${orderResult.order.orderNumber}:`, err);
+      // Trigger delivery DIRECTLY (không cần Redis/Queue)
+      // Async để không block response nhưng vẫn giao hàng ngay
+      this.triggerDelivery(orderResult.order).catch(err => {
+        console.error(`[OrdersService] Delivery failed for order ${orderResult.order.orderNumber}:`, err);
       });
 
       // Notify: Payment success (wallet)
@@ -464,6 +465,43 @@ export class OrdersService {
     }
 
     return `DA${year}${month}${day}-${String(sequence).padStart(4, '0')}`;
+  }
+
+  // =============================================
+  // DELIVERY TRIGGER
+  // =============================================
+
+  /**
+   * Trigger delivery for an order directly (without queue)
+   * This is a fallback when Redis/BullMQ is not available
+   */
+  private async triggerDelivery(order: any): Promise<void> {
+    console.log(`[OrdersService] Triggering delivery for order ${order.orderNumber}...`);
+
+    try {
+      // Fetch fresh order with items
+      const freshOrder = await this.prisma.order.findUnique({
+        where: { id: order.id },
+        include: { items: true },
+      });
+
+      if (!freshOrder) {
+        console.error(`[OrdersService] Order ${order.id} not found for delivery`);
+        return;
+      }
+
+      if (freshOrder.status !== 'PAID') {
+        console.warn(`[OrdersService] Order ${order.orderNumber} status is ${freshOrder.status}, skipping delivery`);
+        return;
+      }
+
+      // Execute delivery
+      await this.orderDeliveryService.deliverOrder(freshOrder);
+      console.log(`[OrdersService] Order ${order.orderNumber} delivered successfully!`);
+    } catch (err: any) {
+      console.error(`[OrdersService] Failed to deliver order ${order.orderNumber}:`, err.message);
+      throw err;
+    }
   }
 
   // =============================================

@@ -314,8 +314,8 @@ export default function InventoryPage() {
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        <Link href={`/${locale}/admin/products?search=${encodeURIComponent(product.productSku)}`}>
-                                            <Button size="sm" variant="ghost">
+                                        <Link href={`/${locale}/admin/products/${product.productId}/accounts`}>
+                                            <Button size="sm" variant="ghost" title={locale === 'vi' ? 'Xem tài khoản' : 'View accounts'}>
                                                 <ChevronRight className="w-4 h-4" />
                                             </Button>
                                         </Link>
