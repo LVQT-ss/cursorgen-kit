@@ -20,7 +20,8 @@ import {
     Layers,
     FileText,
     MessageCircle,
-    Shield
+    Shield,
+    Gift
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -174,6 +175,12 @@ const allNavItems: NavItem[] = [
         href: '/admin/settings',
         icon: Settings,
         key: 'settings'
+    },
+    {
+        title: 'Deposit Promotions',
+        href: '/admin/deposit-promotions',
+        icon: Gift,
+        key: 'deposit_promotions'
     },
 ];
 

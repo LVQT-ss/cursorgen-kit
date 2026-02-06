@@ -6,11 +6,13 @@ import { PayPalService } from './services/paypal.service';
 import { PaymentsController } from './payments.controller';
 
 import { WalletModule } from '../wallet/wallet.module';
+import { DepositPromotionsModule } from '../deposit-promotions/deposit-promotions.module';
 
 @Module({
   imports: [
     HttpModule,
     forwardRef(() => WalletModule),
+    DepositPromotionsModule,
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService, PayOSService, PayPalService],

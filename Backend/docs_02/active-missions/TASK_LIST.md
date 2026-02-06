@@ -23,6 +23,7 @@
 | T11 | Home Category Filter | 🟢 LOW | 0.5 day | ⏳ TODO |
 | T12 | Chat AI Integration | 🟡 MEDIUM | 2 days | ⏳ TODO |
 | **T13** | **Inventory Management Flow** | 🔴 HIGH | 1 day | ✅ DONE |
+| **T14** | **Deposit Promotions** | 🔴 HIGH | 1 day | ✅ DONE |
 
 
 ---
@@ -110,6 +111,14 @@ backend/src/modules/mail/
 ## 📊 WORK LOG
 
 ```
+[2026-02-06] T14 Deposit Promotions - DONE
+- Added DepositPromotion model to Prisma schema
+- Created deposit-promotions module (service, controller, DTOs)
+- APIs: CRUD promotions (SUPER_ADMIN), get active (public)
+- Redis caching for active promotion (5 min TTL)
+- Bonus calculation logic with min/max caps
+- Files: deposit-promotions.module.ts, .service.ts, .controller.ts
+
 [2026-02-05] T13 Inventory Management Flow - DONE
 - Auto-trigger deliverPendingOrders() after importAccounts
 - Send notification to customer when order delivered

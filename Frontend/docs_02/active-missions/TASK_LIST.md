@@ -23,6 +23,7 @@
 | T11 | Home Page Category Filter | 🟢 LOW | 0.5 day | ⏳ TODO |
 | T12 | Chat AI Integration | 🟡 MEDIUM | 2-3 days | ⏳ TODO |
 | **T13** | **Inventory Management Flow** | 🔴 HIGH | 1 day | ✅ DONE |
+| **T14** | **Deposit Promotions** | 🔴 HIGH | 1 day | ✅ DONE |
 
 
 ---
@@ -309,11 +310,36 @@ GEMINI_API_KEY=your-key
 | T1 | Product Like & Comment System | 2026-02-05 | Full implementation |
 | T3 | User Dashboard (Order History) | 2026-02-05 | Dashboard, Orders, Wallet, Liked pages |
 | T13 | Inventory Management Flow | 2026-02-05 | Auto-delivery, notifications, admin dashboard |
+| T14 | Deposit Promotions | 2026-02-06 | Admin page, user deposit bonus display |
 
 
 ---
 
 ## 📊 WORK LOG
+
+### T14: Deposit Promotions
+
+**Date: 2026-02-06**
+
+✅ **Frontend đã làm:**
+- Trang `/admin/deposit-promotions` - Quản lý promotions (SUPER_ADMIN only)
+  - Tạo promotion (name, discount %, min amount, max bonus, dates)
+  - Danh sách promotions với status Active/Inactive
+  - Deactivate promotion
+- Cập nhật `/wallet/deposit` - User deposit page
+  - Hiển thị promotion banner khi có khuyến mãi
+  - Tính bonus real-time trong summary
+  - Vietsub/English theo locale
+- API client `deposit-promotions.api.ts` với TypeScript types
+- Thêm menu "Deposit Promotions" vào AdminSidebar
+
+**Files thay đổi:**
+- `app/[locale]/(admin)/admin/deposit-promotions/page.tsx` (NEW)
+- `app/[locale]/wallet/deposit/page.tsx` (UPDATED)
+- `lib/api/admin/deposit-promotions.api.ts` (NEW)
+- `components/features/admin/AdminSidebar.tsx` (UPDATED)
+
+---
 
 ### T1: Product Like & Comment System
 

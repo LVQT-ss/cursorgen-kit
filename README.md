@@ -203,7 +203,7 @@ See `.agent/workflows/` for step-by-step guides:
 | Backend | NestJS 10, Prisma ORM, PostgreSQL |
 | Auth | JWT (httpOnly cookies) |
 | Cache | IndexedDB (frontend), Redis (backend) |
-| Queue | BullMQ |
+| Queue | BullMQ (installed, currently disabled - using direct delivery) |
 | i18n | next-intl (vi/en) |
 
 ---

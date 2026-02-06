@@ -84,10 +84,13 @@ export class ReactionsService {
 
     /**
      * Get like count and user's like status for a product
+     * Also returns canReview to help frontend decide if showing review button
      */
     async getLikeInfo(productId: string, userId?: string): Promise<{
         likeCount: number;
         userHasLiked: boolean;
+        canReview: boolean;
+        hasReviewed: boolean;
     }> {
         const product = await this.prisma.product.findUnique({
             where: { id: productId },
@@ -99,13 +102,45 @@ export class ReactionsService {
         }
 
         let userHasLiked = false;
+        let canReview = false;
+        let hasReviewed = false;
+
         if (userId) {
-            userHasLiked = await this.hasLiked(userId, productId);
+            // Parallel queries for performance
+            const [liked, hasPurchased, existingComment] = await Promise.all([
+                this.hasLiked(userId, productId),
+                // Check if user has purchased
+                this.prisma.orderItem.findFirst({
+                    where: {
+                        productId,
+                        order: {
+                            userId,
+                            status: { in: ['COMPLETED', 'PAID'] },
+                        },
+                    },
+                    select: { id: true },
+                }),
+                // Check if user already reviewed
+                this.prisma.productComment.findFirst({
+                    where: {
+                        userId,
+                        productId,
+                        parentId: null,
+                    },
+                    select: { id: true },
+                }),
+            ]);
+
+            userHasLiked = liked;
+            hasReviewed = !!existingComment;
+            canReview = !!hasPurchased && !hasReviewed; // Đã mua + chưa review
         }
 
         return {
             likeCount: product.likeCount,
             userHasLiked,
+            canReview,
+            hasReviewed,
         };
     }
 

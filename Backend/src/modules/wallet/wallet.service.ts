@@ -200,22 +200,28 @@ export class WalletService {
     return wallet.withdrawableAmount;
   }
 
-  // Get wallet statistics
+  // Get wallet statistics - OPTIMIZED with aggregate
   async getWalletStats(userId: string) {
-    const [transactions, user] = await Promise.all([
-      this.prisma.walletTransaction.findMany({
-        where: { userId },
-        select: {
-          type: true,
-          amount: true,
-          createdAt: true,
-        },
-      }),
+    // Use aggregate query instead of fetching all transactions
+    const [user, aggregateStats, recentCount] = await Promise.all([
+      // 1. Get user balance
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: {
-          walletBalance: true,
-          createdAt: true,
+        select: { walletBalance: true, createdAt: true },
+      }),
+
+      // 2. Aggregate by type (1 query thay vì fetch tất cả)
+      this.prisma.walletTransaction.groupBy({
+        by: ['type'],
+        where: { userId },
+        _sum: { amount: true },
+      }),
+
+      // 3. Count recent transactions (last 30 days)
+      this.prisma.walletTransaction.count({
+        where: {
+          userId,
+          createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
         },
       }),
     ]);
@@ -224,36 +230,18 @@ export class WalletService {
       throw new NotFoundException('User not found');
     }
 
-    // Calculate stats
-    const totalDeposits = transactions
-      .filter(tx => tx.type === 'DEPOSIT')
-      .reduce((sum, tx) => sum + Number(tx.amount), 0);
-
-    const totalPurchases = transactions
-      .filter(tx => tx.type === 'PURCHASE')
-      .reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
-
-    const totalRefunds = transactions
-      .filter(tx => tx.type === 'REFUND')
-      .reduce((sum, tx) => sum + Number(tx.amount), 0);
-
-    const totalWithdrawals = transactions
-      .filter(tx => tx.type === 'WITHDRAW')
-      .reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
-
-    // Recent transactions (last 30 days)
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const recentTransactions = transactions.filter(
-      tx => tx.createdAt >= thirtyDaysAgo
-    ).length;
+    // Parse aggregate results
+    const statsMap = new Map(
+      aggregateStats.map(s => [s.type, Number(s._sum.amount) || 0])
+    );
 
     return {
       currentBalance: Number(user.walletBalance),
-      totalDeposits,
-      totalPurchases,
-      totalRefunds,
-      totalWithdrawals,
-      recentTransactions,
+      totalDeposits: statsMap.get('DEPOSIT') || 0,
+      totalPurchases: Math.abs(statsMap.get('PURCHASE') || 0),
+      totalRefunds: statsMap.get('REFUND') || 0,
+      totalWithdrawals: Math.abs(statsMap.get('WITHDRAW') || 0),
+      recentTransactions: recentCount,
       memberSince: user.createdAt,
     };
   }
