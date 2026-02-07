@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { ordersApi } from '@/lib/api/orders.api';
+import { apiClient } from '@/lib/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/utils';
-import { Eye, Edit, Loader2 } from 'lucide-react';
+import { Eye, Edit, Loader2, Truck, Package, Copy, CheckCircle2 } from 'lucide-react';
 import {
     Dialog,
     DialogContent,
@@ -19,6 +20,7 @@ import {
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import {
     Select,
     SelectContent,
@@ -39,6 +41,7 @@ export default function OrdersAdminPage() {
     const [newStatus, setNewStatus] = useState('');
     const [adminNote, setAdminNote] = useState('');
     const [actionLoading, setActionLoading] = useState(false);
+    const [deliverLoading, setDeliverLoading] = useState(false);
 
     const fetchOrders = async () => {
         setLoading(true);
@@ -78,11 +81,36 @@ export default function OrdersAdminPage() {
         }
     };
 
+    const handleManualDeliver = async () => {
+        if (!selectedOrder) return;
+        setDeliverLoading(true);
+
+        try {
+            const result: any = await apiClient.post(`/orders/admin/${selectedOrder.id}/deliver`);
+            if (result.success) {
+                toast.success('Order delivered successfully!');
+                setIsDialogOpen(false);
+                fetchOrders();
+            } else {
+                toast.error(result.message || 'Delivery failed');
+            }
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message || 'Delivery failed');
+        } finally {
+            setDeliverLoading(false);
+        }
+    };
+
     const openEditDialog = (order: any) => {
         setSelectedOrder(order);
         setNewStatus(order.status);
         setAdminNote(order.adminNote || '');
         setIsDialogOpen(true);
+    };
+
+    const copyToClipboard = (text: string) => {
+        navigator.clipboard.writeText(text);
+        toast.success('Copied!');
     };
 
     const getStatusBadge = (status: string) => {
@@ -164,46 +192,121 @@ export default function OrdersAdminPage() {
             </Card>
 
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Update Order Status</DialogTitle>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Package className="w-5 h-5" />
+                            Order {selectedOrder?.orderNumber}
+                        </DialogTitle>
                         <DialogDescription>
-                            Manually change status for order <b>{selectedOrder?.orderNumber}</b>.
+                            Customer: <b>{selectedOrder?.user?.fullName}</b> ({selectedOrder?.user?.email})
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                            <Label>Status</Label>
-                            <Select value={newStatus} onValueChange={setNewStatus}>
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="PENDING">PENDING</SelectItem>
-                                    <SelectItem value="PAID">PAID</SelectItem>
-                                    <SelectItem value="COMPLETED">COMPLETED</SelectItem>
-                                    <SelectItem value="CANCELLED">CANCELLED</SelectItem>
-                                    <SelectItem value="REFUNDED">REFUNDED</SelectItem>
-                                </SelectContent>
-                            </Select>
+                    <div className="space-y-6 py-4">
+                        {/* Order Items */}
+                        <div className="space-y-3">
+                            <Label className="text-base font-semibold">Order Items</Label>
+                            <div className="border rounded-lg divide-y">
+                                {selectedOrder?.items?.map((item: any, idx: number) => (
+                                    <div key={idx} className="p-3">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <div>
+                                                <p className="font-medium">{item.productName}</p>
+                                                <p className="text-sm text-muted-foreground">SKU: {item.productSku} × {item.quantity}</p>
+                                            </div>
+                                            <span className="font-semibold">{formatCurrency(item.totalPrice)}</span>
+                                        </div>
+
+                                        {/* Delivered Credentials */}
+                                        {item.deliveredData && item.deliveredData.length > 0 && (
+                                            <div className="mt-3 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg p-3">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <CheckCircle2 className="w-4 h-4 text-green-600" />
+                                                    <span className="text-sm font-medium text-green-700 dark:text-green-400">Delivered Accounts</span>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    {item.deliveredData.map((acc: any, accIdx: number) => (
+                                                        <div key={accIdx} className="flex items-center gap-2 text-sm font-mono bg-white dark:bg-gray-900 rounded px-2 py-1">
+                                                            <span className="text-gray-600 dark:text-gray-400">{acc.username}</span>
+                                                            <span className="text-gray-400">:</span>
+                                                            <span>{acc.password}</span>
+                                                            {acc.extraInfo && <span className="text-gray-500 text-xs ml-2">({acc.extraInfo})</span>}
+                                                            <Button
+                                                                size="icon"
+                                                                variant="ghost"
+                                                                className="h-6 w-6 ml-auto"
+                                                                onClick={() => copyToClipboard(`${acc.username}:${acc.password}`)}
+                                                            >
+                                                                <Copy className="w-3 h-3" />
+                                                            </Button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Not yet delivered */}
+                                        {(!item.deliveredData || item.deliveredData.length === 0) && selectedOrder?.status === 'PAID' && (
+                                            <div className="mt-2 text-sm text-yellow-600 dark:text-yellow-400 flex items-center gap-1">
+                                                <Truck className="w-4 h-4" /> Pending delivery
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
                         </div>
 
-                        <div className="space-y-2">
-                            <Label>Admin Note</Label>
-                            <Input
-                                value={adminNote}
-                                onChange={(e) => setAdminNote(e.target.value)}
-                                placeholder="Reason for change..."
-                            />
+                        <Separator />
+
+                        {/* Status Update */}
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <div className="space-y-2">
+                                <Label>Status</Label>
+                                <Select value={newStatus} onValueChange={setNewStatus}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="PENDING">PENDING</SelectItem>
+                                        <SelectItem value="PAID">PAID</SelectItem>
+                                        <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+                                        <SelectItem value="CANCELLED">CANCELLED</SelectItem>
+                                        <SelectItem value="REFUNDED">REFUNDED</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Admin Note</Label>
+                                <Input
+                                    value={adminNote}
+                                    onChange={(e) => setAdminNote(e.target.value)}
+                                    placeholder="Reason for change..."
+                                />
+                            </div>
                         </div>
                     </div>
 
-                    <DialogFooter>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        {/* Manual Deliver button - only show for PAID orders */}
+                        {selectedOrder?.status === 'PAID' && (
+                            <Button
+                                variant="secondary"
+                                onClick={handleManualDeliver}
+                                disabled={deliverLoading}
+                                className="mr-auto"
+                            >
+                                {deliverLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                <Truck className="mr-2 h-4 w-4" />
+                                Manual Deliver
+                            </Button>
+                        )}
+
                         <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
                         <Button onClick={handleUpdateStatus} disabled={actionLoading}>
                             {actionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Update
+                            Update Status
                         </Button>
                     </DialogFooter>
                 </DialogContent>

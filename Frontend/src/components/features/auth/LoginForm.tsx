@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/stores/auth.store';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import { ApiErrorResponse } from '@/types';
 import axios from 'axios';
 import Link from 'next/link';
+import { Eye, EyeOff } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 
@@ -19,6 +21,7 @@ export function LoginForm() {
     const t = useTranslations('Auth');
     const { login, isLoading } = useAuthStore();
     const router = useRouter();
+    const [showPassword, setShowPassword] = useState(false);
 
     const form = useForm<LoginFormData>({
         resolver: zodResolver(LoginSchema),
@@ -36,12 +39,27 @@ export function LoginForm() {
         } catch (error: any) {
             if (axios.isAxiosError(error)) {
                 const response_error = error.response?.data as ApiErrorResponse;
+                const status = error.response?.status;
+
+                // Handle field-level validation errors
                 if (response_error?.errors) {
                     response_error.errors.forEach((err) => {
                         form.setError(err.field as any, { message: err.message });
                     });
                 } else {
-                    toast.error(response_error?.message || 'Đăng nhập thất bại');
+                    // Handle specific error messages
+                    let errorMessage = response_error?.message || 'Đăng nhập thất bại';
+
+                    // Translate common error messages to Vietnamese
+                    if (errorMessage === 'Invalid credentials' || status === 401) {
+                        errorMessage = 'Email hoặc mật khẩu không đúng';
+                    } else if (errorMessage === 'User not found') {
+                        errorMessage = 'Tài khoản không tồn tại';
+                    } else if (errorMessage === 'Account is disabled') {
+                        errorMessage = 'Tài khoản đã bị vô hiệu hóa';
+                    }
+
+                    toast.error(errorMessage);
                 }
             } else {
                 toast.error('Có lỗi xảy ra, vui lòng thử lại');
@@ -81,7 +99,26 @@ export function LoginForm() {
                                 </Link>
                             </div>
                             <FormControl>
-                                <Input type="password" placeholder="••••••••" {...field} />
+                                <div className="relative">
+                                    <Input
+                                        type={showPassword ? "text" : "password"}
+                                        placeholder="••••••••"
+                                        {...field}
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                    >
+                                        {showPassword ? (
+                                            <EyeOff className="h-4 w-4 text-muted-foreground" />
+                                        ) : (
+                                            <Eye className="h-4 w-4 text-muted-foreground" />
+                                        )}
+                                    </Button>
+                                </div>
                             </FormControl>
                             <FormMessage />
                         </FormItem>

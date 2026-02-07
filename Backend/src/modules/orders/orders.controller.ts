@@ -94,4 +94,15 @@ export class OrdersController {
   ) {
     return this.ordersService.updateOrderStatus(id, status, adminNote);
   }
+
+  @Post('admin/:id/deliver')
+  @UseGuards(RolesGuard)
+  @UseInterceptors(ActivityLogInterceptor)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @LogActivity({ action: 'UPDATE', resourceType: 'ORDER', description: 'Manual deliver đơn hàng' })
+  @ApiOperation({ summary: 'Manually deliver single order' })
+  @ApiResponse({ status: 200, description: 'Order delivered' })
+  async manualDeliver(@Param('id') id: string) {
+    return this.orderDeliveryService.deliverSingleOrder(id);
+  }
 }

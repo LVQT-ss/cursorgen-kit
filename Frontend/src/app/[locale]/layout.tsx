@@ -67,13 +67,13 @@ export default async function LocalizedLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className={`${inter.className} antialiased`}>
+      <body className={`${inter.className} antialiased`} suppressHydrationWarning>
         <ThemeProvider>
           <NextIntlClientProvider locale={locale} messages={messages}>
             <QueryProvider>
               <InitSync />
               {children}
-              <Toaster position="top-center" />
+              <Toaster position="top-center" duration={3000} closeButton richColors />
             </QueryProvider>
           </NextIntlClientProvider>
         </ThemeProvider>

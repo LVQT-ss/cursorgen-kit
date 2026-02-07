@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import {
     Table,
     TableBody,
@@ -23,7 +25,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { ArrowLeft, Search, Eye, EyeOff, Copy, Package, User, ShoppingCart, RefreshCw } from 'lucide-react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { ArrowLeft, Search, Eye, EyeOff, Copy, Package, User, ShoppingCart, RefreshCw, Plus, Upload, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { apiClient } from '@/lib/api/client';
@@ -69,12 +79,20 @@ export default function ProductAccountsPage() {
     const router = useRouter();
     const locale = useLocale();
     const productId = params.id as string;
+    const queryClient = useQueryClient();
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [status, setStatus] = useState<string>('all');
     const [search, setSearch] = useState('');
     const [searchInput, setSearchInput] = useState('');
     const [page, setPage] = useState(1);
     const [showPasswords, setShowPasswords] = useState<Set<string>>(new Set());
+
+    // Dialog states
+    const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+    const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+    const [importText, setImportText] = useState('');
+    const [singleAccount, setSingleAccount] = useState({ username: '', password: '', extraInfo: '' });
 
     const { data, isLoading, refetch, isFetching } = useQuery<AccountsResponse>({
         queryKey: ['product-accounts', productId, status, search, page],
@@ -89,6 +107,72 @@ export default function ProductAccountsPage() {
             return res.data;
         },
     });
+
+    // Add single account mutation
+    const addAccountMutation = useMutation({
+        mutationFn: async (account: { username: string; password: string; extraInfo?: string }) => {
+            return apiClient.post(`/products/${productId}/import-accounts`, { accounts: [account] });
+        },
+        onSuccess: () => {
+            toast.success(locale === 'vi' ? 'Đã thêm tài khoản!' : 'Account added!');
+            setIsAddDialogOpen(false);
+            setSingleAccount({ username: '', password: '', extraInfo: '' });
+            refetch();
+        },
+        onError: (error: any) => {
+            toast.error(error?.response?.data?.message || 'Failed to add account');
+        },
+    });
+
+    // Bulk import mutation
+    const importAccountMutation = useMutation({
+        mutationFn: async (accounts: Array<{ username: string; password: string; extraInfo?: string }>) => {
+            return apiClient.post(`/products/${productId}/import-accounts`, { accounts });
+        },
+        onSuccess: (data: any) => {
+            const count = data?.data?.count || data?.count || accounts.length;
+            toast.success(locale === 'vi' ? `Đã import ${count} tài khoản!` : `Imported ${count} accounts!`);
+            setIsImportDialogOpen(false);
+            setImportText('');
+            refetch();
+        },
+        onError: (error: any) => {
+            toast.error(error?.response?.data?.message || 'Failed to import accounts');
+        },
+    });
+
+    const handleAddAccount = () => {
+        if (!singleAccount.username || !singleAccount.password) {
+            toast.error(locale === 'vi' ? 'Username và Password là bắt buộc' : 'Username and Password are required');
+            return;
+        }
+        addAccountMutation.mutate(singleAccount);
+    };
+
+    const handleImportAccounts = () => {
+        if (!importText.trim()) {
+            toast.error(locale === 'vi' ? 'Vui lòng nhập dữ liệu' : 'Please enter data');
+            return;
+        }
+
+        // Parse accounts: support format "username:password" or "username:password:extra"
+        const lines = importText.trim().split('\n').filter(line => line.trim());
+        const accounts = lines.map(line => {
+            const parts = line.split(/[:\t|]/); // Support : or tab or | as delimiter
+            return {
+                username: parts[0]?.trim() || '',
+                password: parts[1]?.trim() || '',
+                extraInfo: parts.slice(2).join(':').trim() || undefined,
+            };
+        }).filter(acc => acc.username && acc.password);
+
+        if (accounts.length === 0) {
+            toast.error(locale === 'vi' ? 'Không tìm thấy tài khoản hợp lệ' : 'No valid accounts found');
+            return;
+        }
+
+        importAccountMutation.mutate(accounts);
+    };
 
     const handleSearch = () => {
         setSearch(searchInput);
@@ -154,10 +238,20 @@ export default function ProductAccountsPage() {
                         {locale === 'vi' ? ' Đã bán' : ' Sold'}: {product?.soldCount}
                     </p>
                 </div>
-                <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-                    <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
-                    {locale === 'vi' ? 'Làm mới' : 'Refresh'}
-                </Button>
+                <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
+                        <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
+                        {locale === 'vi' ? 'Làm mới' : 'Refresh'}
+                    </Button>
+                    <Button variant="outline" onClick={() => setIsAddDialogOpen(true)}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        {locale === 'vi' ? 'Thêm' : 'Add'}
+                    </Button>
+                    <Button onClick={() => setIsImportDialogOpen(true)}>
+                        <Upload className="w-4 h-4 mr-2" />
+                        {locale === 'vi' ? 'Import hàng loạt' : 'Bulk Import'}
+                    </Button>
+                </div>
             </div>
 
             {/* Filters */}
@@ -379,6 +473,90 @@ export default function ProductAccountsPage() {
                     )}
                 </CardContent>
             </Card>
+
+            {/* Add Single Account Dialog */}
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{locale === 'vi' ? 'Thêm tài khoản' : 'Add Account'}</DialogTitle>
+                        <DialogDescription>
+                            {locale === 'vi' ? 'Thêm một tài khoản mới cho sản phẩm này' : 'Add a new account for this product'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label>Username *</Label>
+                            <Input
+                                value={singleAccount.username}
+                                onChange={(e) => setSingleAccount(prev => ({ ...prev, username: e.target.value }))}
+                                placeholder="username123"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Password *</Label>
+                            <Input
+                                value={singleAccount.password}
+                                onChange={(e) => setSingleAccount(prev => ({ ...prev, password: e.target.value }))}
+                                placeholder="••••••••"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>{locale === 'vi' ? 'Thông tin thêm' : 'Extra Info'}</Label>
+                            <Input
+                                value={singleAccount.extraInfo}
+                                onChange={(e) => setSingleAccount(prev => ({ ...prev, extraInfo: e.target.value }))}
+                                placeholder={locale === 'vi' ? 'Email recovery, số điện thoại...' : 'Recovery email, phone...'}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
+                            {locale === 'vi' ? 'Hủy' : 'Cancel'}
+                        </Button>
+                        <Button onClick={handleAddAccount} disabled={addAccountMutation.isPending}>
+                            {addAccountMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {locale === 'vi' ? 'Thêm' : 'Add'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Bulk Import Dialog */}
+            <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>{locale === 'vi' ? 'Import tài khoản hàng loạt' : 'Bulk Import Accounts'}</DialogTitle>
+                        <DialogDescription>
+                            {locale === 'vi'
+                                ? 'Nhập nhiều tài khoản, mỗi dòng một tài khoản. Format: username:password hoặc username:password:extraInfo'
+                                : 'Enter multiple accounts, one per line. Format: username:password or username:password:extraInfo'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <Textarea
+                            value={importText}
+                            onChange={(e) => setImportText(e.target.value)}
+                            placeholder={`user1:pass123\nuser2:pass456:extra@email.com\nuser3:pass789:0901234567`}
+                            className="min-h-[300px] font-mono text-sm"
+                        />
+                        <p className="text-sm text-muted-foreground">
+                            {locale === 'vi'
+                                ? `Đã phát hiện ${importText.trim().split('\n').filter(l => l.trim() && l.includes(':')).length} tài khoản`
+                                : `Detected ${importText.trim().split('\n').filter(l => l.trim() && l.includes(':')).length} accounts`}
+                        </p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setIsImportDialogOpen(false)}>
+                            {locale === 'vi' ? 'Hủy' : 'Cancel'}
+                        </Button>
+                        <Button onClick={handleImportAccounts} disabled={importAccountMutation.isPending}>
+                            {importAccountMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            <Upload className="w-4 h-4 mr-2" />
+                            {locale === 'vi' ? 'Import' : 'Import'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

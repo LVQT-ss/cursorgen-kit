@@ -157,6 +157,66 @@ export class OrderDeliveryService {
   }
 
   /**
+   * Deliver a single order by ID (Manual trigger by admin)
+   */
+  async deliverSingleOrder(orderId: string): Promise<{ success: boolean; message: string; orderNumber?: string }> {
+    // Get order with items and products
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: {
+          include: {
+            product: {
+              include: {
+                accounts: {
+                  where: { status: 'AVAILABLE' },
+                  orderBy: { createdAt: 'asc' },
+                  take: 100,
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!order) {
+      return { success: false, message: 'Order not found' };
+    }
+
+    if (order.status !== OrderStatus.PAID) {
+      return { success: false, message: `Order is not in PAID status (current: ${order.status})` };
+    }
+
+    if (order.completedAt) {
+      return { success: false, message: 'Order has already been delivered' };
+    }
+
+    // Check stock availability
+    if (!this.canDeliverOrder(order)) {
+      const insufficientItems = order.items.filter(
+        (item: any) => item.product.accounts.length < item.quantity
+      );
+      return {
+        success: false,
+        message: `Insufficient stock for ${insufficientItems.length} item(s)`,
+      };
+    }
+
+    try {
+      await this.deliverOrder(order);
+      return {
+        success: true,
+        message: 'Order delivered successfully',
+        orderNumber: order.orderNumber,
+      };
+    } catch (error) {
+      this.logger.error(`Failed to deliver order ${order.orderNumber}:`, error.message);
+      return { success: false, message: error.message };
+    }
+  }
+
+  /**
    * Check if an order can be delivered (has sufficient stock)
    */
   private canDeliverOrder(order: any): boolean {

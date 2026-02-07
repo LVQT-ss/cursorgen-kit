@@ -78,11 +78,15 @@ function CommentForm({
     parentId,
     onSuccess,
     onCancel,
+    canReview = true,
+    hasReviewed = false,
 }: {
     productId: string;
     parentId?: string;
     onSuccess: (comment: ProductComment) => void;
     onCancel?: () => void;
+    canReview?: boolean;
+    hasReviewed?: boolean;
 }) {
     const [content, setContent] = useState('');
     const [rating, setRating] = useState(0);
@@ -113,9 +117,13 @@ function CommentForm({
             onSuccess(newComment);
 
             toast.success(locale === 'vi' ? 'Đã đăng bình luận' : 'Comment posted');
-        } catch (error) {
+        } catch (error: any) {
             console.error('Failed to post comment:', error);
-            toast.error(locale === 'vi' ? 'Không thể đăng bình luận' : 'Failed to post comment');
+            // Extract error message from API response
+            const errorMessage = error?.response?.data?.message
+                || error?.message
+                || (locale === 'vi' ? 'Không thể đăng bình luận' : 'Failed to post comment');
+            toast.error(errorMessage);
         } finally {
             setIsSubmitting(false);
         }
@@ -129,6 +137,29 @@ function CommentForm({
                     : 'Please login to comment'}
             </div>
         );
+    }
+
+    // Show message if user cannot review (not purchased or already reviewed)
+    // Only apply to top-level comments, not replies
+    if (!parentId) {
+        if (hasReviewed) {
+            return (
+                <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg">
+                    {locale === 'vi'
+                        ? '✅ Bạn đã đánh giá sản phẩm này rồi'
+                        : '✅ You have already reviewed this product'}
+                </div>
+            );
+        }
+        if (!canReview) {
+            return (
+                <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg">
+                    {locale === 'vi'
+                        ? '🛒 Mua sản phẩm này để có thể đánh giá'
+                        : '🛒 Purchase this product to leave a review'}
+                </div>
+            );
+        }
     }
 
     return (
@@ -308,8 +339,11 @@ export function ProductComments({ productId, className }: ProductCommentsProps) 
     const [isLoading, setIsLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
+    const [canReview, setCanReview] = useState(false);
+    const [hasReviewed, setHasReviewed] = useState(false);
 
     const locale = useLocale();
+    const { isAuthenticated } = useAuthStore();
 
     const fetchComments = useCallback(async (pageNum: number, append = false) => {
         try {
@@ -330,12 +364,31 @@ export function ProductComments({ productId, className }: ProductCommentsProps) 
         }
     }, [productId]);
 
+    // Fetch review permission status
+    const fetchReviewStatus = useCallback(async () => {
+        if (!isAuthenticated) {
+            setCanReview(false);
+            setHasReviewed(false);
+            return;
+        }
+        try {
+            const likeInfo = await productReactionsApi.getLikeInfo(productId);
+            setCanReview(likeInfo.canReview);
+            setHasReviewed(likeInfo.hasReviewed);
+        } catch (error) {
+            console.error('Failed to fetch review status:', error);
+        }
+    }, [productId, isAuthenticated]);
+
     useEffect(() => {
         fetchComments(1);
-    }, [fetchComments]);
+        fetchReviewStatus();
+    }, [fetchComments, fetchReviewStatus]);
 
     const handleNewComment = (comment: ProductComment) => {
         setComments((prev) => [comment, ...prev]);
+        setHasReviewed(true); // Mark as reviewed after successful comment
+        setCanReview(false);
     };
 
     const handleDelete = (commentId: string) => {
@@ -375,7 +428,12 @@ export function ProductComments({ productId, className }: ProductCommentsProps) 
 
             <CardContent className="space-y-6">
                 {/* Comment Form */}
-                <CommentForm productId={productId} onSuccess={handleNewComment} />
+                <CommentForm
+                    productId={productId}
+                    onSuccess={handleNewComment}
+                    canReview={canReview}
+                    hasReviewed={hasReviewed}
+                />
 
                 {/* Divider */}
                 <div className="border-t" />

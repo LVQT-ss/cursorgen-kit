@@ -27,16 +27,30 @@ export class CryptoService {
   decrypt(encryptedText: string): string {
     const parts = encryptedText.split(':');
     if (parts.length !== 2) {
-      throw new Error('Invalid encrypted text format');
+      // If not in encrypted format, return as-is (for legacy/plaintext data)
+      console.warn('[CryptoService] Text is not encrypted, returning as-is');
+      return encryptedText;
     }
 
-    const iv = Buffer.from(parts[0], 'hex');
-    const encrypted = parts[1];
+    // Validate IV format (should be 32 hex chars = 16 bytes)
+    if (!/^[0-9a-fA-F]{32}$/.test(parts[0])) {
+      console.warn('[CryptoService] Invalid IV format, returning as-is');
+      return encryptedText;
+    }
 
-    const decipher = crypto.createDecipheriv(this.algorithm, this.key, iv);
-    let decrypted = decipher.update(encrypted, 'hex', 'utf8');
-    decrypted += decipher.final('utf8');
-    return decrypted;
+    try {
+      const iv = Buffer.from(parts[0], 'hex');
+      const encrypted = parts[1];
+
+      const decipher = crypto.createDecipheriv(this.algorithm, this.key, iv);
+      let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+      decrypted += decipher.final('utf8');
+      return decrypted;
+    } catch (error) {
+      // If decryption fails, return original text (might be plaintext)
+      console.warn('[CryptoService] Decryption failed, returning as-is:', error.message);
+      return encryptedText;
+    }
   }
 
   // Hash password using bcrypt

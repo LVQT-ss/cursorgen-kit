@@ -345,6 +345,8 @@ export interface Message {
 export interface ProductLikeInfo {
     likeCount: number;
     userHasLiked: boolean;
+    canReview: boolean;
+    hasReviewed: boolean;
 }
 
 export interface ProductComment {

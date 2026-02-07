@@ -12,12 +12,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { User, LogOut, ShoppingBag, Wallet, ShieldAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 export function UserMenu() {
-    const { user, isAuthenticated, logout } = useAuthStore();
+    const { user, isAuthenticated, isHydrated, logout } = useAuthStore();
     const router = useRouter();
 
     const handleLogout = () => {
@@ -25,9 +27,29 @@ export function UserMenu() {
         router.push('/login');
     };
 
+    // Show skeleton while Zustand is rehydrating from localStorage
+    // This prevents "flash" of Login/Register buttons on page refresh
+    if (!isHydrated) {
+        return (
+            <div className="flex items-center gap-3 animate-pulse">
+                {/* Balance skeleton - hidden on mobile */}
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5">
+                    <Skeleton className="h-4 w-4 rounded-full" />
+                    <Skeleton className="h-4 w-16" />
+                </div>
+                {/* Avatar skeleton */}
+                <Skeleton className="h-8 w-8 rounded-full" />
+            </div>
+        );
+    }
+
+    // After hydration, show Login/Register if not authenticated
     if (!isAuthenticated || !user) {
         return (
-            <div className="flex items-center gap-2">
+            <div className={cn(
+                "flex items-center gap-2",
+                "animate-in fade-in duration-200"
+            )}>
                 <Link href="/login">
                     <Button variant="ghost" size="sm">
                         Login
@@ -41,7 +63,10 @@ export function UserMenu() {
     }
 
     return (
-        <div className="flex items-center gap-3">
+        <div className={cn(
+            "flex items-center gap-3",
+            "animate-in fade-in duration-200"
+        )}>
             {/* Wallet Balance Badge */}
             <Link href="/wallet/deposit" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
                 <Wallet className="h-4 w-4 text-primary" />

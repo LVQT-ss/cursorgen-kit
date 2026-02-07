@@ -149,8 +149,10 @@ export class OrdersService {
 
         break; // Success
       } catch (error) {
+        console.error('Order creation error:', error.message, error.code);
         if (error.code === 'P2002' || error.message === 'Retry') {
           retries--;
+          console.log(`Retry remaining: ${retries}`);
           await new Promise(res => setTimeout(res, 50));
           continue;
         }
@@ -158,7 +160,10 @@ export class OrdersService {
       }
     }
 
-    if (!orderResult) throw new BadRequestException('System busy, please try again.');
+    if (!orderResult) {
+      console.error('Order creation failed after all retries');
+      throw new BadRequestException('System busy, please try again.');
+    }
 
     // Send notification to customer about order creation
     this.sendOrderNotification(userId, orderResult.order.orderNumber, 'ORDER_CREATED').catch(console.error);
@@ -460,11 +465,17 @@ export class OrdersService {
 
     let sequence = 1;
     if (lastOrder) {
-      const lastSequence = parseInt(lastOrder.orderNumber.split('-')[1]);
-      sequence = lastSequence + 1;
+      // Extract sequence number, handle potential parse errors
+      const parts = lastOrder.orderNumber.split('-');
+      if (parts.length >= 2) {
+        const lastSequence = parseInt(parts[1].substring(0, 4)) || 0;
+        sequence = lastSequence + 1;
+      }
     }
 
-    return `DA${year}${month}${day}-${String(sequence).padStart(4, '0')}`;
+    // Add random suffix to prevent collision in high-concurrency scenarios
+    const randomSuffix = Math.random().toString(36).substring(2, 5).toUpperCase();
+    return `DA${year}${month}${day}-${String(sequence).padStart(4, '0')}${randomSuffix}`;
   }
 
   // =============================================

@@ -17,9 +17,9 @@ export function CartItem({ item }: Props) {
 
     return (
         <div className="flex gap-4 py-3">
-            <div className="relative h-16 w-16 overflow-hidden rounded-md border">
+            <div className="relative h-16 w-16 overflow-hidden rounded-md border bg-muted">
                 <Image
-                    src={item.product.thumbnail}
+                    src={item.product.thumbnail || '/images/product-placeholder.png'}
                     alt={item.product.name}
                     fill
                     className="object-cover"

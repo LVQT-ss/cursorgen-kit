@@ -15,6 +15,23 @@ export const apiClient = axios.create({
     withCredentials: true, // For httpOnly cookies
 });
 
+// Mutex for refresh token to prevent race conditions
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+const subscribeTokenRefresh = (callback: (token: string) => void) => {
+    refreshSubscribers.push(callback);
+};
+
+const onTokenRefreshed = (newToken: string) => {
+    refreshSubscribers.forEach(callback => callback(newToken));
+    refreshSubscribers = [];
+};
+
+const onRefreshFailed = () => {
+    refreshSubscribers = [];
+};
+
 // Request interceptor
 apiClient.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
@@ -47,12 +64,41 @@ apiClient.interceptors.response.use(
         const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
         // Token expired - try refresh
-        if (error.response?.status === 401 && !originalRequest._retry) {
+        // Skip refresh for auth endpoints to avoid circular issues
+        const isAuthEndpoint = originalRequest.url?.includes('/auth/login') ||
+            originalRequest.url?.includes('/auth/register') ||
+            originalRequest.url?.includes('/auth/logout') ||
+            originalRequest.url?.includes('/auth/refresh');
+
+        if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
             originalRequest._retry = true;
+
+            // If already refreshing, wait for the new token
+            if (isRefreshing) {
+                return new Promise((resolve, reject) => {
+                    subscribeTokenRefresh((newToken: string) => {
+                        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+                        resolve(apiClient(originalRequest));
+                    });
+                });
+            }
+
+            isRefreshing = true;
 
             try {
                 // Get refresh token from store
                 const refreshToken = useAuthStore.getState().tokens?.refreshToken;
+
+                // If no refresh token, logout and redirect
+                if (!refreshToken) {
+                    isRefreshing = false;
+                    onRefreshFailed();
+                    useAuthStore.getState().logout();
+                    if (typeof window !== 'undefined') {
+                        window.location.href = '/login';
+                    }
+                    return Promise.reject(error);
+                }
 
                 // Direct axios call to avoid circular interceptor loops if using apiClient
                 // We must send the refresh token in the body as per auth.api.ts
@@ -63,6 +109,9 @@ apiClient.interceptors.response.use(
                 // Update store with new token
                 useAuthStore.getState().setTokens(data);
 
+                isRefreshing = false;
+                onTokenRefreshed(data.accessToken);
+
                 // Retry original request
                 originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
 
@@ -71,6 +120,8 @@ apiClient.interceptors.response.use(
                 const response: any = await apiClient(originalRequest);
                 return response; // returning the data directly because apiClient interceptor unwraps it
             } catch (refreshError) {
+                isRefreshing = false;
+                onRefreshFailed();
                 useAuthStore.getState().logout();
                 if (typeof window !== 'undefined') {
                     window.location.href = '/login';
