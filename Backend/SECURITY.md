@@ -30,32 +30,51 @@
 
 ## Database Backup
 
-### Automated Weekly Backup
+### 🚀 Automated Backup to Cloudflare R2 (Recommended)
 
-**Linux (Cron):**
+**Prerequisites:**
+1. Install AWS CLI: `pip install awscli` or `choco install awscli`
+2. Configure R2 environment variables in your system
+
+**Linux/Mac (Cron):**
 ```bash
-# Edit crontab
-crontab -e
+# Set environment variables
+export R2_ACCOUNT_ID=your-account-id
+export R2_ACCESS_KEY_ID=your-access-key
+export R2_SECRET_ACCESS_KEY=your-secret-key
+export R2_BUCKET_NAME=dailyacc247
 
-# Add line (every Sunday 2 AM)
-0 2 * * 0 /path/to/Backend/scripts/backup.sh >> /var/log/dailyacc247-backup.log 2>&1
+# Schedule weekly backup (Sunday 2 AM)
+crontab -e
+0 2 * * 0 /path/to/Backend/scripts/backup-to-r2.sh >> /var/log/dailyacc247-backup.log 2>&1
 ```
 
 **Windows (Task Scheduler):**
-1. Open Task Scheduler
-2. Create Basic Task → "DailyAcc247 Backup"
-3. Trigger: Weekly (Sunday)
-4. Action: Start Program → `C:\path\to\Backend\scripts\backup.bat`
+1. Set environment variables in System Properties
+2. Create Task → Weekly (Sunday 2 AM)
+3. Action: `C:\path\to\Backend\scripts\backup-to-r2.bat`
+
+### Scripts Available:
+| Script | Purpose |
+|--------|---------|
+| `backup-to-r2.sh` | Backup + Upload to R2 (Linux) |
+| `backup-to-r2.bat` | Backup + Upload to R2 (Windows) |
+| `restore-from-r2.sh` | Download + Restore from R2 |
+| `backup.sh` | Local backup only (Linux) |
+| `backup.bat` | Local backup only (Windows) |
 
 ### Manual Backup
 ```bash
 docker exec dailyacc247_postgres pg_dump -U postgres dailyacc247 > backup.sql
 ```
 
-### Restore from Backup
+### Restore from R2
 ```bash
-# Gunzip if compressed
-gunzip -c backup.sql.gz | docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247
+# List available backups
+./scripts/restore-from-r2.sh
+
+# Restore specific backup
+./scripts/restore-from-r2.sh db_backup_20260207_020000.sql.gz
 ```
 
 ---

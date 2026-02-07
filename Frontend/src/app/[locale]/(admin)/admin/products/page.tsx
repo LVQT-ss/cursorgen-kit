@@ -271,10 +271,7 @@ export default function AdminProductsPage() {
                                                         <Plus className="h-4 w-4 mr-2" />
                                                         Import Accounts
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => {
-                                                        setSelectedProductId(product.id);
-                                                        setIsPlansOpen(true);
-                                                    }}>
+                                                    <DropdownMenuItem onClick={() => router.push(`/admin/products/${product.id}/plans`)}>
                                                         <DollarSign className="h-4 w-4 mr-2" />
                                                         Manage Plans
                                                     </DropdownMenuItem>

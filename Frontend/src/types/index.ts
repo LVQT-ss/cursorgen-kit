@@ -39,6 +39,7 @@ export interface Product {
     originalPrice?: number;
     thumbnail: string;
     images: string[];
+    image?: string;
     status: 'ACTIVE' | 'SOLD' | 'INACTIVE';
     categoryId: string;
     type?: string;

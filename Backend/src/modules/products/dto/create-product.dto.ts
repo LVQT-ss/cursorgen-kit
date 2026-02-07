@@ -58,6 +58,10 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
+  image?: string;
+
+  @IsOptional()
+  @IsString()
   thumbnail?: string;
 
   @IsOptional()

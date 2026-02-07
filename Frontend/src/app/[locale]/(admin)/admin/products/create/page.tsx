@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { MultiImageUpload } from '@/components/ui/MultiImageUpload';
 import {
     Select,
     SelectContent,
@@ -30,9 +31,11 @@ export default function CreateProductPage() {
             type: 'GAME_ACCOUNT',
             descriptionVi: '',
             descriptionEn: '',
-            // sku removed
+            images: [] as string[],
         }
     });
+
+    const images = watch('images');
 
     const { data: categoriesData } = useQuery({
         queryKey: ['categories'],
@@ -53,19 +56,19 @@ export default function CreateProductPage() {
     });
 
     const onSubmit = (data: any) => {
-        // Transform data to DTO
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { sku, ...rest } = data; // Destructure to remove sku if present
         const payload = {
-            ...rest,
             nameVi: data.nameVi,
-            nameEn: data.nameEn || data.nameVi, // Fallback if empty
+            nameEn: data.nameEn || data.nameVi,
             price: Number(data.price),
-            stockCount: 1, // Default
-            images: [],
+            categoryId: data.categoryId,
+            type: data.type,
+            descriptionVi: data.descriptionVi,
+            descriptionEn: data.descriptionEn,
+            images: data.images || [],
+            image: data.images?.[0] || null,
+            stockCount: 1,
             currency: 'VND'
         };
-        console.log('Submitting Payload:', payload);
         createMutation.mutate(payload);
     };
 
@@ -79,6 +82,17 @@ export default function CreateProductPage() {
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 border p-6 rounded-lg bg-card text-card-foreground shadow-sm">
+
+                {/* Multi Image Upload */}
+                <div className="space-y-2">
+                    <Label>Product Images</Label>
+                    <MultiImageUpload
+                        value={images}
+                        onChange={(urls) => setValue('images', urls)}
+                        maxImages={5}
+                        folder="products"
+                    />
+                </div>
 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">

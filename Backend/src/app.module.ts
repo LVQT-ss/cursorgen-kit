@@ -35,6 +35,7 @@ import { ReactionsModule } from './modules/reactions/reactions.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { DepositPromotionsModule } from './modules/deposit-promotions/deposit-promotions.module';
 import { MailModule } from './modules/mail/mail.module';
+import { StorageModule } from './modules/storage/storage.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -178,6 +179,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Email Service (Global)
     MailModule,
+
+    // Cloudflare R2 Storage (Global)
+    StorageModule,
   ],
   controllers: [AppController],
   providers: [

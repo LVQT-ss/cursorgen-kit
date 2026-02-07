@@ -25,7 +25,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
         userHasLiked: false
     });
 
-    const images = [product.thumbnail, ...product.images].filter(Boolean);
     const addItem = useCartStore((state) => state.addItem);
 
     // Fetch like info on mount
@@ -42,12 +41,27 @@ export function ProductDetail({ product }: ProductDetailProps) {
     }, [product.id]);
 
     // Auto-select first plan if available
-    if (product.children && product.children.length > 0 && !selectedPlanId) {
-        setSelectedPlanId(product.children[0].id);
-    }
+    useEffect(() => {
+        if (product.children && product.children.length > 0 && !selectedPlanId) {
+            setSelectedPlanId(product.children[0].id);
+        }
+    }, [product.children, selectedPlanId]);
 
     // Determine current display info
     const selectedPlan = product.children?.find(c => c.id === selectedPlanId);
+
+    // Use plan images if available, otherwise fallback to parent product images
+    const planImages = selectedPlan?.thumbnail
+        ? [selectedPlan.thumbnail, ...(selectedPlan.images || [])].filter(Boolean)
+        : null;
+    const parentImages = [product.thumbnail, ...(product.images || [])].filter(Boolean);
+    const images = planImages && planImages.length > 0 ? planImages : parentImages;
+
+    // Reset selected image when plan changes
+    useEffect(() => {
+        setSelectedImage(0);
+    }, [selectedPlanId]);
+
     const currentPrice = selectedPlan ? selectedPlan.price : product.price;
     const currentName = selectedPlan ? `${product.name} - ${selectedPlan.planNameVi || selectedPlan.name}` : product.name;
 

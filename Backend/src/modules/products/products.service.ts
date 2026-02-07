@@ -79,8 +79,8 @@ export class ProductsService {
         originalPrice: dto.originalPrice,
         currency: dto.currency,
         type: dto.type,
-        images: dto.images,
-        thumbnail: dto.thumbnail,
+        images: dto.images || (dto.image ? [dto.image] : []),
+        thumbnail: dto.thumbnail || dto.image || null,
         gameInfo: dto.gameInfo,
         stockCount: dto.stockCount,
         metaTitleVi: dto.metaTitleVi,
@@ -151,6 +151,9 @@ export class ProductsService {
 
   async findAll(filters: ProductFilterDto, isAdmin: boolean = false) {
     const where: any = {};
+
+    // Only show parent products (not plans/children) - they are shown nested under parent
+    where.parentProductId = null;
 
     if (!isAdmin && !filters.status) {
       where.status = ProductStatus.ACTIVE;
@@ -423,6 +426,11 @@ export class ProductsService {
 
     // Generate new slugs if names changed
     const updateData: any = { ...dto };
+
+    // Remove categoryId if empty string or undefined (prevents FK violation)
+    if (!updateData.categoryId || updateData.categoryId === '') {
+      delete updateData.categoryId;
+    }
 
     if (dto.nameVi && dto.nameVi !== product.nameVi) {
       updateData.slugVi = this.generateSlug(dto.nameVi);

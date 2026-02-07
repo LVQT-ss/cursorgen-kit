@@ -171,6 +171,12 @@ const allNavItems: NavItem[] = [
         key: 'chat'
     },
     {
+        title: 'Reviews',
+        href: '/admin/comments',
+        icon: MessageCircle,
+        key: 'comments'
+    },
+    {
         title: 'Settings',
         href: '/admin/settings',
         icon: Settings,

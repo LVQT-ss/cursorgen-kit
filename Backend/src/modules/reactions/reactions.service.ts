@@ -11,6 +11,35 @@ export class ReactionsService {
     // ============================================
 
     /**
+     * Get all product IDs in the same family (parent + children)
+     * This allows purchase check to work across plans
+     */
+    private async getProductFamilyIds(productId: string): Promise<string[]> {
+        const product = await this.prisma.product.findUnique({
+            where: { id: productId },
+            select: { id: true, parentProductId: true },
+        });
+
+        if (!product) return [productId];
+
+        // If this is a child, get parent and all siblings
+        if (product.parentProductId) {
+            const siblings = await this.prisma.product.findMany({
+                where: { parentProductId: product.parentProductId },
+                select: { id: true },
+            });
+            return [product.parentProductId, ...siblings.map(s => s.id)];
+        }
+
+        // If this is a parent, get all children
+        const children = await this.prisma.product.findMany({
+            where: { parentProductId: productId },
+            select: { id: true },
+        });
+        return [productId, ...children.map(c => c.id)];
+    }
+
+    /**
      * Toggle like on a product
      * Returns true if liked, false if unliked
      */
@@ -106,13 +135,16 @@ export class ReactionsService {
         let hasReviewed = false;
 
         if (userId) {
+            // Get product family IDs (parent + all children/plans)
+            const familyIds = await this.getProductFamilyIds(productId);
+
             // Parallel queries for performance
             const [liked, hasPurchased, existingComment] = await Promise.all([
                 this.hasLiked(userId, productId),
-                // Check if user has purchased
+                // Check if user has purchased ANY product in the family
                 this.prisma.orderItem.findFirst({
                     where: {
-                        productId,
+                        productId: { in: familyIds },
                         order: {
                             userId,
                             status: { in: ['COMPLETED', 'PAID'] },
@@ -196,7 +228,7 @@ export class ReactionsService {
      * 1. User must have purchased this product
      * 2. User can only comment once per product (but can reply to other comments)
      */
-    async createComment(userId: string, productId: string, dto: CreateCommentDto) {
+    async createComment(userId: string, productId: string, dto: CreateCommentDto, userRole?: string) {
         // Check product exists
         const product = await this.prisma.product.findUnique({
             where: { id: productId },
@@ -206,15 +238,20 @@ export class ReactionsService {
             throw new NotFoundException('Product not found');
         }
 
-        // If this is a reply, skip purchase check (anyone can reply)
-        if (!dto.parentId) {
-            // Check if user has purchased this product
+        // Admin/SuperAdmin can always comment/reply without purchase check
+        const isAdmin = userRole === 'ADMIN' || userRole === 'SUPER_ADMIN';
+
+        if (!isAdmin) {
+            // Get product family IDs (parent + all children/plans)
+            const familyIds = await this.getProductFamilyIds(productId);
+
+            // Check if user has purchased ANY product in the family
             const hasPurchased = await this.prisma.orderItem.findFirst({
                 where: {
-                    productId,
+                    productId: { in: familyIds },
                     order: {
                         userId,
-                        status: { in: ['COMPLETED', 'PAID'] }, // Only count successful orders
+                        status: { in: ['COMPLETED', 'PAID'] },
                     },
                 },
             });
@@ -223,17 +260,19 @@ export class ReactionsService {
                 throw new ForbiddenException('Bạn chỉ có thể đánh giá sản phẩm đã mua');
             }
 
-            // Check if user already has a comment on this product (top-level only)
-            const existingComment = await this.prisma.productComment.findFirst({
-                where: {
-                    userId,
-                    productId,
-                    parentId: null, // Only top-level comments count
-                },
-            });
+            // For top-level comments: check if user already reviewed
+            if (!dto.parentId) {
+                const existingComment = await this.prisma.productComment.findFirst({
+                    where: {
+                        userId,
+                        productId,
+                        parentId: null,
+                    },
+                });
 
-            if (existingComment) {
-                throw new ForbiddenException('Bạn đã đánh giá sản phẩm này rồi');
+                if (existingComment) {
+                    throw new ForbiddenException('Bạn đã đánh giá sản phẩm này rồi');
+                }
             }
         }
 

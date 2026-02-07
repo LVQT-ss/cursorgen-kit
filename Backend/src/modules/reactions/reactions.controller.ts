@@ -65,9 +65,10 @@ export class ReactionsController {
     async createComment(
         @Param('productId') productId: string,
         @CurrentUser('id') userId: string,
+        @CurrentUser('role') userRole: string,
         @Body() dto: CreateCommentDto,
     ) {
-        return this.reactionsService.createComment(userId, productId, dto);
+        return this.reactionsService.createComment(userId, productId, dto, userRole);
     }
 
     /**

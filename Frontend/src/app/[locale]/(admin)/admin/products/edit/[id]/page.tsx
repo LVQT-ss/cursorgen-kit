@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { MultiImageUpload } from '@/components/ui/MultiImageUpload';
 import {
     Select,
     SelectContent,
@@ -19,7 +20,6 @@ import {
 import { toast } from 'sonner';
 
 export default function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
-    // Unwrap params in Next.js 15+ compatible way if needed, or just standard for 14
     const { id } = use(params);
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -33,9 +33,11 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
             type: 'GAME_ACCOUNT',
             descriptionVi: '',
             descriptionEn: '',
-            sku: '',
+            images: [] as string[],
         }
     });
+
+    const images = watch('images');
 
     // Fetch Categories
     const { data: categoriesData } = useQuery({
@@ -46,34 +48,32 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     // Fetch Product Details
     const { data: productData, isLoading: isProductLoading } = useQuery({
         queryKey: ['product', id],
-        queryFn: () => productsApi.getProductById(id), // Wait, products.api might assume id is slug?
-        // Actually products.api has getProductBySlug. Does it have getById? 
-        // Backend ProductsController has :id.
-        // I need to ensure productsApi has getProductById
+        queryFn: () => productsApi.getProductById(id),
         enabled: !!id
     });
 
-    // Note: I need to check if productsApi has getProductById. 
-    // If not, I'll assume I need to add it or use the one I have.
-    // Looking at previous reads, it had getProductBySlug. 
-    // Backend has findOne(id). 
-    // Let's assume I need to add getProductById or it exists.
-    // Wait, I didn't add getProductById in previous steps. I only added updateProduct.
-    // I will double check products.api content after this.
-    // For now I'll write this and if it fails type check I'll fix products.api.
-
     useEffect(() => {
-        if (productData?.data) {
-            const p = productData.data;
+        // Handle different response formats from API
+        const p = productData?.data || productData;
+        if (p && p.id) {
+            // Combine thumbnail and images array
+            const existingImages: string[] = [];
+            if (p.thumbnail) existingImages.push(p.thumbnail);
+            if (p.images && Array.isArray(p.images)) {
+                p.images.forEach((img: string) => {
+                    if (!existingImages.includes(img)) existingImages.push(img);
+                });
+            }
+
             reset({
-                nameVi: p.name, // Assuming name is multilingual but simple for now
-                nameEn: p.name,
+                nameVi: p.nameVi || p.name,
+                nameEn: p.nameEn || p.name,
                 price: p.price,
                 categoryId: p.categoryId,
                 type: p.type || 'GAME_ACCOUNT',
-                descriptionVi: p.description,
-                descriptionEn: p.description,
-                sku: p.sku || '',
+                descriptionVi: p.descriptionVi || p.description,
+                descriptionEn: p.descriptionEn || p.description,
+                images: existingImages,
             });
         }
     }, [productData, reset]);
@@ -95,8 +95,15 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
 
     const onSubmit = (data: any) => {
         const payload = {
-            ...data,
+            nameVi: data.nameVi,
+            nameEn: data.nameEn,
             price: Number(data.price),
+            categoryId: data.categoryId,
+            type: data.type,
+            descriptionVi: data.descriptionVi,
+            descriptionEn: data.descriptionEn,
+            images: data.images || [],
+            thumbnail: data.images?.[0] || null,
         };
         updateMutation.mutate(payload);
     };
@@ -113,6 +120,17 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 border p-6 rounded-lg bg-card text-card-foreground shadow-sm">
+
+                {/* Multi Image Upload */}
+                <div className="space-y-2">
+                    <Label>Product Images</Label>
+                    <MultiImageUpload
+                        value={images}
+                        onChange={(urls) => setValue('images', urls)}
+                        maxImages={5}
+                        folder="products"
+                    />
+                </div>
 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -139,8 +157,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
                                 <SelectValue placeholder="Select Category" />
                             </SelectTrigger>
                             <SelectContent>
-                                {categoriesData?.data?.map((cat) => (
-                                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                                {categoriesData?.data?.map((cat: any) => (
+                                    <SelectItem key={cat.id} value={cat.id}>{cat.nameVi || cat.name}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>

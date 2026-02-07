@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useState, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -19,12 +19,28 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     const isOutOfStock = product.status === 'SOLD';
     const addItem = useCartStore((state) => state.addItem);
 
-    // Simple formatter - will move to utils later if needed
+    // Check if product has children/plans
+    const hasPlans = product.children && product.children.length > 0;
+
+    // Calculate min price from plans if exists
+    const displayPrice = useMemo(() => {
+        if (hasPlans && product.children) {
+            const prices = product.children.map((p: any) => p.price).filter(Boolean);
+            if (prices.length > 0) {
+                return Math.min(...prices);
+            }
+        }
+        return product.price;
+    }, [hasPlans, product.children, product.price]);
+
+    // Simple formatter
     const formatPrice = (price: number) =>
         new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
     const PLACEHOLDER_IMAGE = '/images/product-placeholder.png';
-    const [imgSrc, setImgSrc] = useState(product.thumbnail || PLACEHOLDER_IMAGE);
+    const [imgSrc, setImgSrc] = useState(
+        product.thumbnail || product.image || product.images?.[0] || PLACEHOLDER_IMAGE
+    );
 
     return (
         <Card className="group overflow-hidden transition-all hover:shadow-lg">
@@ -38,9 +54,14 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         onError={() => setImgSrc(PLACEHOLDER_IMAGE)}
                     />
-                    {product.originalPrice && product.originalPrice > product.price && (
+                    {product.originalPrice && product.originalPrice > displayPrice && (
                         <Badge className="absolute left-2 top-2 bg-red-500 hover:bg-red-600">
-                            -{Math.round((1 - product.price / product.originalPrice) * 100)}%
+                            -{Math.round((1 - displayPrice / product.originalPrice) * 100)}%
+                        </Badge>
+                    )}
+                    {hasPlans && (
+                        <Badge className="absolute right-2 top-2 bg-purple-500 hover:bg-purple-600">
+                            {product.children!.length} gói
                         </Badge>
                     )}
                     {isOutOfStock && (
@@ -60,9 +81,9 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
 
                 <div className="mt-2 flex items-center gap-2">
                     <span className="text-lg font-bold text-primary">
-                        {formatPrice(product.price)}
+                        {hasPlans ? `Từ ${formatPrice(displayPrice)}` : formatPrice(displayPrice)}
                     </span>
-                    {product.originalPrice && (
+                    {product.originalPrice && !hasPlans && (
                         <span className="text-sm text-muted-foreground line-through">
                             {formatPrice(product.originalPrice)}
                         </span>
@@ -71,14 +92,22 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
             </CardContent>
 
             <CardFooter className="p-4 pt-0">
-                <Button
-                    className="w-full font-semibold"
-                    disabled={isOutOfStock}
-                    variant={isOutOfStock ? 'secondary' : 'default'}
-                    onClick={() => addItem(product)}
-                >
-                    {isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ'}
-                </Button>
+                {hasPlans ? (
+                    <Link href={`/accounts/${product.slug}`} className="w-full">
+                        <Button className="w-full font-semibold" variant="outline">
+                            Xem chi tiết
+                        </Button>
+                    </Link>
+                ) : (
+                    <Button
+                        className="w-full font-semibold"
+                        disabled={isOutOfStock}
+                        variant={isOutOfStock ? 'secondary' : 'default'}
+                        onClick={() => addItem(product)}
+                    >
+                        {isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ'}
+                    </Button>
+                )}
             </CardFooter>
         </Card>
     );
