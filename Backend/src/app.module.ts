@@ -34,6 +34,7 @@ import { ActivityLogModule } from './modules/activity-log/activity-log.module';
 import { ReactionsModule } from './modules/reactions/reactions.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { DepositPromotionsModule } from './modules/deposit-promotions/deposit-promotions.module';
+import { MailModule } from './modules/mail/mail.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -174,6 +175,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Deposit Promotions
     DepositPromotionsModule,
+
+    // Email Service (Global)
+    MailModule,
   ],
   controllers: [AppController],
   providers: [

@@ -3,12 +3,21 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
+import helmet from 'helmet';
 
 import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
+
+  // Security headers (production protection)
+  if (process.env.NODE_ENV === 'production') {
+    app.use(helmet({
+      contentSecurityPolicy: false, // Disable for Swagger UI
+      crossOriginEmbedderPolicy: false,
+    }));
+  }
 
   // Redis Adapter
   const redisIoAdapter = new RedisIoAdapter(app);

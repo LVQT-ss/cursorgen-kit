@@ -3,6 +3,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { OrderStatus } from '@prisma/client';
 import { NotificationService } from '../notification/notification.service';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class OrderDeliveryService {
@@ -13,6 +14,7 @@ export class OrderDeliveryService {
     private cryptoService: CryptoService,
     @Inject(forwardRef(() => NotificationService))
     private notificationService: NotificationService,
+    private mailService: MailService,
   ) { }
 
   /**
@@ -153,6 +155,21 @@ export class OrderDeliveryService {
       });
     } catch (err) {
       this.logger.error(`Failed to send delivery notification: ${err.message}`);
+    }
+
+    // Send email: Order Completed
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: order.userId },
+        select: { email: true },
+      });
+      if (user?.email) {
+        await this.mailService.sendOrderCompletedEmail(user.email, {
+          orderNumber: order.orderNumber,
+        });
+      }
+    } catch (err) {
+      this.logger.error(`Failed to send delivery email: ${err.message}`);
     }
   }
 

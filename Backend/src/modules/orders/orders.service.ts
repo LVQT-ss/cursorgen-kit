@@ -8,6 +8,7 @@ import { OrderStatus, PaymentMethod } from '@prisma/client';
 import { WalletService } from '../wallet/wallet.service';
 import { PaymentsService } from '../payments/payments.service';
 import { NotificationService } from '../notification/notification.service';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class OrdersService {
@@ -21,6 +22,7 @@ export class OrdersService {
     // private orderQueueService: OrderQueueService, // DISABLED - using direct delivery
     @Inject(forwardRef(() => NotificationService))
     private notificationService: NotificationService,
+    private mailService: MailService,
   ) { }
 
 
@@ -165,11 +167,26 @@ export class OrdersService {
       throw new BadRequestException('System busy, please try again.');
     }
 
+    // Get user email for email notifications
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+
     // Send notification to customer about order creation
     this.sendOrderNotification(userId, orderResult.order.orderNumber, 'ORDER_CREATED').catch(console.error);
 
     // Send notification to admins about new order
     this.notifyAdminsNewOrder(orderResult.order.orderNumber, orderResult.order.total).catch(console.error);
+
+    // Send email: Order Created
+    if (user?.email) {
+      this.mailService.sendOrderCreatedEmail(user.email, {
+        orderNumber: orderResult.order.orderNumber,
+        total: `${orderResult.order.total.toLocaleString()}đ`,
+        itemCount: orderResult.order.items.length,
+      }).catch(console.error);
+    }
 
     // If Wallet, return immediately
     if (dto.paymentMethod === PaymentMethod.WALLET) {
@@ -181,6 +198,15 @@ export class OrdersService {
 
       // Notify: Payment success (wallet)
       this.sendOrderNotification(userId, orderResult.order.orderNumber, 'PAYMENT_SUCCESS').catch(console.error);
+
+      // Send email: Payment Success
+      if (user?.email) {
+        this.mailService.sendPaymentSuccessEmail(user.email, {
+          orderNumber: orderResult.order.orderNumber,
+          total: `${orderResult.order.total.toLocaleString()}đ`,
+          paymentMethod: 'Wallet',
+        }).catch(console.error);
+      }
 
       return orderResult;
     }

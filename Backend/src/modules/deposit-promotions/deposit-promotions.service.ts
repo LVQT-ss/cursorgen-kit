@@ -5,6 +5,7 @@ import { UpdateDepositPromotionDto } from './dto/update-deposit-promotion.dto';
 import { Decimal } from '@prisma/client/runtime/library';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import { DepositPromotion } from '@prisma/client';
 
 @Injectable()
 export class DepositPromotionsService {
@@ -57,9 +58,9 @@ export class DepositPromotionsService {
         return promotion;
     }
 
-    async findActive() {
+    async findActive(): Promise<DepositPromotion | null> {
         // Try cache first
-        const cached = await this.cacheManager.get(this.CACHE_KEY);
+        const cached = await this.cacheManager.get<DepositPromotion>(this.CACHE_KEY);
         if (cached) {
             return cached;
         }
