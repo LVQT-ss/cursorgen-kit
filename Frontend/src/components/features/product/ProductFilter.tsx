@@ -22,7 +22,7 @@ export function ProductFilter() {
         queryFn: productsApi.getCategories
     });
 
-    const categories = categoriesData?.data || [];
+    const categories: Category[] = categoriesData?.data || [];
     const currentCategory = searchParams.get('categoryId') || 'all';
 
     const handleCategoryChange = (val: string) => {

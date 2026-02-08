@@ -23,9 +23,14 @@ export interface Wallet {
 export interface Notification {
     id: string;
     title: string;
+    titleVi: string;
+    titleEn: string;
     message: string;
+    messageVi: string;
+    messageEn: string;
     isRead: boolean;
     type: string;
+    data?: any;
     createdAt: string;
 }
 
@@ -262,6 +267,7 @@ export interface TopupRequest {
     facebookLink?: string;
     userNote?: string;
     targetUid?: string;
+    gameServer?: string;
 
     topupAmount: number;
     price: number;

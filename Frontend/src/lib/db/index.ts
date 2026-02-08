@@ -15,7 +15,11 @@ export interface CachedProduct {
     id: string;
     sku: string;
     slug: string;
+    slugVi?: string;
+    slugEn?: string;
     name: string;
+    nameVi?: string;
+    nameEn?: string;
     price: number;
     originalPrice?: number;
     thumbnail?: string;
@@ -59,6 +63,12 @@ export interface CachedBlogPost {
     thumbnail?: string;
     categoryId: string;
     publishedAt: string;
+    cachedAt: number;
+}
+
+export interface CachedLeaderboard {
+    type: string;
+    data: any;
     cachedAt: number;
 }
 

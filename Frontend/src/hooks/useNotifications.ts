@@ -4,20 +4,12 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
+import type { Notification } from '@/types';
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api/v1', '') || 'http://localhost:3001';
 
-export interface Notification {
-    id: string;
-    titleVi: string;
-    titleEn: string;
-    messageVi: string;
-    messageEn: string;
-    type: string;
-    isRead: boolean;
-    data?: any;
-    createdAt: string;
-}
+// Re-export Notification type for external use
+export type { Notification };
 
 interface UseNotificationsReturn {
     isConnected: boolean;

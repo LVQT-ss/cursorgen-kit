@@ -26,7 +26,9 @@ export function BlogAdminTable() {
         queryFn: () => adminBlogApi.getPosts(),
     });
 
-    const posts = Array.isArray(data?.data) ? data.data : (data?.data?.data || []);
+    // Safely extract posts array from API response
+    const responseData = data?.data as any;
+    const posts: BlogPost[] = Array.isArray(responseData) ? responseData : (responseData?.data || []);
 
     const deleteMutation = useMutation({
         mutationFn: adminBlogApi.deletePost,
