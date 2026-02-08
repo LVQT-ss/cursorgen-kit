@@ -35,17 +35,41 @@ exit
 
 ---
 
-## Bước 2: Clone project
+## Bước 2: Setup SSH Key (cho Private Repo)
+
+```bash
+# Tạo SSH key
+ssh-keygen -t ed25519 -C "your-email@gmail.com"
+# Nhấn Enter 3 lần để dùng default
+
+# Xem public key
+cat ~/.ssh/id_ed25519.pub
+```
+
+**Trên GitHub:**
+1. Vào **Settings → SSH and GPG keys → New SSH key**
+2. Paste public key vào → Save
+
+> ℹ️ SSH Key tạo 1 lần, dùng mãi mãi. Không cần làm lại khi update.
+
+---
+
+## Bước 3: Clone project
 
 ```bash
 mkdir -p ~/apps && cd ~/apps
-git clone https://github.com/YOUR_USERNAME/DailyAcc247.git
+git clone git@github.com:YOUR_USERNAME/DailyAcc247.git
 cd DailyAcc247/Backend
+
+# Backend
+git clone git@github.com:levietquocthinh/DailyAcc247_Backend.git
+cd DailyAcc247/Backend
+cd ~/DailyAcc247_Backend
 ```
 
 ---
 
-## Bước 3: Tạo Cloudflare Tunnel
+## Bước 4: Tạo Cloudflare Tunnel
 
 1. Vào https://one.dash.cloudflare.com/
 2. **Networks → Tunnels → Create a tunnel**
@@ -58,7 +82,7 @@ cd DailyAcc247/Backend
 
 ---
 
-## Bước 4: Tạo .env.prod
+## Bước 5: Tạo .env.prod
 
 ```bash
 cp .env.prod.example .env.prod
@@ -77,7 +101,7 @@ TUNNEL_TOKEN=eyJhIjoiNGQ...
 
 ---
 
-## Bước 5: Deploy
+## Bước 6: Deploy
 
 ```bash
 # Build và start
@@ -89,7 +113,7 @@ docker compose -f docker-compose.prod.yml logs -f
 
 ---
 
-## Bước 6: Setup Database
+## Bước 7: Setup Database
 
 ```bash
 # Chạy migrations
@@ -101,10 +125,12 @@ docker compose -f docker-compose.prod.yml exec api npx prisma db seed
 
 ---
 
-## Bước 7: Verify
+## Bước 8: Verify
 
 - **API Health**: https://api.dailyacc247.com/api/v1/health
+- **API Health**: https://api.levietquocthinhapiserver.site/api/v1/health
 - **API Docs**: https://api.dailyacc247.com/api/docs
+- **API Docs**: https://api.levietquocthinhapiserver.site/api/docs
 
 ---
 
@@ -126,3 +152,54 @@ docker compose -f docker-compose.prod.yml exec api npx prisma db seed
 | Tunnel không kết nối | Kiểm tra TUNNEL_TOKEN |
 | API lỗi database | Check DB_PASSWORD khớp |
 | CORS errors | Thêm domain vào ALLOWED_ORIGINS |
+
+---
+
+## 🔄 Update code sau này
+
+**Mỗi lần update:**
+
+```bash
+cd ~/DailyAcc247_Backend
+git pull
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build api
+```
+
+**Nếu cần rebuild hoàn toàn (có lỗi cache):**
+
+```bash
+cd ~/DailyAcc247_Backend
+git pull
+docker compose -f docker-compose.prod.yml down
+docker rmi dailyacc247_backend-api          # Xóa image cũ
+docker builder prune -f                      # Xóa build cache
+docker compose -f docker-compose.prod.yml --env-file .env.prod build --no-cache api
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+# Xóa volume postgres cũ
+docker compose -f docker-compose.prod.yml down
+docker volume rm dailyacc247_backend_postgres_data
+
+# Tạo lại từ đầu
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+docker logs -f dailyacc247_api
+
+**Kiểm tra logs:**
+
+```bash
+docker logs -f dailyacc247_api
+```
+
+**(Optional) Tạo script update 1 lệnh:**
+
+```bash
+echo '#!/bin/bash
+cd ~/DailyAcc247_Backend
+git pull
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build api
+echo "✅ Updated!"' > ~/update.sh
+chmod +x ~/update.sh
+```
+
+Sau này chạy: `~/update.sh`

@@ -39,6 +39,7 @@ lerna-debug.log*
 .env.local
 .env.production
 .env.staging
+.env.prod
 
 # Database
 *.db

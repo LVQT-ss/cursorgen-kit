@@ -1,11 +1,11 @@
 # Production Dockerfile - Multi-stage build
-FROM node:20-alpine AS builder
+FROM node:20-slim AS builder
 
 # Set working directory
 WORKDIR /app
 
 # Install system dependencies for build
-RUN apk add --no-cache python3 make g++
+RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 # Copy package files
 COPY package*.json ./
@@ -26,12 +26,15 @@ RUN npm run build
 # =============================================
 # Production stage
 # =============================================
-FROM node:20-alpine AS production
+FROM node:20-slim AS production
 
 WORKDIR /app
 
-# Install only production system dependencies
-RUN apk add --no-cache postgresql-client curl
+# Install production system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssl \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy package files
 COPY package*.json ./
@@ -45,8 +48,8 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/prisma ./prisma
 
 # Create non-root user
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nestjs -u 1001 -G nodejs
+RUN groupadd -g 1001 nodejs && \
+    useradd -u 1001 -g nodejs nestjs
 
 # Change ownership
 RUN chown -R nestjs:nodejs /app
@@ -60,8 +63,8 @@ ENV PORT=3001
 EXPOSE 3001
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD curl -f http://localhost:3001/api/v1/health || exit 1
 
-# Start production server
-CMD ["node", "dist/main.js"]
+# Start production server - NestJS builds to dist/src/main.js
+CMD ["node", "dist/src/main.js"]
