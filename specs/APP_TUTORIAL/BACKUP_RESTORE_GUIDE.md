@@ -14,8 +14,18 @@ Backend/
     └── restore.sh     # Script restore database
 
 /home/dailyacc247/backups/   # Thư mục lưu backup files (local)
-Cloudflare R2: dailyacc247-backups/   # Cloud storage
+Cloudflare R2: dailyacc247/backups/   # Cloud storage
 ```
+
+---
+
+## 📋 Tóm Tắt Scripts
+
+| Script | Chức năng | Lệnh |
+|--------|-----------|------|
+| `backup.sh` | Backup local only | `./scripts/backup.sh` |
+| `backup-r2.sh` | Backup local + upload R2 | `./scripts/backup-r2.sh` |
+| `restore.sh` | Khôi phục từ backup | `./scripts/restore.sh <filename>` |
 
 ---
 
@@ -131,6 +141,25 @@ Are you sure you want to continue? (yes/no): yes
 
 ### 4. Restart API sau khi restore
 ```bash
+docker restart dailyacc247_api
+```
+
+---
+
+## ☁️ Restore từ R2 Cloud
+
+### Nếu backup chỉ có trên R2:
+```bash
+# Xem danh sách backup trên R2
+rclone lsf r2:dailyacc247/backups/
+
+# Download từ R2 về local
+rclone copy r2:dailyacc247/backups/db_backup_xxx.sql.gz /home/dailyacc247/backups/
+
+# Restore như bình thường
+./scripts/restore.sh db_backup_xxx.sql.gz
+
+# Restart API
 docker restart dailyacc247_api
 ```
 
