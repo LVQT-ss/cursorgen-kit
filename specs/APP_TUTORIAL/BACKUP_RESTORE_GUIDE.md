@@ -9,10 +9,52 @@ Hướng dẫn chi tiết cách backup, restore và thiết lập auto backup ch
 ```
 Backend/
 └── scripts/
-    ├── backup.sh    # Script backup database
-    └── restore.sh   # Script restore database
+    ├── backup.sh      # Script backup local
+    ├── backup-r2.sh   # Script backup + upload to R2
+    └── restore.sh     # Script restore database
 
-/home/dailyacc247/backups/   # Thư mục lưu backup files
+/home/dailyacc247/backups/   # Thư mục lưu backup files (local)
+Cloudflare R2: dailyacc247-backups/   # Cloud storage
+```
+
+---
+
+## ☁️ Thiết Lập Cloudflare R2 (Cloud Backup)
+
+### Bước 1: Tạo R2 Bucket trên Cloudflare
+1. Vào Cloudflare Dashboard → R2
+2. Create bucket: `dailyacc247-backups`
+3. Vào bucket → Settings → R2 API Tokens
+4. Create API Token với permissions: `Object Read & Write`
+5. Lưu lại:
+   - Access Key ID
+   - Secret Access Key
+   - Endpoint URL (dạng `https://xxx.r2.cloudflarestorage.com`)
+
+### Bước 2: Cài đặt rclone trên Ubuntu
+```bash
+# Cài rclone
+sudo apt install rclone -y
+
+# Cấu hình R2
+rclone config
+```
+
+Làm theo hướng dẫn:
+```
+n) New remote
+name> r2
+Storage> s3
+provider> Cloudflare
+access_key_id> YOUR_ACCESS_KEY_ID
+secret_access_key> YOUR_SECRET_ACCESS_KEY
+endpoint> https://YOUR_ACCOUNT_ID.r2.cloudflarestorage.com
+```
+
+### Bước 3: Test kết nối
+```bash
+rclone lsd r2:
+# Phải thấy bucket: dailyacc247-backups
 ```
 
 ---
