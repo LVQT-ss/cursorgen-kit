@@ -4,7 +4,7 @@ import { apiClient } from './client';
 export interface ChatConversation {
     id: string;
     userId: string;
-    status: 'OPEN' | 'CLOSED' | 'PENDING';
+    status: 'OPEN' | 'CLOSED' | 'PENDING' | 'RESOLVED';
     lastMessageAt: string | null;
     unreadCount: number;
     createdAt: string;
