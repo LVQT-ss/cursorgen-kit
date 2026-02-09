@@ -82,7 +82,7 @@ export function LeaderboardBanner() {
 
     return (
         <div className="w-full bg-gradient-to-r from-[#6366F1]/5 via-[#6366F1]/10 to-[#6366F1]/5 dark:from-[#6366F1]/10 dark:via-[#6366F1]/20 dark:to-[#6366F1]/10 border-b border-[#E2E8F0] dark:border-[#27272A] overflow-hidden transition-colors">
-            <div className="relative flex">
+            <div className="relative flex overflow-hidden">
                 <div className="animate-marquee flex whitespace-nowrap py-2">
                     {duplicatedItems.map((item, index) => {
                         const Icon = item.icon;

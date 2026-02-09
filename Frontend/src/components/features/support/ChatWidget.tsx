@@ -203,7 +203,7 @@ export function ChatWidget() {
     // Not authenticated - show login prompt
     if (!isAuthenticated) {
         return (
-            <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end">
+            <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-[9999] flex flex-col items-end max-w-[calc(100vw-2rem)]">
                 {isOpen ? (
                     <Card className="w-[calc(100vw-2rem)] sm:w-[380px] shadow-2xl border-primary/20 p-0 gap-0 overflow-hidden">
                         <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground">
@@ -243,7 +243,7 @@ export function ChatWidget() {
     }
 
     return (
-        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end">
+        <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-[9999] flex flex-col items-end max-w-[calc(100vw-2rem)]">
             {isOpen ? (
                 <Card className="w-[calc(100vw-2rem)] sm:w-[380px] shadow-2xl border-primary/20 p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-sm">
                     <CardHeader className="flex flex-row items-center justify-between p-4 bg-primary text-primary-foreground">

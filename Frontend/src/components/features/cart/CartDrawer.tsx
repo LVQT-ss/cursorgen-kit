@@ -8,7 +8,6 @@ import {
     SheetContent,
     SheetHeader,
     SheetTitle,
-    SheetTrigger,
     SheetDescription
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -18,22 +17,26 @@ import { CartItem } from './CartItem';
 import { CartSummary } from './CartSummary';
 
 export function CartDrawer() {
-    const { items, totalPrice } = useCartStore();
+    const { items, totalPrice, isCartOpen, openCart, closeCart } = useCartStore();
     const itemCount = items.length;
 
     return (
-        <Sheet>
-            <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative">
-                    <ShoppingCart className="h-5 w-5" />
-                    <span className="sr-only">Cart</span>
-                    {itemCount > 0 && (
-                        <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-primary text-[10px] font-bold text-primary-foreground flex items-center justify-center">
-                            {itemCount}
-                        </span>
-                    )}
-                </Button>
-            </SheetTrigger>
+        <Sheet open={isCartOpen} onOpenChange={(open) => open ? openCart() : closeCart()}>
+            {/* Desktop trigger - hidden on mobile (md:block) */}
+            <Button
+                variant="ghost"
+                size="icon"
+                className="relative hidden md:flex"
+                onClick={openCart}
+            >
+                <ShoppingCart className="h-5 w-5" />
+                <span className="sr-only">Cart</span>
+                {itemCount > 0 && (
+                    <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-primary text-[10px] font-bold text-primary-foreground flex items-center justify-center">
+                        {itemCount}
+                    </span>
+                )}
+            </Button>
             <SheetContent className="flex w-full flex-col sm:max-w-md">
                 <SheetHeader>
                     <SheetTitle>Shopping Cart ({itemCount})</SheetTitle>
@@ -51,11 +54,9 @@ export function CartDrawer() {
                                 Browse our products and add them to your cart.
                             </p>
                         </div>
-                        <SheetTrigger asChild>
-                            <Button variant="outline" className="mt-4">
-                                Continue Shopping
-                            </Button>
-                        </SheetTrigger>
+                        <Button variant="outline" className="mt-4" onClick={closeCart}>
+                            Continue Shopping
+                        </Button>
                     </div>
                 ) : (
                     <>
@@ -70,13 +71,11 @@ export function CartDrawer() {
                         <div className="space-y-4 pt-4">
                             <Separator />
                             <CartSummary total={totalPrice()} />
-                            <SheetTrigger asChild>
-                                <Link href="/checkout">
-                                    <Button className="w-full" size="lg">
-                                        Proceed to Checkout
-                                    </Button>
-                                </Link>
-                            </SheetTrigger>
+                            <Link href="/checkout" onClick={closeCart}>
+                                <Button className="w-full" size="lg">
+                                    Proceed to Checkout
+                                </Button>
+                            </Link>
                         </div>
                     </>
                 )}

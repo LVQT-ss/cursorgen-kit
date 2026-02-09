@@ -196,7 +196,7 @@ export default function OrderSuccessPage() {
                     {/* Action Buttons */}
                     <div className="flex flex-col sm:flex-row gap-4">
                         <Button asChild className="flex-1">
-                            <Link href="/profile/orders">
+                            <Link href="/orders">
                                 <ShoppingBag className="w-4 h-4 mr-2" />
                                 View All Orders
                             </Link>
@@ -219,7 +219,7 @@ export default function OrderSuccessPage() {
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center">
                             <Button asChild>
-                                <Link href="/profile/orders">View My Orders</Link>
+                                <Link href="/orders">View My Orders</Link>
                             </Button>
                             <Button asChild variant="outline">
                                 <Link href="/">

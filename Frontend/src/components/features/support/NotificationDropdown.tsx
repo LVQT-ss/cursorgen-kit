@@ -14,8 +14,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { useNotifications } from '@/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
-import { vi } from 'date-fns/locale';
+import { vi, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { useLocale } from 'next-intl';
 
 // Notification type icons
 const TYPE_ICONS: Record<string, string> = {
@@ -28,15 +29,50 @@ const TYPE_ICONS: Record<string, string> = {
     REFUND_REQUEST: '💸',
 };
 
+// i18n text
+const texts = {
+    vi: {
+        notifications: 'Thông báo',
+        new: 'mới',
+        markAllRead: 'Đánh dấu đã đọc',
+        noNotifications: 'Chưa có thông báo',
+        viewAll: 'Xem tất cả thông báo',
+    },
+    en: {
+        notifications: 'Notifications',
+        new: 'new',
+        markAllRead: 'Mark all as read',
+        noNotifications: 'No notifications',
+        viewAll: 'View all notifications',
+    }
+};
+
 export function NotificationDropdown() {
+    const locale = useLocale() as 'vi' | 'en';
+    const t = texts[locale] || texts.en;
+    const dateLocale = locale === 'vi' ? vi : enUS;
+
     const { notifications, unreadCount, markAsRead, markAllAsRead, isConnected } = useNotifications();
+
+    // Get title and message based on current locale
+    const getTitle = (notification: any) => {
+        return locale === 'vi'
+            ? (notification.titleVi || notification.titleEn)
+            : (notification.titleEn || notification.titleVi);
+    };
+
+    const getMessage = (notification: any) => {
+        return locale === 'vi'
+            ? (notification.messageVi || notification.messageEn)
+            : (notification.messageEn || notification.messageVi);
+    };
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
                     <Bell className="h-5 w-5" />
-                    <span className="sr-only">Notifications</span>
+                    <span className="sr-only">{t.notifications}</span>
                     {unreadCount > 0 && (
                         <Badge
                             variant="destructive"
@@ -57,10 +93,10 @@ export function NotificationDropdown() {
             <DropdownMenuContent className="w-80" align="end">
                 <DropdownMenuLabel className="flex justify-between items-center">
                     <span className="flex items-center gap-2">
-                        Thông báo
+                        {t.notifications}
                         {unreadCount > 0 && (
                             <Badge variant="secondary" className="text-xs h-5">
-                                {unreadCount} mới
+                                {unreadCount} {t.new}
                             </Badge>
                         )}
                     </span>
@@ -71,7 +107,7 @@ export function NotificationDropdown() {
                             onClick={markAllAsRead}
                             className="h-auto px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
                         >
-                            Đánh dấu đã đọc
+                            {t.markAllRead}
                         </Button>
                     )}
                 </DropdownMenuLabel>
@@ -80,7 +116,7 @@ export function NotificationDropdown() {
                     {notifications.length === 0 ? (
                         <div className="p-6 text-center text-sm text-muted-foreground">
                             <Bell className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                            <p>Chưa có thông báo</p>
+                            <p>{t.noNotifications}</p>
                         </div>
                     ) : (
                         notifications.slice(0, 20).map(notification => (
@@ -100,19 +136,19 @@ export function NotificationDropdown() {
                                         <span className="text-base">
                                             {TYPE_ICONS[notification.type] || '🔔'}
                                         </span>
-                                        {notification.titleVi || notification.titleEn}
+                                        {getTitle(notification)}
                                     </span>
                                     {!notification.isRead && (
                                         <span className="h-2 w-2 rounded-full bg-primary flex-shrink-0 mt-1" />
                                     )}
                                 </div>
                                 <p className="text-xs text-muted-foreground line-clamp-2">
-                                    {notification.messageVi || notification.messageEn}
+                                    {getMessage(notification)}
                                 </p>
                                 <span className="text-[10px] text-muted-foreground">
                                     {formatDistanceToNow(new Date(notification.createdAt), {
                                         addSuffix: true,
-                                        locale: vi
+                                        locale: dateLocale
                                     })}
                                 </span>
                             </DropdownMenuItem>
@@ -124,7 +160,7 @@ export function NotificationDropdown() {
                         <DropdownMenuSeparator />
                         <div className="p-2 text-center">
                             <Button variant="ghost" size="sm" className="text-xs w-full">
-                                Xem tất cả thông báo
+                                {t.viewAll}
                             </Button>
                         </div>
                     </>

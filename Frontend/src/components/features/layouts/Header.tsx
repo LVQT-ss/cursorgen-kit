@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Menu, Search, ShieldCheck } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Menu, Search, ShieldCheck, X, Wallet, ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from '@/components/ui/sheet';
@@ -13,6 +13,7 @@ import { CartDrawer } from '@/components/features/cart/CartDrawer';
 import { NotificationDropdown } from '@/components/features/support/NotificationDropdown';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
+import { useAuthStore } from '@/stores/auth.store';
 
 const navigation = [
     { name: 'Accounts', href: '/accounts' },
@@ -25,109 +26,205 @@ const navigation = [
 
 export function Header() {
     const pathname = usePathname();
+    const router = useRouter();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const { user, isAuthenticated, wallet } = useAuthStore();
+    const walletBalance = wallet?.balance ?? user?.walletBalance ?? 0;
+
+    // Check if we're on a product detail page (pattern: /accounts/[slug] or /vi/accounts/[slug])
+    const isProductDetailPage = /\/(en|vi)?\/accounts\/[^/]+$/.test(pathname) && !pathname.endsWith('/accounts');
+
+    const formatBalance = (amount: number) => {
+        return new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
+    };
+
+    const handleSearch = () => {
+        if (searchQuery.trim()) {
+            router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+            setSearchOpen(false);
+            setSearchQuery('');
+        } else {
+            // Go to search page even without query
+            router.push('/search');
+            setSearchOpen(false);
+        }
+    };
+
+    const handleBack = () => {
+        router.back();
+    };
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="container flex h-16 items-center">
-                {/* Mobile Menu */}
-                <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-                    <SheetTrigger asChild>
-                        <Button variant="ghost" className="mr-2 px-0 text-base hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 md:hidden">
-                            <Menu className="h-6 w-6" />
-                            <span className="sr-only">Toggle Menu</span>
+            <div className="container flex h-14 items-center justify-between gap-2">
+                {/* Left: Back button (product detail) or Logo */}
+                <div className="flex items-center gap-2">
+                    {/* Mobile: Back button on product detail, nothing otherwise */}
+                    {isProductDetailPage ? (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="md:hidden shrink-0"
+                            onClick={handleBack}
+                        >
+                            <ArrowLeft className="h-5 w-5" />
+                            <span className="sr-only">Back</span>
                         </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="w-[280px] p-0 flex flex-col">
-                        <SheetHeader className="border-b px-4 py-3">
-                            <SheetTitle className="text-left">Menu</SheetTitle>
-                        </SheetHeader>
+                    ) : null}
 
-                        <div className="flex-1 overflow-y-auto px-4 py-4">
-                            {/* Logo */}
-                            <Link
-                                href="/"
-                                className="flex items-center gap-2 font-bold text-xl mb-6"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                <ShieldCheck className="h-6 w-6" /> DailyAcc247
-                            </Link>
+                    {/* Desktop: Menu Trigger */}
+                    <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                        <SheetTrigger asChild>
+                            <Button variant="ghost" size="icon" className="hidden md:flex shrink-0">
+                                <Menu className="h-5 w-5" />
+                                <span className="sr-only">Menu</span>
+                            </Button>
+                        </SheetTrigger>
+                        <SheetContent side="left" className="w-[280px] p-0 flex flex-col">
+                            <SheetHeader className="border-b px-4 py-3">
+                                <SheetTitle className="text-left">Menu</SheetTitle>
+                            </SheetHeader>
 
-                            {/* Navigation */}
-                            <nav className="flex flex-col gap-1">
-                                {navigation.map((item) => (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className={`px-3 py-2.5 rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground ${pathname === item.href
-                                            ? 'bg-accent text-accent-foreground'
-                                            : 'text-muted-foreground'
-                                            }`}
-                                    >
-                                        {item.name}
-                                    </Link>
-                                ))}
-                            </nav>
-                        </div>
+                            <div className="flex-1 overflow-y-auto px-4 py-4">
+                                {/* Logo in sidebar */}
+                                <Link
+                                    href="/"
+                                    className="flex items-center gap-2 font-bold text-xl mb-6"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                >
+                                    <ShieldCheck className="h-6 w-6" /> DailyAcc247
+                                </Link>
 
-                        {/* Footer with toggles */}
-                        <div className="border-t px-4 py-3 flex items-center gap-2 bg-muted/30">
-                            <ThemeToggle />
-                            <LanguageToggle />
-                        </div>
-                    </SheetContent>
-                </Sheet>
+                                {/* Navigation */}
+                                <nav className="flex flex-col gap-1">
+                                    {navigation.map((item) => (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            onClick={() => setMobileMenuOpen(false)}
+                                            className={`px-3 py-2.5 rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground ${pathname === item.href
+                                                ? 'bg-accent text-accent-foreground'
+                                                : 'text-muted-foreground'
+                                                }`}
+                                        >
+                                            {item.name}
+                                        </Link>
+                                    ))}
+                                </nav>
+                            </div>
 
-                {/* Desktop Logo */}
-                <div className="mr-4 hidden md:flex">
-                    <Link href="/" className="mr-6 flex items-center gap-2 font-bold text-xl">
-                        <ShieldCheck className="h-6 w-6" /> DailyAcc247
+                            {/* Footer with toggles */}
+                            <div className="border-t px-4 py-3 flex items-center gap-2 bg-muted/30">
+                                <ThemeToggle />
+                                <LanguageToggle />
+                            </div>
+                        </SheetContent>
+                    </Sheet>
+
+                    {/* Logo - Always visible on desktop, hidden on mobile product detail */}
+                    <Link
+                        href="/"
+                        className={`flex items-center gap-1.5 font-bold shrink-0 ${isProductDetailPage ? 'hidden md:flex' : ''}`}
+                    >
+                        <ShieldCheck className="h-5 w-5" />
+                        <span className="hidden sm:inline text-lg">DailyAcc247</span>
                     </Link>
-                    <nav className="flex items-center gap-6 text-sm">
-                        {navigation.map((item) => (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className={`transition-colors hover:text-foreground/80 ${pathname === item.href ? 'text-foreground' : 'text-foreground/60'
-                                    }`}
-                            >
-                                {item.name}
-                            </Link>
-                        ))}
-                    </nav>
                 </div>
 
-                {/* Actions */}
-                <div className="flex flex-1 items-center justify-end space-x-2">
-                    <div className="w-full flex-1 md:w-auto md:flex-none">
-                        <div className="relative">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                {/* Center: Desktop Navigation */}
+                <nav className="hidden md:flex items-center gap-4 text-sm">
+                    {navigation.map((item) => (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className={`transition-colors hover:text-foreground/80 whitespace-nowrap ${pathname === item.href ? 'text-foreground font-medium' : 'text-foreground/60'
+                                }`}
+                        >
+                            {item.name}
+                        </Link>
+                    ))}
+                </nav>
+
+                {/* Right: Actions */}
+                <div className="flex items-center gap-1 sm:gap-2">
+                    {/* Search - Icon on mobile, input on desktop */}
+                    {searchOpen ? (
+                        <div className="absolute inset-x-0 top-0 z-50 flex h-14 items-center gap-2 bg-background px-4 border-b">
                             <Input
                                 type="search"
-                                placeholder="Search..."
-                                className="h-9 w-full rounded-md border border-input bg-background pl-8 sm:w-[300px] md:w-[200px]"
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                        const query = e.currentTarget.value;
-                                        window.location.href = `/accounts?search=${encodeURIComponent(query)}`;
-                                    }
-                                }}
+                                placeholder="Tìm kiếm..."
+                                autoFocus
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                                className="flex-1 h-9"
                             />
+                            <Button variant="ghost" size="icon" onClick={() => setSearchOpen(false)}>
+                                <X className="h-5 w-5" />
+                            </Button>
                         </div>
-                    </div>
+                    ) : (
+                        <>
+                            {/* Mobile: Search icon - navigate to search page */}
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="shrink-0"
+                                onClick={() => router.push('/search')}
+                            >
+                                <Search className="h-5 w-5" />
+                            </Button>
 
-                    {/* Language Toggle */}
+                            {/* Desktop: Search input */}
+                            <div className="hidden md:block relative">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    placeholder="Search..."
+                                    className="h-9 w-[180px] lg:w-[240px] pl-8"
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            const query = e.currentTarget.value;
+                                            router.push(`/search?q=${encodeURIComponent(query)}`);
+                                        }
+                                    }}
+                                />
+                            </div>
+                        </>
+                    )}
+
+                    {/* Mobile: Wallet Balance (show if authenticated) */}
+                    {isAuthenticated && (
+                        <Link
+                            href="/wallet"
+                            className="flex items-center gap-1 text-xs font-medium text-primary md:hidden px-2 py-1 rounded-md bg-primary/10"
+                        >
+                            <Wallet className="h-3.5 w-3.5" />
+                            <span>{formatBalance(walletBalance)}</span>
+                        </Link>
+                    )}
+
+                    {/* Language Toggle - Always visible */}
                     <LanguageToggle />
 
-                    {/* Theme Toggle */}
+                    {/* Theme Toggle - Always visible */}
                     <ThemeToggle />
 
-                    <NotificationDropdown />
+                    {/* Notifications - Hidden on small mobile */}
+                    <div className="hidden sm:block">
+                        <NotificationDropdown />
+                    </div>
 
+                    {/* Cart - Now controlled via store, desktop only trigger */}
                     <CartDrawer />
 
-                    <UserMenu />
+                    {/* User Menu - Hidden on mobile, shown on desktop */}
+                    <div className="hidden md:block">
+                        <UserMenu />
+                    </div>
                 </div>
             </div>
         </header>

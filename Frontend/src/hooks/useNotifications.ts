@@ -19,6 +19,15 @@ interface UseNotificationsReturn {
     markAllAsRead: () => void;
 }
 
+// Helper to get current locale from URL path
+const getCurrentLocale = (): 'vi' | 'en' => {
+    if (typeof window !== 'undefined') {
+        const path = window.location.pathname;
+        if (path.startsWith('/vi')) return 'vi';
+    }
+    return 'en'; // Default to English
+};
+
 export function useNotifications(): UseNotificationsReturn {
     const socketRef = useRef<Socket | null>(null);
     const { user, tokens, notifications: storeNotifications, refreshUser } = useAuthStore();
@@ -58,9 +67,14 @@ export function useNotifications(): UseNotificationsReturn {
                 return [payload.notification, ...prev];
             });
 
-            // Show toast notification
-            const title = payload.notification.titleVi || payload.notification.titleEn;
-            const message = payload.notification.messageVi || payload.notification.messageEn;
+            // Get title/message based on current locale
+            const locale = getCurrentLocale();
+            const title = locale === 'vi'
+                ? (payload.notification.titleVi || payload.notification.titleEn)
+                : (payload.notification.titleEn || payload.notification.titleVi);
+            const message = locale === 'vi'
+                ? (payload.notification.messageVi || payload.notification.messageEn)
+                : (payload.notification.messageEn || payload.notification.messageVi);
 
             // Different toast styles based on type
             switch (payload.notification.type) {

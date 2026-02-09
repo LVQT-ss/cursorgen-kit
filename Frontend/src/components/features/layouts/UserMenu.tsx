@@ -47,16 +47,16 @@ export function UserMenu() {
     if (!isAuthenticated || !user) {
         return (
             <div className={cn(
-                "flex items-center gap-2",
+                "flex items-center gap-1",
                 "animate-in fade-in duration-200"
             )}>
                 <Link href="/login">
-                    <Button variant="ghost" size="sm">
+                    <Button variant="ghost" size="sm" className="px-2 text-xs sm:text-sm sm:px-3">
                         Login
                     </Button>
                 </Link>
                 <Link href="/register">
-                    <Button size="sm">Register</Button>
+                    <Button size="sm" className="px-2 text-xs sm:text-sm sm:px-3">Register</Button>
                 </Link>
             </div>
         );
@@ -64,13 +64,13 @@ export function UserMenu() {
 
     return (
         <div className={cn(
-            "flex items-center gap-3",
+            "flex items-center gap-1 sm:gap-2",
             "animate-in fade-in duration-200"
         )}>
-            {/* Wallet Balance Badge */}
-            <Link href="/wallet/deposit" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
+            {/* Wallet Balance Badge - Hidden on mobile, visible from md+ */}
+            <Link href="/wallet/deposit" className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
                 <Wallet className="h-4 w-4 text-primary" />
-                <span className="text-sm font-semibold text-primary">
+                <span className="text-xs font-semibold text-primary">
                     {formatCurrency(user.walletBalance || 0)}
                 </span>
             </Link>

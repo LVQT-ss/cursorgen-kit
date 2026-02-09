@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useCachedProducts } from '@/hooks/useCachedProducts';
 import { ProductGrid } from '@/components/features/product/ProductGrid';
-import { ProductFilter } from '@/components/features/product/ProductFilter';
+import { FilterDrawer } from '@/components/features/product/FilterDrawer';
 
 // Separate component to use searchParams
 function ProductContent() {
@@ -34,41 +34,33 @@ function ProductContent() {
 
 export default function AccountsPage() {
     return (
-        <div className="container py-8">
+        <div className="container py-4 sm:py-8">
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4 }}
-                className="flex flex-col gap-4 mb-8"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6"
             >
-                <h1 className="text-3xl font-bold tracking-tight">Game Accounts</h1>
-                <p className="text-muted-foreground">
-                    Premium game accounts with instant delivery and full warranty.
-                </p>
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Game Accounts</h1>
+                    <p className="text-muted-foreground text-sm sm:text-base">
+                        Premium game accounts with instant delivery and full warranty.
+                    </p>
+                </div>
+                <Suspense fallback={null}>
+                    <FilterDrawer />
+                </Suspense>
             </motion.div>
 
-            <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
-                <motion.div
-                    initial={{ opacity: 0, x: -30 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: 0.1 }}
-                    className="hidden lg:block"
-                >
-                    <Suspense fallback={<div>Loading filters...</div>}>
-                        <ProductFilter />
-                    </Suspense>
-                </motion.div>
-
-                <motion.div
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.2 }}
-                >
-                    <Suspense fallback={<div>Loading products...</div>}>
-                        <ProductContent />
-                    </Suspense>
-                </motion.div>
-            </div>
+            <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 }}
+            >
+                <Suspense fallback={<div>Loading products...</div>}>
+                    <ProductContent />
+                </Suspense>
+            </motion.div>
         </div>
     );
 }

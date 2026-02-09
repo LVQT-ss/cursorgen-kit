@@ -10,7 +10,11 @@ import { productsApi } from '@/lib/api/products.api';
 import type { Category } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 
-export function ProductFilter() {
+interface ProductFilterProps {
+    onFilterApply?: () => void;
+}
+
+export function ProductFilter({ onFilterApply }: ProductFilterProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -31,6 +35,7 @@ export function ProductFilter() {
         else params.set('categoryId', val);
         params.set('page', '1'); // Reset page
         router.push(`?${params.toString()}`);
+        onFilterApply?.();
     };
 
     const applyPriceFilter = () => {
@@ -42,6 +47,7 @@ export function ProductFilter() {
         else params.delete('maxPrice');
 
         router.push(`?${params.toString()}`);
+        onFilterApply?.();
     };
 
     return (
