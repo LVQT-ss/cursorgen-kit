@@ -672,19 +672,28 @@ model Cs2Skin {
   name           String
   marketHashName String @unique @map("market_hash_name")
 
+  // Admin selling price
   price         Decimal  @db.Decimal(15, 2)
   originalPrice Decimal? @map("original_price") @db.Decimal(15, 2)
   currency      String   @default("VND")
 
+  // Market reference prices (from Skinport API)
+  marketPriceUsd Decimal? @map("market_price_usd") @db.Decimal(15, 2)
+  marketPriceVnd Decimal? @map("market_price_vnd") @db.Decimal(15, 2)
+
   // Category link
   categoryId String? @map("category_id")
 
-  weapon   String
-  skinType String   @map("skin_type")
-  exterior String
-  rarity   String   @default("Mil-Spec")
-  statTrak Boolean  @default(false) @map("stat_trak")
-  float    Decimal? @db.Decimal(10, 8)
+  weapon      String
+  skinType    String   @map("skin_type")
+  exterior    String
+  rarity      String   @default("Mil-Spec")
+  rarityColor String?  @map("rarity_color")
+  statTrak    Boolean  @default(false) @map("stat_trak")
+  float       Decimal? @db.Decimal(10, 8)
+
+  description String? @db.Text
+  collection  String?
 
   image       String?
   inspectLink String? @map("inspect_link")
@@ -702,6 +711,7 @@ model Cs2Skin {
   @@index([skinType])
   @@index([rarity])
   @@index([isAvailable])
+  @@index([marketHashName])
   @@map("cs2_skins")
 }
 

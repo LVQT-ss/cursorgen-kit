@@ -49,5 +49,38 @@ export const adminSkinsApi = {
     // Confirm trade offer sent/completed
     async completeTrade(requestId: string) {
         return apiClient.patch(`/skins/admin/requests/${requestId}`, { status: 'COMPLETED' });
-    }
+    },
+
+    // --- Catalog (full 15k skins with server-side pagination) ---
+
+    async searchCatalog(params: {
+        search?: string;
+        weapon?: string;
+        rarity?: string;
+        exterior?: string;
+        isAvailable?: boolean;
+        page?: number;
+        limit?: number;
+    }) {
+        const query = new URLSearchParams();
+        if (params.search) query.set('search', params.search);
+        if (params.weapon) query.set('weapon', params.weapon);
+        if (params.rarity) query.set('rarity', params.rarity);
+        if (params.exterior) query.set('exterior', params.exterior);
+        if (params.isAvailable !== undefined) query.set('isAvailable', String(params.isAvailable));
+        if (params.page) query.set('page', String(params.page));
+        if (params.limit) query.set('limit', String(params.limit));
+        const res = await apiClient.get<any>(`/skins/admin/catalog?${query.toString()}`);
+        return res.data || res;
+    },
+
+    async getFilterOptions() {
+        const res = await apiClient.get<any>('/skins/admin/filters');
+        return res.data || res;
+    },
+
+    async syncPrices() {
+        const res = await apiClient.post<any>('/skins/admin/sync-prices');
+        return res.data || res;
+    },
 };

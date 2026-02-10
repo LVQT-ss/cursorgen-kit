@@ -23,7 +23,7 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/utils';
-import { Check, ExternalLink, Loader2, Plus, Edit, Trash2, Package, ShoppingCart, Search } from 'lucide-react';
+import { Check, ExternalLink, Loader2, Plus, Edit, Trash2, Package, ShoppingCart, Search, Database, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function SkinsAdminPage() {
@@ -32,6 +32,25 @@ export default function SkinsAdminPage() {
     const [search, setSearch] = useState('');
     const [showAddModal, setShowAddModal] = useState(false);
     const [editingSkin, setEditingSkin] = useState<any>(null);
+
+    // Catalog state
+    const [catalogSearch, setCatalogSearch] = useState('');
+    const [catalogSearchDebounced, setCatalogSearchDebounced] = useState('');
+    const [catalogPage, setCatalogPage] = useState(1);
+    const [catalogWeapon, setCatalogWeapon] = useState('');
+    const [catalogRarity, setCatalogRarity] = useState('');
+    const [catalogExterior, setCatalogExterior] = useState('');
+    const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+    const [editingPriceValue, setEditingPriceValue] = useState(0);
+
+    // Debounce catalog search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setCatalogSearchDebounced(catalogSearch);
+            setCatalogPage(1);
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [catalogSearch]);
 
     // Fetch skins inventory
     const { data: skins, isLoading: loadingSkins } = useQuery({
@@ -44,6 +63,33 @@ export default function SkinsAdminPage() {
         queryKey: ['admin-skins-requests'],
         queryFn: adminSkinsApi.getTradeRequests,
     });
+
+    // Fetch catalog (server-side paginated)
+    const { data: catalogData, isLoading: loadingCatalog } = useQuery({
+        queryKey: ['admin-skins-catalog', catalogSearchDebounced, catalogWeapon, catalogRarity, catalogExterior, catalogPage],
+        queryFn: () => adminSkinsApi.searchCatalog({
+            search: catalogSearchDebounced || undefined,
+            weapon: catalogWeapon || undefined,
+            rarity: catalogRarity || undefined,
+            exterior: catalogExterior || undefined,
+            page: catalogPage,
+            limit: 20,
+        }),
+        enabled: activeTab === 'catalog',
+    });
+
+    // Fetch filter options
+    const { data: filterOptions } = useQuery({
+        queryKey: ['admin-skins-filters'],
+        queryFn: adminSkinsApi.getFilterOptions,
+        enabled: activeTab === 'catalog',
+    });
+
+    const catalogSkins = catalogData?.data || [];
+    const catalogMeta = catalogData?.meta || { total: 0, page: 1, limit: 20, totalPages: 0 };
+    const weapons: string[] = filterOptions?.weapons || [];
+    const rarities: string[] = filterOptions?.rarities || [];
+    const exteriors: string[] = filterOptions?.exteriors || [];
 
     const skinList = Array.isArray(skins) ? skins : [];
     const requestList = Array.isArray(requests) ? requests : [];
@@ -89,6 +135,31 @@ export default function SkinsAdminPage() {
             completeTrade.mutate(id);
         }
     };
+
+    // Set price for catalog skin
+    const updateSkinPrice = useMutation({
+        mutationFn: ({ id, price }: { id: string; price: number }) =>
+            adminSkinsApi.update(id, { price }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-catalog'] });
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+            setEditingPriceId(null);
+            toast.success('Price updated');
+        },
+        onError: () => toast.error('Failed to update price'),
+    });
+
+    // Toggle availability from catalog
+    const toggleCatalogAvailability = useMutation({
+        mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
+            adminSkinsApi.updateAvailability(id, isAvailable),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-catalog'] });
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+            toast.success('Availability updated');
+        },
+        onError: () => toast.error('Failed to update'),
+    });
 
     return (
         <div className="space-y-6">
@@ -140,8 +211,8 @@ export default function SkinsAdminPage() {
                         <div className="flex items-center gap-3">
                             <span className="text-2xl">💰</span>
                             <div>
-                                <div className="text-2xl font-bold">{formatCurrency(skinList.reduce((acc: number, s: any) => acc + (s.price || 0), 0))}</div>
-                                <div className="text-xs text-muted-foreground">Total Value</div>
+                                <div className="text-2xl font-bold">{formatCurrency(skinList.filter((s: any) => s.isAvailable).reduce((acc: number, s: any) => acc + Number(s.price || 0), 0))}</div>
+                                <div className="text-xs text-muted-foreground">Inventory Value</div>
                             </div>
                         </div>
                     </CardContent>
@@ -153,6 +224,10 @@ export default function SkinsAdminPage() {
                     <TabsTrigger value="inventory" className="gap-2">
                         <Package className="h-4 w-4" />
                         Inventory ({skinList.length})
+                    </TabsTrigger>
+                    <TabsTrigger value="catalog" className="gap-2">
+                        <Database className="h-4 w-4" />
+                        Catalog ({catalogMeta.total.toLocaleString()})
                     </TabsTrigger>
                     <TabsTrigger value="trades" className="gap-2">
                         <ShoppingCart className="h-4 w-4" />
@@ -248,6 +323,176 @@ export default function SkinsAdminPage() {
                             </TableBody>
                         </Table>
                     </div>
+                </TabsContent>
+
+                {/* CATALOG TAB */}
+                <TabsContent value="catalog" className="space-y-4">
+                    <div className="flex flex-wrap gap-3">
+                        <div className="relative flex-1 min-w-[200px]">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search all 15k skins by name, weapon..."
+                                value={catalogSearch}
+                                onChange={(e) => setCatalogSearch(e.target.value)}
+                                className="pl-9"
+                            />
+                        </div>
+                        <Select value={catalogWeapon || 'all'} onValueChange={(v) => { setCatalogWeapon(v === 'all' ? '' : v); setCatalogPage(1); }}>
+                            <SelectTrigger className="w-[160px]">
+                                <SelectValue placeholder="Weapon" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Weapons</SelectItem>
+                                {weapons.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={catalogRarity || 'all'} onValueChange={(v) => { setCatalogRarity(v === 'all' ? '' : v); setCatalogPage(1); }}>
+                            <SelectTrigger className="w-[160px]">
+                                <SelectValue placeholder="Rarity" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Rarities</SelectItem>
+                                {rarities.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={catalogExterior || 'all'} onValueChange={(v) => { setCatalogExterior(v === 'all' ? '' : v); setCatalogPage(1); }}>
+                            <SelectTrigger className="w-[160px]">
+                                <SelectValue placeholder="Exterior" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Exteriors</SelectItem>
+                                {exteriors.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Image</TableHead>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Weapon</TableHead>
+                                    <TableHead>Rarity</TableHead>
+                                    <TableHead>Market Price (USD)</TableHead>
+                                    <TableHead>Selling Price (VND)</TableHead>
+                                    <TableHead>Available</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {loadingCatalog ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="text-center h-24">
+                                            <Loader2 className="h-6 w-6 animate-spin mx-auto" />
+                                        </TableCell>
+                                    </TableRow>
+                                ) : catalogSkins.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
+                                            No skins found.
+                                        </TableCell>
+                                    </TableRow>
+                                ) : (
+                                    catalogSkins.map((skin: any) => (
+                                        <TableRow key={skin.id} className={skin.isAvailable ? 'bg-green-500/5' : ''}>
+                                            <TableCell>
+                                                <img
+                                                    src={skin.image}
+                                                    alt={skin.name}
+                                                    className="w-16 h-12 object-contain rounded bg-slate-100"
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="font-medium text-sm">{skin.name}</div>
+                                                <div className="text-xs text-muted-foreground">{skin.exterior}</div>
+                                            </TableCell>
+                                            <TableCell className="text-sm">{skin.weapon}</TableCell>
+                                            <TableCell>
+                                                <Badge variant="outline" style={{ borderColor: skin.rarityColor || undefined, color: skin.rarityColor || undefined }}>
+                                                    {skin.rarity}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-sm text-muted-foreground">
+                                                {skin.marketPriceUsd
+                                                    ? `$${Number(skin.marketPriceUsd).toFixed(2)}`
+                                                    : <span className="text-xs italic">N/A</span>}
+                                            </TableCell>
+                                            <TableCell>
+                                                {editingPriceId === skin.id ? (
+                                                    <div className="flex items-center gap-1">
+                                                        <Input
+                                                            type="number"
+                                                            value={editingPriceValue}
+                                                            onChange={(e) => setEditingPriceValue(Number(e.target.value))}
+                                                            className="w-32 h-8 text-sm"
+                                                            autoFocus
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter') updateSkinPrice.mutate({ id: skin.id, price: editingPriceValue });
+                                                                if (e.key === 'Escape') setEditingPriceId(null);
+                                                            }}
+                                                        />
+                                                        <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => updateSkinPrice.mutate({ id: skin.id, price: editingPriceValue })}>
+                                                            <Check className="h-3 w-3" />
+                                                        </Button>
+                                                    </div>
+                                                ) : (
+                                                    <button
+                                                        className="text-sm font-medium text-green-600 hover:underline cursor-pointer flex items-center gap-1"
+                                                        onClick={() => { setEditingPriceId(skin.id); setEditingPriceValue(Number(skin.price) || 0); }}
+                                                    >
+                                                        <DollarSign className="h-3 w-3" />
+                                                        {Number(skin.price) > 0 ? formatCurrency(Number(skin.price)) : <span className="text-orange-500 italic">Set price</span>}
+                                                    </button>
+                                                )}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Switch
+                                                    checked={skin.isAvailable}
+                                                    onCheckedChange={(checked) => {
+                                                        if (checked && Number(skin.price) <= 0) {
+                                                            toast.error('Set a price before enabling this skin');
+                                                            return;
+                                                        }
+                                                        toggleCatalogAvailability.mutate({ id: skin.id, isAvailable: checked });
+                                                    }}
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+
+                    {/* Pagination */}
+                    {catalogMeta.totalPages > 1 && (
+                        <div className="flex items-center justify-between">
+                            <div className="text-sm text-muted-foreground">
+                                Showing {((catalogMeta.page - 1) * catalogMeta.limit) + 1}–{Math.min(catalogMeta.page * catalogMeta.limit, catalogMeta.total)} of {catalogMeta.total.toLocaleString()} skins
+                            </div>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={catalogPage <= 1}
+                                    onClick={() => setCatalogPage(p => p - 1)}
+                                >
+                                    <ChevronLeft className="h-4 w-4 mr-1" /> Previous
+                                </Button>
+                                <div className="flex items-center px-3 text-sm">
+                                    Page {catalogMeta.page} / {catalogMeta.totalPages}
+                                </div>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={catalogPage >= catalogMeta.totalPages}
+                                    onClick={() => setCatalogPage(p => p + 1)}
+                                >
+                                    Next <ChevronRight className="h-4 w-4 ml-1" />
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </TabsContent>
 
                 {/* TRADE REQUESTS TAB */}

@@ -19,6 +19,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:test-seed": "tsx test-seed.ts",
     "db:studio": "prisma studio",
+    "db:import-skins": "tsx scripts/import-cs2-skins.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

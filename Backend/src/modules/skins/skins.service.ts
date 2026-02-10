@@ -23,6 +23,87 @@ export class SkinsService {
         });
     }
 
+    /**
+     * Admin: Search full catalog with server-side pagination
+     * This searches ALL 33k skins, not just available ones
+     */
+    async findAllAdmin(params: {
+        search?: string;
+        weapon?: string;
+        rarity?: string;
+        exterior?: string;
+        isAvailable?: boolean;
+        page?: number;
+        limit?: number;
+    }) {
+        const { search, weapon, rarity, exterior, isAvailable, page = 1, limit = 20 } = params;
+        const skip = (page - 1) * limit;
+
+        const where: any = {};
+
+        if (search) {
+            where.OR = [
+                { name: { contains: search, mode: 'insensitive' } },
+                { marketHashName: { contains: search, mode: 'insensitive' } },
+                { weapon: { contains: search, mode: 'insensitive' } },
+            ];
+        }
+        if (weapon) where.weapon = weapon;
+        if (rarity) where.rarity = rarity;
+        if (exterior) where.exterior = exterior;
+        if (isAvailable !== undefined) where.isAvailable = isAvailable;
+
+        const [data, total] = await Promise.all([
+            this.prisma.cs2Skin.findMany({
+                where,
+                skip,
+                take: limit,
+                orderBy: { marketPriceVnd: 'desc' },
+                include: { category: true },
+            }),
+            this.prisma.cs2Skin.count({ where }),
+        ]);
+
+        return {
+            data,
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit),
+            },
+        };
+    }
+
+    /**
+     * Admin: Get unique filter options for dropdowns
+     */
+    async getFilterOptions() {
+        const [weapons, rarities, exteriors] = await Promise.all([
+            this.prisma.cs2Skin.findMany({
+                select: { weapon: true },
+                distinct: ['weapon'],
+                orderBy: { weapon: 'asc' },
+            }),
+            this.prisma.cs2Skin.findMany({
+                select: { rarity: true },
+                distinct: ['rarity'],
+                orderBy: { rarity: 'asc' },
+            }),
+            this.prisma.cs2Skin.findMany({
+                select: { exterior: true },
+                distinct: ['exterior'],
+                orderBy: { exterior: 'asc' },
+            }),
+        ]);
+
+        return {
+            weapons: weapons.map(w => w.weapon),
+            rarities: rarities.map(r => r.rarity),
+            exteriors: exteriors.map(e => e.exterior),
+        };
+    }
+
     async updateSkinAvailability(id: string, isAvailable: boolean) {
         return this.prisma.cs2Skin.update({
             where: { id },

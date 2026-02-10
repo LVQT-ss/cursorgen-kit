@@ -86,7 +86,7 @@ export function Header() {
                     {/* Desktop: Menu Trigger */}
                     <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                         <SheetTrigger asChild>
-                            <Button variant="ghost" size="icon" className="hidden md:flex shrink-0">
+                            <Button variant="ghost" size="icon" className="md:hidden shrink-0">
                                 <Menu className="h-5 w-5" />
                                 <span className="sr-only">Menu</span>
                             </Button>

@@ -7,10 +7,14 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { UserRole } from '@prisma/client';
+import { SkinPriceSyncService } from './skin-price-sync.service';
 
 @Controller('skins')
 export class SkinsController {
-    constructor(private readonly skinsService: SkinsService) { }
+    constructor(
+        private readonly skinsService: SkinsService,
+        private readonly priceSyncService: SkinPriceSyncService,
+    ) { }
 
     @Get()
     @Public()
@@ -84,5 +88,44 @@ export class SkinsController {
         @Req() req,
     ) {
         return this.skinsService.updateRequestStatus(id, status, req.user.id);
+    }
+
+    // --- Admin: Catalog Search (server-side pagination for 33k skins) ---
+
+    @Get('admin/catalog')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF)
+    searchCatalog(
+        @Query('search') search?: string,
+        @Query('weapon') weapon?: string,
+        @Query('rarity') rarity?: string,
+        @Query('exterior') exterior?: string,
+        @Query('isAvailable') isAvailable?: string,
+        @Query('page') page?: string,
+        @Query('limit') limit?: string,
+    ) {
+        return this.skinsService.findAllAdmin({
+            search,
+            weapon,
+            rarity,
+            exterior,
+            isAvailable: isAvailable !== undefined ? isAvailable === 'true' : undefined,
+            page: page ? parseInt(page) : 1,
+            limit: limit ? Math.min(parseInt(limit), 50) : 20,
+        });
+    }
+
+    @Get('admin/filters')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN, UserRole.STAFF)
+    getFilterOptions() {
+        return this.skinsService.getFilterOptions();
+    }
+
+    @Post('admin/sync-prices')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    syncPrices() {
+        return this.priceSyncService.triggerSync();
     }
 }
