@@ -32,6 +32,12 @@ export class TopupController {
         return this.topupService.findAllServices(categoryId);
     }
 
+    @Get('services/slug/:slug')
+    @Public()
+    findServiceBySlug(@Param('slug') slug: string) {
+        return this.topupService.findServiceBySlug(slug);
+    }
+
     @Post('services')
     @Roles(UserRole.ADMIN)
     async createService(@Body() dto: CreateServiceDto) {

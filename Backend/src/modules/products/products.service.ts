@@ -210,6 +210,16 @@ export class ProductsService {
               slugEn: true,
               nameVi: true,
               nameEn: true,
+              domainType: {
+                select: {
+                  id: true,
+                  code: true,
+                  slugVi: true,
+                  slugEn: true,
+                  nameVi: true,
+                  nameEn: true,
+                },
+              },
             },
           },
           _count: {
@@ -316,7 +326,20 @@ export class ProductsService {
         status: ProductStatus.ACTIVE,
       },
       include: {
-        category: true,
+        category: {
+          include: {
+            domainType: {
+              select: {
+                id: true,
+                code: true,
+                slugVi: true,
+                slugEn: true,
+                nameVi: true,
+                nameEn: true,
+              },
+            },
+          },
+        },
         accounts: {
           where: { status: 'AVAILABLE' },
           select: {

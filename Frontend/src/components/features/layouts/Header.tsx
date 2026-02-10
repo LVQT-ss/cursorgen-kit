@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, Search, ShieldCheck, X, Wallet, ArrowLeft } from 'lucide-react';
@@ -14,15 +14,7 @@ import { NotificationDropdown } from '@/components/features/support/Notification
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
 import { useAuthStore } from '@/stores/auth.store';
-
-const navigation = [
-    { name: 'Accounts', href: '/accounts' },
-    { name: 'Topup', href: '/topup' },
-    { name: 'Social', href: '/social' },
-    { name: 'Boosting', href: '/boosting' },
-    { name: 'Skins', href: '/skins' },
-    { name: 'Blog', href: '/blog' },
-];
+import { useDomainTypes } from '@/hooks/useCachedCategories';
 
 export function Header() {
     const pathname = usePathname();
@@ -34,8 +26,24 @@ export function Header() {
     const { user, isAuthenticated, wallet } = useAuthStore();
     const walletBalance = wallet?.balance ?? user?.walletBalance ?? 0;
 
-    // Check if we're on a product detail page (pattern: /accounts/[slug] or /vi/accounts/[slug])
-    const isProductDetailPage = /\/(en|vi)?\/accounts\/[^/]+$/.test(pathname) && !pathname.endsWith('/accounts');
+    // Dynamic navigation from domain types
+    const { data: domainTypes } = useDomainTypes();
+    const locale = pathname?.startsWith('/vi') ? 'vi' : 'en';
+
+    const navigation = useMemo(() => {
+        const domains = Array.isArray(domainTypes) ? domainTypes : [];
+        const dynamicLinks = domains
+            .filter((dt: any) => dt.isActive)
+            .map((dt: any) => ({
+                name: locale === 'vi' ? dt.nameVi : dt.nameEn,
+                href: `/${locale === 'vi' ? dt.slugVi : dt.slugEn}`,
+            }));
+        return [...dynamicLinks, { name: 'Blog', href: '/blog' }];
+    }, [domainTypes, locale]);
+
+    // Check if we're on a product detail page (3+ segments after locale)
+    const pathSegments = pathname?.split('/').filter(Boolean) || [];
+    const isProductDetailPage = pathSegments.length >= 4; // locale/domain/category/product
 
     const formatBalance = (amount: number) => {
         return new Intl.NumberFormat('vi-VN').format(amount) + 'đ';

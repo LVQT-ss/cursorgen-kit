@@ -9,11 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card } from '@/components/ui/card';
 // import { useCartStore } from '@/stores/cart.store'; // Removed Cart for direct API
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { servicesApi } from '@/lib/api/services.api';
 import type { TopupService, TopupPackage } from '@/types';
 import { toast } from 'sonner';
 import { useLocale } from 'next-intl';
+import { useAuthStore } from '@/stores/auth.store';
 
 const baseSchema = z.object({
     // Common fields if any
@@ -47,6 +48,7 @@ interface Props {
 
 export function TopupForm({ service }: Props) {
     const locale = useLocale();
+    const queryClient = useQueryClient();
     const serviceName = locale === 'vi' ? service.nameVi : service.nameEn;
     const [selectedPackage, setSelectedPackage] = useState<TopupPackage | null>(null);
 
@@ -74,9 +76,14 @@ export function TopupForm({ service }: Props) {
     const mutation = useMutation({
         mutationFn: servicesApi.createTopup,
         onSuccess: () => {
-            toast.success('Service request submitted successfully!');
+            toast.success('Service request submitted! Wallet balance deducted.');
             form.reset();
             setSelectedPackage(null);
+            // Refresh wallet balance & stats immediately
+            queryClient.invalidateQueries({ queryKey: ['wallet'] });
+            queryClient.invalidateQueries({ queryKey: ['wallet-stats'] });
+            // Also refresh auth store so header balance updates
+            useAuthStore.getState().refreshUser();
         },
         onError: (error: any) => {
             toast.error(error?.response?.data?.message || 'Failed to submit request');

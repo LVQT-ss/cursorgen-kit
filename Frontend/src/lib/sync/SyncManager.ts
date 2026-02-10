@@ -99,7 +99,12 @@ class SyncManager {
                 }));
                 const skins = (dump.skins || []).map((s: any) => ({ ...s, cachedAt: now }));
                 const topupServices = (dump.topupServices || []).map((t: any) => ({ ...t, cachedAt: now }));
-                const blogPosts = (dump.blogPosts || []).map((b: any) => ({ ...b, cachedAt: now }));
+                const blogPosts = (dump.blogPosts || []).map((b: any) => ({
+                    ...b,
+                    slug: b.slug || b.slugVi || b.slugEn,
+                    title: b.title || b.titleVi || b.titleEn,
+                    cachedAt: now
+                }));
 
                 // Leaderboard
                 const lbData = dump.leaderboard || {};

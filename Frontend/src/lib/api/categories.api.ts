@@ -17,6 +17,11 @@ export const categoriesApi = {
         return apiClient.get<any, ApiResponse<Category>>(`/categories/${id}`);
     },
 
+    // Get by slug (e.g., 'tai-khoan-game', 'game-accounts')
+    async getBySlug(slug: string) {
+        return apiClient.get<any, ApiResponse<Category>>(`/categories/slug/${slug}`);
+    },
+
     // Create new category (Admin)
     async create(data: any) {
         return apiClient.post<any, ApiResponse<Category>>('/categories', data);

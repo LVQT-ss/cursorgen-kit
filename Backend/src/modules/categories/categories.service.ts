@@ -120,8 +120,13 @@ export class CategoriesService {
         isActive: true,
       },
       include: {
+        domainType: true,
+        children: {
+          where: { isActive: true },
+          orderBy: { sortOrder: 'asc' },
+        },
         _count: {
-          select: { products: true },
+          select: { products: true, services: true, skins: true },
         },
       },
     });

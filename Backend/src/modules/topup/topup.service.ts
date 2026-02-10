@@ -24,6 +24,20 @@ export class TopupService {
             throw new NotFoundException('Service not found or inactive');
         }
 
+        const price = Number(dto.price);
+
+        // Pre-check wallet balance
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { walletBalance: true },
+        });
+
+        if (!user || Number(user.walletBalance) < price) {
+            throw new BadRequestException(
+                `Insufficient wallet balance. Need ${price.toLocaleString()} VND`
+            );
+        }
+
         return this.prisma.$transaction(async (tx) => {
             // 1. Create Topup Request
             const request = await tx.topupRequest.create({
@@ -31,23 +45,43 @@ export class TopupService {
                     requestNumber: this.generateRequestNumber(),
                     userId,
                     serviceId: dto.serviceId,
-                    // Encrypt only if provided
                     gameUsername: dto.gameUsername ? this.cryptoService.encrypt(dto.gameUsername) : null,
                     gamePassword: dto.gamePassword ? this.cryptoService.encrypt(dto.gamePassword) : null,
                     gameServer: dto.gameServer,
-                    // New fields
                     facebookLink: dto.facebookLink,
                     userNote: dto.userNote,
                     targetUid: dto.targetUid,
-
                     topupAmount: dto.topupAmount,
                     price: dto.price,
                     status: TopupStatus.PENDING,
                 },
             });
 
-            // 2. Create Payment (Pending)
-            // ... (commented out) 
+            // 2. Deduct wallet balance ATOMICALLY
+            const deductResult = await tx.user.updateMany({
+                where: {
+                    id: userId,
+                    walletBalance: { gte: price },
+                },
+                data: { walletBalance: { decrement: price } },
+            });
+
+            if (deductResult.count === 0) {
+                throw new BadRequestException('Insufficient wallet balance (Transaction failed)');
+            }
+
+            // 3. Record wallet transaction
+            await tx.walletTransaction.create({
+                data: {
+                    userId,
+                    type: 'PURCHASE',
+                    amount: price * -1,
+                    balanceBefore: 0,
+                    balanceAfter: 0,
+                    note: `Topup: ${service.nameVi} (${request.requestNumber})`,
+                },
+            });
+
             return request;
         });
     }
@@ -117,6 +151,27 @@ export class TopupService {
         });
     }
 
+    async findServiceBySlug(slug: string) {
+        const service = await this.prisma.gameTopupService.findFirst({
+            where: {
+                OR: [
+                    { slugVi: slug },
+                    { slugEn: slug },
+                ],
+                isActive: true,
+            },
+            include: {
+                category: true,
+            },
+        });
+
+        if (!service) {
+            throw new NotFoundException('Service not found');
+        }
+
+        return service;
+    }
+
     async findAllServicesAdmin(categoryId?: string) {
         return this.prisma.gameTopupService.findMany({
             where: categoryId ? { categoryId } : {},
@@ -152,7 +207,16 @@ export class TopupService {
     }
 
     async updateStatus(id: string, dto: UpdateTopupStatusDto, adminId: string) {
-        return this.prisma.topupRequest.update({
+        const request = await this.prisma.topupRequest.findUnique({
+            where: { id },
+            include: { service: true },
+        });
+
+        if (!request) {
+            throw new NotFoundException('Topup request not found');
+        }
+
+        const updated = await this.prisma.topupRequest.update({
             where: { id },
             data: {
                 status: dto.status,
@@ -161,6 +225,29 @@ export class TopupService {
                 adminNote: dto.adminNote,
             },
         });
+
+        // Refund wallet when cancelled
+        if (dto.status === TopupStatus.FAILED) {
+            const refundAmount = Number(request.price);
+
+            await this.prisma.user.update({
+                where: { id: request.userId },
+                data: { walletBalance: { increment: refundAmount } },
+            });
+
+            await this.prisma.walletTransaction.create({
+                data: {
+                    userId: request.userId,
+                    type: 'REFUND',
+                    amount: refundAmount,
+                    balanceBefore: 0,
+                    balanceAfter: 0,
+                    note: `Refund for failed topup: ${request.service.nameVi} (${request.requestNumber})`,
+                },
+            });
+        }
+
+        return updated;
     }
 
     private generateRequestNumber(): string {

@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { walletApi } from '@/lib/api/wallet.api';
 import { ordersApi } from '@/lib/api/orders.api';
+import { servicesApi } from '@/lib/api/services.api';
 import {
     Wallet,
     ShoppingBag,
@@ -13,7 +14,9 @@ import {
     ArrowUpRight,
     Package,
     CreditCard,
-    RefreshCcw
+    RefreshCcw,
+    Zap,
+    Crosshair
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
@@ -100,6 +103,71 @@ function RecentOrderItem({ order, locale }: { order: any; locale: string }) {
     );
 }
 
+// Recent Topup Item
+function RecentTopupItem({ request, locale }: { request: any; locale: string }) {
+    const statusColors: Record<string, string> = {
+        COMPLETED: 'text-green-600 bg-green-100',
+        PROCESSING: 'text-blue-600 bg-blue-100',
+        PENDING: 'text-yellow-600 bg-yellow-100',
+        FAILED: 'text-red-600 bg-red-100',
+    };
+
+    return (
+        <div className="flex items-center justify-between py-3 border-b last:border-0">
+            <div className="flex items-center gap-3">
+                <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                    <Zap className="h-4 w-4 text-purple-600" />
+                </div>
+                <div>
+                    <p className="font-medium text-sm">{request.requestNumber}</p>
+                    <p className="text-xs text-muted-foreground">
+                        {request.service?.nameVi || request.service?.nameEn || 'Topup'}
+                    </p>
+                </div>
+            </div>
+            <div className="text-right">
+                <p className="font-medium text-sm">{formatCurrency(Number(request.price))}</p>
+                <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[request.status] || ''}`}>
+                    {request.status}
+                </span>
+            </div>
+        </div>
+    );
+}
+
+// Recent Skin Trade Item
+function RecentSkinItem({ request, locale }: { request: any; locale: string }) {
+    const statusColors: Record<string, string> = {
+        COMPLETED: 'text-green-600 bg-green-100',
+        PAID: 'text-blue-600 bg-blue-100',
+        WAITING_TRADE: 'text-yellow-600 bg-yellow-100',
+        PENDING: 'text-yellow-600 bg-yellow-100',
+        CANCELLED: 'text-red-600 bg-red-100',
+    };
+
+    return (
+        <div className="flex items-center justify-between py-3 border-b last:border-0">
+            <div className="flex items-center gap-3">
+                <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+                    <Crosshair className="h-4 w-4 text-orange-600" />
+                </div>
+                <div>
+                    <p className="font-medium text-sm">{request.requestNumber}</p>
+                    <p className="text-xs text-muted-foreground">
+                        {request.skin?.name || 'CS2 Skin'}
+                    </p>
+                </div>
+            </div>
+            <div className="text-right">
+                <p className="font-medium text-sm">{formatCurrency(Number(request.price))}</p>
+                <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[request.status] || ''}`}>
+                    {request.status}
+                </span>
+            </div>
+        </div>
+    );
+}
+
 export default function DashboardPage() {
     const locale = useLocale();
 
@@ -121,7 +189,19 @@ export default function DashboardPage() {
         queryFn: () => ordersApi.getUserOrders({ limit: 5 }),
     });
 
-    const isLoading = isWalletLoading || isBalanceLoading || isOrdersLoading;
+    // Fetch recent topup requests
+    const { data: topupData, isLoading: isTopupLoading } = useQuery({
+        queryKey: ['my-topup-requests'],
+        queryFn: () => servicesApi.getMyTopupRequests(),
+    });
+
+    // Fetch recent skin trade requests
+    const { data: skinData, isLoading: isSkinLoading } = useQuery({
+        queryKey: ['my-skin-requests'],
+        queryFn: () => servicesApi.getMySkinRequests(),
+    });
+
+    const isLoading = isWalletLoading || isBalanceLoading || isOrdersLoading || isTopupLoading || isSkinLoading;
 
     // Extract data with safe fallbacks
     const balance = (walletData as any)?.data?.balance || (walletData as any)?.balance || 0;
@@ -130,6 +210,20 @@ export default function DashboardPage() {
         ? (ordersData as any).data.data
         : Array.isArray((ordersData as any)?.data)
             ? (ordersData as any).data
+            : [];
+
+    // Extract topup requests
+    const topupRequests = Array.isArray((topupData as any)?.data?.data)
+        ? (topupData as any).data.data
+        : Array.isArray((topupData as any)?.data)
+            ? (topupData as any).data
+            : [];
+
+    // Extract skin trade requests
+    const skinRequests = Array.isArray((skinData as any)?.data?.data)
+        ? (skinData as any).data.data
+        : Array.isArray((skinData as any)?.data)
+            ? (skinData as any).data
             : [];
 
     // Calculate order stats
@@ -312,6 +406,73 @@ export default function DashboardPage() {
                                 </span>
                             </div>
                         </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            {/* Recent Topup & Skin Trades Row */}
+            <div className="grid gap-4 md:grid-cols-2">
+                {/* Recent Topup Requests */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-sm font-medium flex items-center justify-between">
+                            {locale === 'vi' ? 'Yêu cầu Topup gần đây' : 'Recent Topup Requests'}
+                            <Link
+                                href={`/${locale}/topup-requests`}
+                                className="text-primary text-xs font-normal hover:underline flex items-center gap-1"
+                            >
+                                {locale === 'vi' ? 'Xem tất cả' : 'View all'}
+                                <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {topupRequests.length === 0 ? (
+                            <div className="text-center py-6 text-muted-foreground">
+                                <Zap className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                                <p className="text-sm">
+                                    {locale === 'vi' ? 'Chưa có yêu cầu topup' : 'No topup requests yet'}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="divide-y">
+                                {topupRequests.slice(0, 5).map((req: any) => (
+                                    <RecentTopupItem key={req.id} request={req} locale={locale} />
+                                ))}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Recent Skin Trades */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-sm font-medium flex items-center justify-between">
+                            {locale === 'vi' ? 'Giao dịch Skin gần đây' : 'Recent Skin Trades'}
+                            <Link
+                                href={`/${locale}/skin-trades`}
+                                className="text-primary text-xs font-normal hover:underline flex items-center gap-1"
+                            >
+                                {locale === 'vi' ? 'Xem tất cả' : 'View all'}
+                                <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {skinRequests.length === 0 ? (
+                            <div className="text-center py-6 text-muted-foreground">
+                                <Crosshair className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                                <p className="text-sm">
+                                    {locale === 'vi' ? 'Chưa có giao dịch skin' : 'No skin trades yet'}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="divide-y">
+                                {skinRequests.slice(0, 5).map((req: any) => (
+                                    <RecentSkinItem key={req.id} request={req} locale={locale} />
+                                ))}
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             </div>

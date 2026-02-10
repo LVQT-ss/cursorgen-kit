@@ -10,9 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { type CachedSkin } from '@/lib/db';
 import { useCartStore } from '@/stores/cart.store';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { servicesApi } from '@/lib/api/services.api';
 import { toast } from 'sonner';
+import { useAuthStore } from '@/stores/auth.store';
 
 interface Props {
     skin: CachedSkin;
@@ -20,6 +21,7 @@ interface Props {
 
 export function SkinCard({ skin }: Props) {
     const addItem = useCartStore((state) => state.addItem);
+    const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
     const [tradeLink, setTradeLink] = useState('');
 
@@ -59,8 +61,13 @@ export function SkinCard({ skin }: Props) {
     const tradeMutation = useMutation({
         mutationFn: servicesApi.createTrade,
         onSuccess: () => {
-            toast.success("Trade request pushed successfully!");
+            toast.success("Trade request pushed successfully! Wallet balance deducted.");
             setOpen(false);
+            // Refresh wallet balance & stats immediately
+            queryClient.invalidateQueries({ queryKey: ['wallet'] });
+            queryClient.invalidateQueries({ queryKey: ['wallet-stats'] });
+            // Also refresh auth store so header balance updates
+            useAuthStore.getState().refreshUser();
         },
         onError: (error: any) => {
             toast.error(error?.response?.data?.message || "Trade request failed");

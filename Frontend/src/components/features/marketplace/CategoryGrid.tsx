@@ -1,63 +1,95 @@
 'use client';
 
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Gamepad2, Monitor, Smartphone, Gift, Wrench, User, CreditCard, ShoppingBag, Zap, Crown, Palette, TrendingUp, Music, Tv, Bot } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Package, Wrench, Palette, ChevronRight } from 'lucide-react';
+import { useDomainTypes } from '@/hooks/useCachedCategories';
 
-interface CategoryItem {
-    icon: typeof Gamepad2;
-    name: string;
-    href: string;
-    color: string;
-    bgColor: string;
-}
+const domainIcons: Record<string, typeof Package> = {
+    ACCOUNT: Package,
+    SERVICE: Wrench,
+    SKIN: Palette,
+};
 
-const categories: CategoryItem[] = [
-    { icon: Gamepad2, name: 'Acc Gacha', href: '/accounts/gacha', color: '#6366F1', bgColor: '#EEF2FF' },
-    { icon: Monitor, name: 'Acc Steam', href: '/accounts/steam', color: '#EF4444', bgColor: '#FEF2F2' },
-    { icon: Smartphone, name: 'Game Mobile', href: '/accounts/mobile', color: '#10B981', bgColor: '#ECFDF5' },
-    { icon: Gift, name: 'Gift Card', href: '/giftcard', color: '#F59E0B', bgColor: '#FFFBEB' },
-    { icon: Wrench, name: 'Services', href: '/services', color: '#8B5CF6', bgColor: '#F5F3FF' },
-    { icon: User, name: 'Tài khoản', href: '/accounts', color: '#3B82F6', bgColor: '#EFF6FF' },
-    { icon: CreditCard, name: 'Top up', href: '/topup', color: '#EC4899', bgColor: '#FDF2F8' },
-    { icon: Palette, name: 'CS2 Skins', href: '/skins', color: '#FBBF24', bgColor: '#FFFBEB' },
-];
+const domainColors: Record<string, { color: string; bgColor: string }> = {
+    ACCOUNT: { color: '#6366F1', bgColor: '#EEF2FF' },
+    SERVICE: { color: '#F59E0B', bgColor: '#FFFBEB' },
+    SKIN: { color: '#10B981', bgColor: '#ECFDF5' },
+};
 
-export function CategoryGrid() {
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="bg-white dark:bg-gray-800 rounded-xl lg:rounded-2xl border border-[#E2E8F0] dark:border-gray-700 p-3 lg:p-6 shadow-lg"
-        >
-            <div className="grid grid-cols-4 lg:grid-cols-8 gap-2 lg:gap-4">
-                {categories.map((cat, index) => {
-                    const Icon = cat.icon;
-                    return (
-                        <Link key={cat.name} href={cat.href}>
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ delay: 0.1 + index * 0.03 }}
-                                whileHover={{ y: -4, scale: 1.05 }}
-                                className="flex flex-col items-center gap-1.5 lg:gap-3 p-2 lg:p-4 rounded-xl cursor-pointer transition-all hover:shadow-md"
-                                style={{ backgroundColor: cat.bgColor }}
-                            >
-                                <div
-                                    className="w-8 h-8 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl flex items-center justify-center shadow-sm"
-                                    style={{ backgroundColor: 'white' }}
-                                >
-                                    <Icon className="w-4 h-4 lg:w-7 lg:h-7" style={{ color: cat.color }} />
-                                </div>
-                                <span className="text-[8px] lg:text-sm font-semibold text-[#1A1A1A] dark:text-white text-center leading-tight">
-                                    {cat.name}
-                                </span>
-                            </motion.div>
-                        </Link>
-                    );
-                })}
+export default function CategoryGrid() {
+    const pathname = usePathname();
+    const locale = pathname?.startsWith('/vi') ? 'vi' : 'en';
+    const { data: domainTypes, isLoading } = useDomainTypes();
+
+    const categories = useMemo(() => {
+        const domains = Array.isArray(domainTypes) ? domainTypes : [];
+        return domains
+            .filter((dt: any) => dt.isActive)
+            .flatMap((dt: any) => {
+                const cats = dt.categories || [];
+                return cats.map((cat: any) => ({
+                    ...cat,
+                    domainType: dt,
+                    icon: domainIcons[dt.code] || Package,
+                    colors: domainColors[dt.code] || domainColors.ACCOUNT,
+                }));
+            });
+    }, [domainTypes]);
+
+    if (isLoading) {
+        return (
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                {[...Array(6)].map((_, i) => (
+                    <div key={i} className="animate-pulse">
+                        <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-gray-100 dark:bg-gray-800">
+                            <div className="w-10 h-10 rounded-xl bg-gray-200 dark:bg-gray-700" />
+                            <div className="w-16 h-3 bg-gray-200 dark:bg-gray-700 rounded" />
+                        </div>
+                    </div>
+                ))}
             </div>
-        </motion.div>
+        );
+    }
+
+    if (categories.length === 0) return null;
+
+    return (
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+            {categories.map((cat: any, index: number) => {
+                const Icon = cat.icon;
+                const name = locale === 'vi' ? (cat.nameVi || cat.nameEn) : (cat.nameEn || cat.nameVi);
+                const dt = cat.domainType;
+                const domainSlug = locale === 'vi' ? (dt.slugVi || dt.slugEn) : (dt.slugEn || dt.slugVi);
+                const catSlug = locale === 'vi' ? (cat.slugVi || cat.slugEn) : (cat.slugEn || cat.slugVi);
+
+                return (
+                    <motion.div
+                        key={cat.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.03 }}
+                    >
+                        <Link
+                            href={`/${domainSlug}/${catSlug}`}
+                            className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl transition-all hover:shadow-md hover:-translate-y-0.5 group"
+                            style={{ backgroundColor: cat.colors.bgColor + '60' }}
+                        >
+                            <div
+                                className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110"
+                                style={{ backgroundColor: cat.colors.bgColor }}
+                            >
+                                <Icon className="w-5 h-5" style={{ color: cat.colors.color }} />
+                            </div>
+                            <span className="text-xs sm:text-sm font-medium text-center line-clamp-2">
+                                {name}
+                            </span>
+                        </Link>
+                    </motion.div>
+                );
+            })}
+        </div>
     );
 }

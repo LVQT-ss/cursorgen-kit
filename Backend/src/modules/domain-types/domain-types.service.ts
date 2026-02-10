@@ -98,6 +98,39 @@ export class DomainTypesService {
         return domainType;
     }
 
+    async findBySlug(slug: string) {
+        const domainType = await this.prisma.domainType.findFirst({
+            where: {
+                OR: [
+                    { slugVi: slug },
+                    { slugEn: slug },
+                ],
+                isActive: true,
+            },
+            include: {
+                categories: {
+                    where: { isActive: true, parentId: null },
+                    orderBy: { sortOrder: 'asc' },
+                    include: {
+                        children: {
+                            where: { isActive: true },
+                            orderBy: { sortOrder: 'asc' },
+                        },
+                        _count: {
+                            select: { products: true, services: true, skins: true },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!domainType) {
+            throw new NotFoundException(`DomainType with slug "${slug}" not found`);
+        }
+
+        return domainType;
+    }
+
     async update(id: string, dto: UpdateDomainTypeDto) {
         // Check exists
         await this.findOne(id);

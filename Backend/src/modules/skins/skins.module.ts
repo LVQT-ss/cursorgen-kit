@@ -1,11 +1,12 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { SkinsService } from './skins.service';
 import { SkinsController } from './skins.controller';
 import { PrismaModule } from '../../database/prisma.module';
 import { CommonModule } from '../../common/common.module';
+import { WalletModule } from '../wallet/wallet.module';
 
 @Module({
-    imports: [PrismaModule, CommonModule],
+    imports: [PrismaModule, CommonModule, forwardRef(() => WalletModule)],
     controllers: [SkinsController],
     providers: [SkinsService],
     exports: [SkinsService],

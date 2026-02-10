@@ -670,7 +670,7 @@ model TopupRequest {
 model Cs2Skin {
   id             String @id @default(cuid())
   name           String
-  marketHashName String @map("market_hash_name")
+  marketHashName String @unique @map("market_hash_name")
 
   price         Decimal  @db.Decimal(15, 2)
   originalPrice Decimal? @map("original_price") @db.Decimal(15, 2)
@@ -682,6 +682,7 @@ model Cs2Skin {
   weapon   String
   skinType String   @map("skin_type")
   exterior String
+  rarity   String   @default("Mil-Spec")
   statTrak Boolean  @default(false) @map("stat_trak")
   float    Decimal? @db.Decimal(10, 8)
 
@@ -699,6 +700,7 @@ model Cs2Skin {
   @@index([categoryId])
   @@index([weapon])
   @@index([skinType])
+  @@index([rarity])
   @@index([isAvailable])
   @@map("cs2_skins")
 }

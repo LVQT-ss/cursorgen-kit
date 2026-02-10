@@ -54,7 +54,16 @@ export class SkinsService {
     }
 
     async updateRequestStatus(id: string, status: SkinTradeStatus, adminId: string, note?: string) {
-        const request = await this.prisma.skinTradeRequest.update({
+        const request = await this.prisma.skinTradeRequest.findUnique({
+            where: { id },
+            include: { skin: true },
+        });
+
+        if (!request) {
+            throw new NotFoundException('Trade request not found');
+        }
+
+        const updated = await this.prisma.skinTradeRequest.update({
             where: { id },
             data: {
                 status,
@@ -65,14 +74,40 @@ export class SkinsService {
         });
 
         if (status === 'COMPLETED') {
-            // Permanently sold
+            // Permanently sold — keep skin unavailable
             await this.prisma.cs2Skin.update({
                 where: { id: request.skinId },
                 data: { isAvailable: false },
             });
         }
 
-        return request;
+        if (status === 'CANCELLED') {
+            // Refund wallet + make skin available again
+            await this.prisma.cs2Skin.update({
+                where: { id: request.skinId },
+                data: { isAvailable: true },
+            });
+
+            // Refund to wallet atomically
+            const refundAmount = Number(request.price);
+            await this.prisma.user.update({
+                where: { id: request.userId },
+                data: { walletBalance: { increment: refundAmount } },
+            });
+
+            await this.prisma.walletTransaction.create({
+                data: {
+                    userId: request.userId,
+                    type: 'REFUND',
+                    amount: refundAmount,
+                    balanceBefore: 0,
+                    balanceAfter: 0,
+                    note: `Refund for cancelled skin trade: ${request.skin.name} (${request.requestNumber})`,
+                },
+            });
+        }
+
+        return updated;
     }
 
     // --- User ---
@@ -102,17 +137,28 @@ export class SkinsService {
             throw new BadRequestException('Skin is no longer available');
         }
 
-        // Lock skin creation in translation usually, but here simple flow:
-        // Mark skin unavailable immediately? Or waiting for payment?
-        // BUSINESS_FLOWS says: "Mark skin as unavailable"
+        const skinPrice = Number(skin.price);
+
+        // Pre-check wallet balance
+        const wallet = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { walletBalance: true },
+        });
+
+        if (!wallet || Number(wallet.walletBalance) < skinPrice) {
+            throw new BadRequestException(
+                `Insufficient wallet balance. Need ${skinPrice.toLocaleString()} VND`
+            );
+        }
+
         return this.prisma.$transaction(async (tx) => {
-            // 1. Mark unavailable
+            // 1. Mark skin unavailable
             await tx.cs2Skin.update({
                 where: { id: skin.id },
                 data: { isAvailable: false },
             });
 
-            // 2. Create Request
+            // 2. Create trade request with PAID status
             const request = await tx.skinTradeRequest.create({
                 data: {
                     requestNumber: this.generateRequestNumber(),
@@ -120,7 +166,32 @@ export class SkinsService {
                     skinId: dto.skinId,
                     steamTradeLink: this.cryptoService.encrypt(dto.steamTradeLink),
                     price: skin.price,
-                    status: SkinTradeStatus.PENDING,
+                    status: SkinTradeStatus.PAID,
+                },
+            });
+
+            // 3. Deduct wallet balance ATOMICALLY (same pattern as orders)
+            const deductResult = await tx.user.updateMany({
+                where: {
+                    id: userId,
+                    walletBalance: { gte: skinPrice },
+                },
+                data: { walletBalance: { decrement: skinPrice } },
+            });
+
+            if (deductResult.count === 0) {
+                throw new BadRequestException('Insufficient wallet balance (Transaction failed)');
+            }
+
+            // 4. Record wallet transaction
+            await tx.walletTransaction.create({
+                data: {
+                    userId,
+                    type: 'PURCHASE',
+                    amount: skinPrice * -1,
+                    balanceBefore: 0,
+                    balanceAfter: 0,
+                    note: `Skin trade: ${skin.name} (${request.requestNumber})`,
                 },
             });
 

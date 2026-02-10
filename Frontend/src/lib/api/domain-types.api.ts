@@ -35,6 +35,11 @@ export const domainTypesApi = {
         return apiClient.get<any, ApiResponse<DomainType>>(`/domain-types/code/${code}`);
     },
 
+    // Get by slug (e.g., 'tai-khoan', 'accounts', 'dich-vu', 'services')
+    async getBySlug(slug: string) {
+        return apiClient.get<any, ApiResponse<DomainType>>(`/domain-types/slug/${slug}`);
+    },
+
     // Create new domain type (Admin)
     async create(data: Partial<DomainType>) {
         return apiClient.post<any, ApiResponse<DomainType>>('/domain-types', data);

@@ -90,8 +90,21 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     const viewCount = product.viewCount || 0;
     const likeCount = product.likeCount || 0;
 
+    // Build dynamic product URL
+    const productUrl = useMemo(() => {
+        const category = product.category;
+        const domainType = category?.domainType;
+        if (domainType && category) {
+            const domainSlug = locale === 'vi' ? (domainType.slugVi || domainType.slugEn) : (domainType.slugEn || domainType.slugVi);
+            const catSlug = locale === 'vi' ? (category.slugVi || category.slugEn) : (category.slugEn || category.slugVi);
+            return `/${domainSlug}/${catSlug}/${product.slug}`;
+        }
+        // Fallback for products without full category data
+        return `/accounts/${product.slug}`;
+    }, [product.category, product.slug, locale]);
+
     return (
-        <Link href={`/accounts/${product.slug}`} className="block">
+        <Link href={productUrl} className="block">
             <div className="group bg-white dark:bg-card rounded-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5 border border-border/50">
                 {/* Image Container */}
                 <div className="relative aspect-square overflow-hidden bg-muted">

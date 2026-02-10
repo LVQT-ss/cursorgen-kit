@@ -30,7 +30,7 @@ const carouselItems: CarouselItem[] = [
         accentColor: '#6366F1',
         gradientFrom: '#6366F1',
         gradientTo: '#4F46E5',
-        href: '/accounts/gacha',
+        href: '/accounts/game-accounts',
         stats: '10,000+',
     },
     {
@@ -43,7 +43,7 @@ const carouselItems: CarouselItem[] = [
         accentColor: '#EF4444',
         gradientFrom: '#EF4444',
         gradientTo: '#DC2626',
-        href: '/accounts/steam',
+        href: '/accounts/steam-accounts',
         stats: '3,200+',
     },
     {
@@ -56,7 +56,7 @@ const carouselItems: CarouselItem[] = [
         accentColor: '#F59E0B',
         gradientFrom: '#F59E0B',
         gradientTo: '#D97706',
-        href: '/keys',
+        href: '/accounts/game-keys',
         stats: '2,500+',
     },
     {
@@ -69,7 +69,7 @@ const carouselItems: CarouselItem[] = [
         accentColor: '#10B981',
         gradientFrom: '#10B981',
         gradientTo: '#059669',
-        href: '/topup/gacha',
+        href: '/services/topup',
         stats: 'Best Rate',
     },
     {
@@ -82,7 +82,7 @@ const carouselItems: CarouselItem[] = [
         accentColor: '#FBBF24',
         gradientFrom: '#FBBF24',
         gradientTo: '#F59E0B',
-        href: '/skins/cs2',
+        href: '/skins/cs2-skins',
         stats: '10,000+',
     },
     {
@@ -95,7 +95,7 @@ const carouselItems: CarouselItem[] = [
         accentColor: '#3B82F6',
         gradientFrom: '#3B82F6',
         gradientTo: '#2563EB',
-        href: '/services/facebook',
+        href: '/services/social',
         stats: 'Fast',
     },
 ];

@@ -42,6 +42,13 @@ export class DomainTypesController {
         return this.domainTypesService.findByCode(code);
     }
 
+    // Public - get by slug (e.g., /domain-types/slug/tai-khoan or /domain-types/slug/accounts)
+    @Get('slug/:slug')
+    @Public()
+    findBySlug(@Param('slug') slug: string) {
+        return this.domainTypesService.findBySlug(slug);
+    }
+
     // Public - get by ID
     @Get(':id')
     @Public()

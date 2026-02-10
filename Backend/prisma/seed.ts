@@ -166,20 +166,37 @@ async function main() {
     },
   });
 
-  const skinsCategory = await prisma.category.upsert({
-    where: { slugVi: 'skin-cs2' },
-    update: { domainTypeId: skinDomain.id },
-    create: {
-      slugVi: 'skin-cs2',
-      slugEn: 'cs2-skins',
-      nameVi: 'Skin CS2',
-      nameEn: 'CS2 Skins',
-      descriptionVi: 'Mua bán skin Counter-Strike 2',
-      descriptionEn: 'Buy and sell Counter-Strike 2 skins',
-      sortOrder: 1,
-      domainTypeId: skinDomain.id,
-    },
-  });
+  // CS2 Weapon Type Categories
+  const skinCategoryDefs = [
+    { slugVi: 'dao', slugEn: 'knives', nameVi: 'Dao', nameEn: 'Knives', sortOrder: 1 },
+    { slugVi: 'gang-tay', slugEn: 'gloves', nameVi: 'Găng Tay', nameEn: 'Gloves', sortOrder: 2 },
+    { slugVi: 'sung-truong', slugEn: 'rifles', nameVi: 'Súng Trường', nameEn: 'Rifles', sortOrder: 3 },
+    { slugVi: 'sung-ngan', slugEn: 'pistols', nameVi: 'Súng Ngắn', nameEn: 'Pistols', sortOrder: 4 },
+    { slugVi: 'smg', slugEn: 'smgs', nameVi: 'SMGs', nameEn: 'SMGs', sortOrder: 5 },
+    { slugVi: 'sung-nang', slugEn: 'heavy', nameVi: 'Súng Nặng', nameEn: 'Heavy', sortOrder: 6 },
+    { slugVi: 'nhan-vat', slugEn: 'agents', nameVi: 'Nhân Vật', nameEn: 'Agents', sortOrder: 7 },
+    { slugVi: 'khac', slugEn: 'others', nameVi: 'Khác', nameEn: 'Others', sortOrder: 8 },
+  ];
+
+  const skinCategories: Record<string, any> = {};
+  for (const cat of skinCategoryDefs) {
+    skinCategories[cat.slugEn] = await prisma.category.upsert({
+      where: { slugVi: cat.slugVi },
+      update: { domainTypeId: skinDomain.id },
+      create: {
+        slugVi: cat.slugVi,
+        slugEn: cat.slugEn,
+        nameVi: cat.nameVi,
+        nameEn: cat.nameEn,
+        descriptionVi: `Skin CS2 - ${cat.nameVi}`,
+        descriptionEn: `CS2 Skins - ${cat.nameEn}`,
+        sortOrder: cat.sortOrder,
+        domainTypeId: skinDomain.id,
+      },
+    });
+  }
+  // Backward compat alias
+  const skinsCategory = skinCategories['rifles'];
 
   const socialCategory = await prisma.category.upsert({
     where: { slugVi: 'dich-vu-mxh' },
@@ -227,6 +244,67 @@ async function main() {
   });
 
   console.log('✅ Categories created');
+
+  // ─── Sample CS2 Skins ───
+  const sampleSkins = [
+    // Knives
+    { name: 'Butterfly Knife | Fade', marketHashName: '★ Butterfly Knife | Fade (Factory New)', weapon: 'Butterfly Knife', skinType: 'Fade', exterior: 'Factory New', statTrak: false, float: 0.0089, price: 45000000, rarity: 'Covert', categoryKey: 'knives', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi6caLU9mnxvagYMh1g87BOJcNpNqJAlu3IfHaB5QNGRof5On9eAZh1PH9jbcAexMzJzFNvfbzFlYwnfbEIm0Q7ouzk4OQka6sZ-2IlTkF6cYljLyW84ij0QK3_EBtZG_xcoHEdQ46NAnW_FjvkOy71JK_upnJyyRm7SkrtyqImBTgIE5IbOBmhvXHHgvJJH0IP-hUAA' },
+    { name: 'Karambit | Doppler', marketHashName: '★ Karambit | Doppler (Factory New)', weapon: 'Karambit', skinType: 'Doppler', exterior: 'Factory New', statTrak: false, float: 0.0112, price: 38000000, rarity: 'Covert', categoryKey: 'knives', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi6caLU9mnxvagYMh1g87BOJcNpNqJAlu3IfHaB5QNGRof5On9eAZh1PH9jbcAexMzJzFNvfbzFlYwnfbEdTsW4N_mgdqQkfDxN7rQklEM6cYhjLCV89uk0VCxrhA5amr1I4PGdg46ZwuW81W5xO_p0Z66upvPwSBhvCIn5H_D30vg4xaemGQ' },
+    { name: 'M9 Bayonet | Tiger Tooth', marketHashName: '★ M9 Bayonet | Tiger Tooth (Factory New)', weapon: 'M9 Bayonet', skinType: 'Tiger Tooth', exterior: 'Factory New', statTrak: false, float: 0.0234, price: 22000000, rarity: 'Covert', categoryKey: 'knives', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi6caLU9mnxvagYMh1g87BOJcNpNqJAlu3IfHaB5QNGRof5On9eAZh1PH9jbcAexMzJzFNvfbzFlZynfKeJm0Q7ouzlImSkPD3N76AklQI7cAgiLmX8YmhjADnr0ZrZG6lddWLMwFqM7TI5k-' },
+
+    // Gloves
+    { name: 'Sport Gloves | Pandora\'s Box', marketHashName: 'Sport Gloves | Pandora\'s Box (Minimal Wear)', weapon: 'Sport Gloves', skinType: 'Pandora\'s Box', exterior: 'Minimal Wear', statTrak: false, float: 0.1245, price: 55000000, rarity: 'Covert', categoryKey: 'gloves', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMzFzgZLOdC8h4-Ck9X1NrrQm1JcFOgDA-bqVpIn321DlrhQ5aG2nLILAcA48fovC-A' },
+
+    // Rifles
+    { name: 'AK-47 | Asiimov', marketHashName: 'AK-47 | Asiimov (Field-Tested)', weapon: 'AK-47', skinType: 'Asiimov', exterior: 'Field-Tested', statTrak: false, float: 0.2567, price: 850000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYOFxfvkYb3Vx28AuMYm0uuYo9-g3gfkr0JvMmD0J46JN08Z' },
+    { name: 'AK-47 | Redline', marketHashName: 'AK-47 | Redline (Field-Tested)', weapon: 'AK-47', skinType: 'Redline', exterior: 'Field-Tested', statTrak: true, float: 0.1876, price: 450000, rarity: 'Classified', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzlYSEkvvkYb3Vx28FvsRy2LySoNms0VHi-hFqN2z6IYTEelI5ZF-D-Vbtw-_o0MK07JSbz3Z9-n51' },
+    { name: 'M4A4 | Howl', marketHashName: 'M4A4 | Howl (Factory New)', weapon: 'M4A4', skinType: 'Howl', exterior: 'Factory New', statTrak: false, float: 0.0456, price: 120000000, rarity: 'Contraband', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvbkYb3Vx28F68Yn0-2WoYqt0AWx_kM4amH0d4SScQ4-NF3R_FG_xr3s0JS7uJvMzCM2vHQk4yvUmkfhhBtLO7M' },
+    { name: 'M4A1-S | Hyper Beast', marketHashName: 'M4A1-S | Hyper Beast (Minimal Wear)', weapon: 'M4A1-S', skinType: 'Hyper Beast', exterior: 'Minimal Wear', statTrak: false, float: 0.0987, price: 380000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa6hx_LLNr3ux2dY781o27yVoY2h3AXlqkRlZ272LYHDclNqM97W-QW-xOfog5K96JvBzXY17CQj4HfezUDjhRxKb-Jmx' },
+    { name: 'AWP | Dragon Lore', marketHashName: 'AWP | Dragon Lore (Factory New)', weapon: 'AWP', skinType: 'Dragon Lore', exterior: 'Factory New', statTrak: false, float: 0.0123, price: 250000000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzla2hkvblYb3Vx28F68Mn3byXoYmt0AWx_BBtNW6nLNWJZFU_M1vR-VK8k--5hcPiuZ-fyXtl7ildWGJGwiGRlfXD' },
+    { name: 'AWP | Asiimov', marketHashName: 'AWP | Asiimov (Field-Tested)', weapon: 'AWP', skinType: 'Asiimov', exterior: 'Field-Tested', statTrak: false, float: 0.3211, price: 650000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlI-FkvbkYb3Vx28F6cYn27rEpYqt0QTl-UNrMG-nI4SRJlI3NF_T-FG_xeq905a06Z_NznAxuSQl5yvUmkfihxZMb-Jmx' },
+    { name: 'SSG 08 | Blood in the Water', marketHashName: 'SSG 08 | Blood in the Water (Minimal Wear)', weapon: 'SSG 08', skinType: 'Blood in the Water', exterior: 'Minimal Wear', statTrak: false, float: 0.0789, price: 320000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvb0Yr7Qx2oD7MIhir-XoY2g3gfl-hBtNWCnLtWLMwA5' },
+
+    // Pistols
+    { name: 'Desert Eagle | Blaze', marketHashName: 'Desert Eagle | Blaze (Factory New)', weapon: 'Desert Eagle', skinType: 'Blaze', exterior: 'Factory New', statTrak: false, float: 0.0034, price: 1200000, rarity: 'Restricted', categoryKey: 'pistols', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvblY-6IlUIJuMEgjbiU8Yqh2wDlqhFvam-lJ4fEdVJqN1nR_Fm7w-bo0ZC1u52a1zI97Q1F72Q' },
+    { name: 'USP-S | Kill Confirmed', marketHashName: 'USP-S | Kill Confirmed (Minimal Wear)', weapon: 'USP-S', skinType: 'Kill Confirmed', exterior: 'Minimal Wear', statTrak: true, float: 0.1123, price: 780000, rarity: 'Covert', categoryKey: 'pistols', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvb4YeOIw28IuJwg0rmVoYmt0AWx_kRtYm_6ctOScFI_YljX_FO-x-i808O7upnBzndrvXIg5H3VzEfi' },
+    { name: 'Glock-18 | Fade', marketHashName: 'Glock-18 | Fade (Factory New)', weapon: 'Glock-18', skinType: 'Fade', exterior: 'Factory New', statTrak: false, float: 0.0067, price: 3500000, rarity: 'Restricted', categoryKey: 'pistols', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvb0OL3Qx28F68Ym0LyXoYmt0QS3-kQ9Zm2lJNWLMwQ5Y1uBqFG5yOi710' },
+
+    // SMGs
+    { name: 'UMP-45 | Primal Saber', marketHashName: 'UMP-45 | Primal Saber (Factory New)', weapon: 'UMP-45', skinType: 'Primal Saber', exterior: 'Factory New', statTrak: false, float: 0.0345, price: 120000, rarity: 'Classified', categoryKey: 'smgs', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYWFxvLLMrjuxlRf7v5007-Urd-g0Q' },
+    { name: 'MP9 | Hydra', marketHashName: 'MP9 | Hydra (Factory New)', weapon: 'MP9', skinType: 'Hydra', exterior: 'Factory New', statTrak: false, float: 0.0456, price: 85000, rarity: 'Restricted', categoryKey: 'smgs', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYWFxvLLMrjuxlRf7v5H37-Urd-g0Q' },
+
+    // Heavy
+    { name: 'Nova | Hyper Beast', marketHashName: 'Nova | Hyper Beast (Factory New)', weapon: 'Nova', skinType: 'Hyper Beast', exterior: 'Factory New', statTrak: false, float: 0.0234, price: 55000, rarity: 'Classified', categoryKey: 'heavy', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYqFxfukY7-JxFQAvJwn3OuVpI-t2lHm_0VrZWv6d4OVIQZqMF3R-Vm4x-a61sC7upucynBi6ygh5H3D30vg1E5Kb-Jmx' },
+    { name: 'MAG-7 | Bulldozer', marketHashName: 'MAG-7 | Bulldozer (Factory New)', weapon: 'MAG-7', skinType: 'Bulldozer', exterior: 'Factory New', statTrak: false, float: 0.0678, price: 120000, rarity: 'Restricted', categoryKey: 'heavy', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYWFxvLLMrjuxlRf7v5H2r-Urd-g0Q' },
+  ];
+
+  // Helper to map category key to actual category ID
+  const getCatId = (key: string) => skinCategories[key]?.id;
+
+  for (const skin of sampleSkins) {
+    await prisma.cs2Skin.upsert({
+      where: { marketHashName: skin.marketHashName },
+      update: {
+        price: skin.price,
+        categoryId: getCatId(skin.categoryKey),
+      },
+      create: {
+        name: skin.name,
+        marketHashName: skin.marketHashName,
+        weapon: skin.weapon,
+        skinType: skin.skinType,
+        exterior: skin.exterior,
+        statTrak: skin.statTrak,
+        float: skin.float,
+        price: skin.price,
+        rarity: skin.rarity || 'Mil-Spec',
+        image: skin.image || '',
+        categoryId: getCatId(skin.categoryKey),
+        isAvailable: true,
+      },
+    });
+  }
+  console.log(`✅ ${sampleSkins.length} CS2 skins created`);
 
   // Create sample products
   const lolAccount = await prisma.product.upsert({
@@ -334,13 +412,14 @@ async function main() {
   // Create sample game topup service
   const lolTopup = await prisma.gameTopupService.upsert({
     where: { slugVi: 'nap-rp-lien-minh' },
-    update: {},
+    update: { categoryId: topupCategory.id },
     create: {
       slugVi: 'nap-rp-lien-minh',
       slugEn: 'lol-rp-topup',
       nameVi: 'Nạp RP Liên Minh',
       nameEn: 'League of Legends RP',
       gameCode: 'LIENMINH',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { amount: 100, price: 22000 },
         { amount: 520, price: 100000 },
@@ -351,7 +430,7 @@ async function main() {
       instructionsEn: 'Enter game username and password to top-up RP',
       isActive: true,
       sortOrder: 1,
-      inputType: 'UID_ONLY', // Default was UID, but explicit is better
+      inputType: 'UID_ONLY',
     },
   });
 
@@ -363,6 +442,7 @@ async function main() {
       nameEn: 'Genshin Impact Genesis Crystals',
       gameCode: 'GENSHIN',
       image: '/images/genshin.png',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'g1', name: '60 Genesis Crystals', price: 25000, bonus: '+60' },
         { id: 'g2', name: '300 Genesis Crystals', price: 125000, bonus: '+300' },
@@ -380,6 +460,7 @@ async function main() {
       nameEn: 'Honkai: Star Rail',
       gameCode: 'HSR',
       image: '/images/honkai.png',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'h1', name: '60 Oneiric Shards', price: 25000, bonus: '+60' },
         { id: 'h2', name: '300 Oneiric Shards', price: 125000, bonus: '+300' },
@@ -396,6 +477,7 @@ async function main() {
       nameEn: 'Valorant Points',
       gameCode: 'VALORANT',
       image: '/images/valorant.png',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'v1', name: '475 VP', price: 115000, bonus: '' },
         { id: 'v2', name: '1000 VP', price: 230000, bonus: '+50' },
@@ -412,6 +494,7 @@ async function main() {
       nameEn: 'League of Legends RP',
       gameCode: 'LOL',
       image: '/images/lol.png',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'l1', name: '200 RP', price: 50000 },
         { id: 'l2', name: '450 RP', price: 100000, bonus: '+20' },
@@ -428,6 +511,7 @@ async function main() {
       nameEn: 'FC Mobile Top-up',
       gameCode: 'FCMOBILE',
       image: '/images/fc-mobile.png',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'f1', name: '300 FC Points', price: 29000 },
         { id: 'f2', name: '600 FC Points', price: 59000 },
@@ -445,6 +529,7 @@ async function main() {
       nameEn: 'Steam Wallet Code',
       gameCode: 'STEAM',
       image: '/images/steam.png',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 's1', name: 'Waitlet 50.000đ', price: 55000 },
         { id: 's2', name: 'Wallet 100.000đ', price: 110000 },
@@ -463,6 +548,7 @@ async function main() {
       gameCode: 'PUBGM',
       image: '/images/pubg-mobile.png',
       inputType: 'UID_ONLY',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'p1', name: '60 UC', price: 24000 },
         { id: 'p2', name: '325 UC', price: 120000, bonus: '+15' },
@@ -481,6 +567,7 @@ async function main() {
       gameCode: 'CHATGPT',
       image: '/images/chatgpt.png',
       inputType: 'CREDENTIALS',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'c1', name: '1 Tháng (Chính chủ)', price: 450000 },
         { id: 'c2', name: '1 Năm (Chính chủ)', price: 5000000 },
@@ -497,6 +584,7 @@ async function main() {
       gameCode: 'FACEBOOK',
       image: '/images/facebook.png',
       inputType: 'LINK_ONLY',
+      categoryId: socialCategory.id,
       pricingOptions: [
         { id: 'f1', name: '1.000 Follow (Việt)', price: 50000 },
         { id: 'f2', name: '5.000 Follow (Việt)', price: 220000 },
@@ -514,6 +602,7 @@ async function main() {
       gameCode: 'LOL_BOOST',
       image: '/images/lol-boost.png',
       inputType: 'CREDENTIALS',
+      categoryId: boostingCategory.id,
       pricingOptions: [
         { id: 'b1', name: 'Sắt -> Đồng', price: 100000 },
         { id: 'b2', name: 'Đồng -> Bạc', price: 150000 },
@@ -532,6 +621,7 @@ async function main() {
       gameCode: 'TIKTOK',
       image: '/images/tiktok.png',
       inputType: 'LINK_ONLY',
+      categoryId: socialCategory.id,
       pricingOptions: [
         { id: 't1', name: '100 Follow', price: 15000 },
         { id: 't2', name: '1.000 Follow', price: 120000 },
@@ -549,6 +639,7 @@ async function main() {
       gameCode: 'TIKTOK_VIEW',
       image: '/images/tiktok.png',
       inputType: 'LINK_ONLY',
+      categoryId: socialCategory.id,
       pricingOptions: [
         { id: 'v1', name: '1.000 View', price: 1000 },
         { id: 'v2', name: '10.000 View', price: 9000 },
@@ -566,6 +657,7 @@ async function main() {
       gameCode: 'VALORANT_BOOST',
       image: '/images/valorant-boost.png',
       inputType: 'CREDENTIALS',
+      categoryId: boostingCategory.id,
       pricingOptions: [
         { id: 'vb1', name: 'Iron -> Bronze', price: 150000 },
         { id: 'vb2', name: 'Bronze -> Silver', price: 250000 },
@@ -584,6 +676,7 @@ async function main() {
       gameCode: 'NETFLIX',
       image: '/images/netflix.png',
       inputType: 'OTHER',
+      categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'n1', name: '1 Slot (1 Profile)', price: 65000 },
         { id: 'n2', name: 'Tài khoản riêng (5 Profiles)', price: 250000 },
@@ -598,8 +691,9 @@ async function main() {
     await prisma.gameTopupService.upsert({
       where: { slugEn: service.slugEn },
       update: {
-        pricingOptions: service.pricingOptions, // Update pricing if exists
-        image: service.image
+        pricingOptions: service.pricingOptions,
+        image: service.image,
+        categoryId: service.categoryId,
       },
       create: {
         slugVi: service.slugVi,
@@ -608,7 +702,8 @@ async function main() {
         nameEn: service.nameEn,
         gameCode: service.gameCode,
         image: service.image,
-        inputType: (service.inputType || 'UID_ONLY') as any, // Cast to any to bypass type check before generation
+        categoryId: service.categoryId,
+        inputType: (service.inputType || 'UID_ONLY') as any,
         pricingOptions: service.pricingOptions,
         instructionsVi: service.instructionsVi,
         instructionsEn: service.instructionsEn,
@@ -639,7 +734,14 @@ async function main() {
         float: 0.25,
         isAvailable: true,
         image: 'https://cdn.dailyacc247.com/skins/ak-asiimov.jpg',
+        categoryId: skinsCategory.id,
       },
+    });
+  } else {
+    // Update existing skin to link category
+    await prisma.cs2Skin.update({
+      where: { id: existingSkin.id },
+      data: { categoryId: skinsCategory.id },
     });
   }
 

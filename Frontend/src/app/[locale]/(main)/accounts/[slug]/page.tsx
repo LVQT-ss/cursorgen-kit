@@ -1,48 +1,57 @@
-import { Metadata } from 'next';
-import { productsApi } from '@/lib/api/products.api';
+'use client';
+
+import { usePathname, notFound } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { categoriesApi } from '@/lib/api/categories.api';
 import { ProductPageContent } from './ProductPageContent';
+import CategoryPage from '@/app/[locale]/(main)/[domainSlug]/[categorySlug]/page';
 
-type Props = {
-    params: Promise<{ slug: string }>
-};
+/**
+ * Smart resolver for /accounts/[slug]
+ * 
+ * This slug could be either:
+ * - A CATEGORY slug (e.g., "game-accounts") → show category listing
+ * - A PRODUCT slug (e.g., "chatgpt-plus") → show product detail
+ * 
+ * We try category first, then fall back to product.
+ */
+export default function AccountSlugPage() {
+      const pathname = usePathname();
+      const segments = pathname?.split('/').filter(Boolean) || [];
+      const slug = segments[2] || '';
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const { slug } = await params;
-    // Fetch product data for metadata generation
-    const { data } = await productsApi.getProductBySlug(slug);
+      // First, try to resolve as a category
+      const { data: category, isLoading: categoryLoading, error: categoryError } = useQuery({
+            queryKey: ['category', 'slug', slug],
+            queryFn: async () => {
+                  const res = await categoriesApi.getBySlug(slug);
+                  return (res as any)?.data || res;
+            },
+            enabled: !!slug,
+            retry: 0, // Don't retry — if not a category, try as product
+      });
 
-    if (!data) {
-        return {
-            title: 'Product Not Found',
-        };
-    }
+      // If category found → render category page
+      if (category && category.id) {
+            return <CategoryPage />;
+      }
 
-    return {
-        title: data.name,
-        description: data.description?.substring(0, 160) || 'View this premium account details.',
-        openGraph: {
-            title: data.name,
-            images: [data.thumbnail],
-        },
-    };
-}
+      // If category loading, show skeleton
+      if (categoryLoading) {
+            return (
+                  <div className="container py-8">
+                        <div className="animate-pulse space-y-6">
+                              <div className="h-10 w-64 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                    {[...Array(8)].map((_, i) => (
+                                          <div key={i} className="h-64 bg-gray-200 dark:bg-gray-700 rounded-xl" />
+                                    ))}
+                              </div>
+                        </div>
+                  </div>
+            );
+      }
 
-// Set revalidate time to 24 hours (86400 seconds)
-export const revalidate = 86400;
-
-export default async function ProductPage({ params }: Props) {
-    const { slug } = await params;
-
-    // Fetch data on server side for ISR/SEO
-    // If this fails (e.g. backend offline), Next.js might show stale cache if available,
-    // or render without data (dependent on error handling).
-    let initialData = null;
-    try {
-        const res = await productsApi.getProductBySlug(slug);
-        initialData = res?.data || res; // Handle both wrapped and unwrapped responses
-    } catch (error) {
-        console.error(`[ISR] Failed to fetch product ${slug}:`, error);
-    }
-
-    return <ProductPageContent slug={slug} initialData={initialData} />;
+      // Category not found → try as product
+      return <ProductPageContent slug={slug} />;
 }

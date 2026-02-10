@@ -37,7 +37,7 @@ export function LicensedGamesCard() {
             <div className="space-y-1.5 lg:space-y-2">
                 {games.map((game) => {
                     return (
-                        <Link key={game.name} href="/accounts">
+                        <Link key={game.name} href="/accounts/game-accounts">
                             <motion.div
                                 whileHover={{ backgroundColor: 'var(--accent)' }}
                                 className="flex items-center justify-between py-1 lg:py-1.5 px-1.5 lg:px-2 rounded-md cursor-pointer transition-colors"

@@ -1,7 +1,16 @@
+'use client';
+
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { useDomainTypes } from '@/hooks/useCachedCategories';
 
 export function Footer() {
+    const pathname = usePathname();
+    const locale = pathname?.startsWith('/vi') ? 'vi' : 'en';
+    const { data: domainTypes } = useDomainTypes();
+    const domains = Array.isArray(domainTypes) ? domainTypes.filter((dt: any) => dt.isActive) : [];
+
     return (
         <footer className="border-t bg-muted/20">
             <div className="container py-10 md:py-12">
@@ -18,9 +27,13 @@ export function Footer() {
                     <div>
                         <h3 className="text-sm font-medium mb-4">Shop</h3>
                         <ul className="space-y-2 text-sm text-muted-foreground">
-                            <li><Link href="/accounts" className="hover:text-foreground">Game Accounts</Link></li>
-                            <li><Link href="/topup" className="hover:text-foreground">Top Up</Link></li>
-                            <li><Link href="/skins" className="hover:text-foreground">CS2 Skins</Link></li>
+                            {domains.map((dt: any) => (
+                                <li key={dt.id}>
+                                    <Link href={`/${locale === 'vi' ? dt.slugVi : dt.slugEn}`} className="hover:text-foreground">
+                                        {locale === 'vi' ? dt.nameVi : dt.nameEn}
+                                    </Link>
+                                </li>
+                            ))}
                         </ul>
                     </div>
 

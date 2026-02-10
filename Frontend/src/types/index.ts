@@ -92,6 +92,15 @@ export interface Category {
     slugEn: string;
     image?: string;
     parentId?: string | null;
+    domainTypeId?: string;
+    domainType?: {
+        id: string;
+        code: string;
+        slugVi: string;
+        slugEn: string;
+        nameVi: string;
+        nameEn: string;
+    };
     children?: Category[];
 }
 
