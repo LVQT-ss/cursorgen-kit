@@ -178,6 +178,13 @@ export class SettingsService {
             { key: 'chat.autoReply.enabled', value: 'true', type: 'BOOLEAN', category: 'CHAT', isPublic: false },
             { key: 'chat.workingHours.start', value: '09:00', type: 'STRING', category: 'CHAT', isPublic: true },
             { key: 'chat.workingHours.end', value: '22:00', type: 'STRING', category: 'CHAT', isPublic: true },
+
+            // Skin Pricing Settings
+            { key: 'skins.markup', value: '15', type: 'NUMBER', category: 'SKINS', isPublic: false, description: 'Markup % on market price for auto-pricing' },
+            { key: 'skins.usdToVnd', value: '25300', type: 'NUMBER', category: 'SKINS', isPublic: false, description: 'USD to VND exchange rate' },
+            { key: 'skins.cnyToVnd', value: '3500', type: 'NUMBER', category: 'SKINS', isPublic: false, description: 'Buff163 CNY to VND exchange rate' },
+            { key: 'skins.autoPrice', value: 'true', type: 'BOOLEAN', category: 'SKINS', isPublic: false, description: 'Auto-calculate selling price from market price' },
+            { key: 'skins.dataVersion', value: '1', type: 'NUMBER', category: 'SKINS', isPublic: true, description: 'Data version for client-side cache invalidation' },
         ];
 
         for (const setting of defaults) {

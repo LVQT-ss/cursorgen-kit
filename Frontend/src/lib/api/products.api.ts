@@ -69,6 +69,8 @@ export const productsApi = {
                 ...p,
                 name: p.nameVi || p.nameEn || p.name,
                 slug: p.slugVi || p.slugEn || p.slug,
+                description: p.descriptionVi || p.descriptionEn || p.description || '',
+                thumbnail: p.thumbnail || '/images/product-placeholder.png',
                 relatedProducts: p.relatedProducts ? p.relatedProducts.map(mapProduct) : [],
                 children: p.children ? p.children.map(mapProduct) : [],
             });

@@ -37,8 +37,9 @@ export default function AdminCategoriesPage() {
     const fetchCategories = useCallback(async () => {
         try {
             setIsLoading(true);
-            const params = activeDomainId !== 'all' ? { domainTypeId: activeDomainId } : {};
-            const res = await categoriesApi.getAll(params);
+            const params: Record<string, string> = { includeInactive: 'true' };
+            if (activeDomainId !== 'all') params.domainTypeId = activeDomainId;
+            const res = await categoriesApi.getTree(params);
             const data = (res as any).data || res;
             const items = Array.isArray(data) ? data : (data?.data || []);
             setCategories(items);
@@ -81,10 +82,30 @@ export default function AdminCategoriesPage() {
         }
     };
 
-    const filteredCategories = categories.filter(c =>
-        c.nameVi.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.nameEn.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    // Filter tree categories by search query
+    const filterTree = (cats: Category[], query: string): Category[] => {
+        if (!query) return cats;
+        const lq = query.toLowerCase();
+        return cats.reduce<Category[]>((acc, cat) => {
+            const selfMatch = cat.nameVi.toLowerCase().includes(lq) || cat.nameEn.toLowerCase().includes(lq);
+            const filteredChildren = cat.children ? filterTree(cat.children, query) : [];
+            if (selfMatch || filteredChildren.length > 0) {
+                acc.push({ ...cat, children: selfMatch ? cat.children : filteredChildren });
+            }
+            return acc;
+        }, []);
+    };
+    const filteredCategories = filterTree(categories, searchQuery);
+
+    // Flatten tree for the form modal's parent selector
+    const flattenTree = (cats: Category[]): Category[] => {
+        return cats.reduce<Category[]>((acc, cat) => {
+            acc.push(cat);
+            if (cat.children) acc.push(...flattenTree(cat.children));
+            return acc;
+        }, []);
+    };
+    const allCategoriesFlat = flattenTree(categories);
 
     return (
         <div className="space-y-6">
@@ -138,7 +159,7 @@ export default function AdminCategoriesPage() {
                 onClose={() => setIsModalOpen(false)}
                 onSuccess={fetchCategories}
                 category={selectedCategory}
-                categories={categories}
+                categories={allCategoriesFlat}
             />
         </div>
     );

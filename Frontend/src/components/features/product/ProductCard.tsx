@@ -107,7 +107,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
         <Link href={productUrl} className="block">
             <div className="group bg-white dark:bg-card rounded-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5 border border-border/50">
                 {/* Image Container */}
-                <div className="relative aspect-square overflow-hidden bg-muted">
+                <div className="relative aspect-video overflow-hidden bg-muted">
                     <Image
                         src={imgSrc || PLACEHOLDER_IMAGE}
                         alt={product?.name || 'Product Image'}

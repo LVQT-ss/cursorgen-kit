@@ -39,7 +39,11 @@ export interface Product {
     sku: string;
     slug: string;
     name: string;
+    nameVi?: string;
+    nameEn?: string;
     description: string;
+    descriptionVi?: string;
+    descriptionEn?: string;
     price: number;
     originalPrice?: number;
     thumbnail: string;
@@ -50,6 +54,38 @@ export interface Product {
     type?: string;
     category?: Category;
     attributes?: Record<string, any>;
+    gameInfo?: {
+        steamAppId?: number;
+        developers?: string[];
+        publishers?: string[];
+        genres?: string[];
+        categories?: string[];
+        tags?: string[];
+        releaseDate?: string;
+        estimatedOwners?: string;
+        metacritic?: number;
+        metacriticScore?: number;
+        positiveReviews?: number;
+        negativeReviews?: number;
+        platforms?: {
+            windows?: boolean;
+            mac?: boolean;
+            linux?: boolean;
+        };
+        requiredAge?: number;
+        dlcCount?: number;
+        recommendations?: number;
+        peakCCU?: number;
+        priceUsd?: number;
+        source?: string;
+        // TIER 2: SEO-boosting fields
+        aboutGame?: string;
+        languages?: string;
+        isFree?: boolean;
+        steamUrl?: string;
+        lastSynced?: string;
+    };
+    stockCount?: number;
     createdAt: string;
     relatedProducts?: Product[];
     // Plan fields
@@ -102,16 +138,22 @@ export interface Category {
         nameEn: string;
     };
     children?: Category[];
+    _count?: {
+        products?: number;
+        services?: number;
+        skins?: number;
+    };
 }
 
 export interface ProductFilters {
     page?: number;
     limit?: number;
     categoryId?: string;
+    categoryIds?: string[]; // multi-select genres/sub-categories
     minPrice?: number;
     maxPrice?: number;
     search?: string;
-    sort?: string;
+    sort?: 'newest' | 'oldest' | 'price-asc' | 'price-desc' | 'rating';
 }
 
 export interface PaginationMeta {
@@ -259,8 +301,9 @@ export interface BlogPost {
     publishedAt?: string;
     viewCount: number;
     createdAt: string;
+    updatedAt: string;
     category?: BlogCategory;
-    author?: { fullName: string }; // Partial user
+    author?: { fullName: string };
 }
 
 // --- NEW INTERFACES FOR PHASE 6 ---

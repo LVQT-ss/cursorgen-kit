@@ -8,8 +8,8 @@ export const categoriesApi = {
     },
 
     // Get category tree (nested)
-    async getTree() {
-        return apiClient.get<any, ApiResponse<Category[]>>('/categories/tree');
+    async getTree(params?: any) {
+        return apiClient.get<any, ApiResponse<Category[]>>('/categories/tree', { params });
     },
 
     // Get by ID

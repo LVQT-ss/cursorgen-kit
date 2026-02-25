@@ -697,7 +697,8 @@ model Cs2Skin {
 
   image       String?
   inspectLink String? @map("inspect_link")
-  isAvailable Boolean @default(true) @map("is_available")
+  isAvailable     Boolean @default(true) @map("is_available")
+  priceOverridden Boolean @default(false) @map("price_overridden")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

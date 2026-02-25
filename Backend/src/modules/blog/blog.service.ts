@@ -49,6 +49,13 @@ export class BlogService {
             include: { category: true, author: { select: { fullName: true } } }
         });
         if (!post) throw new NotFoundException('Post not found');
+
+        // Increment view count in background (non-blocking)
+        this.prisma.blogPost.update({
+            where: { id: post.id },
+            data: { viewCount: { increment: 1 } },
+        }).catch(() => { /* silently fail */ });
+
         return post;
     }
 

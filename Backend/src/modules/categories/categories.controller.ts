@@ -40,9 +40,13 @@ export class CategoriesController {
   @Get('tree')
   @ApiOperation({ summary: 'Get category tree structure' })
   @ApiQuery({ name: 'domainTypeId', required: false, description: 'Filter by domain type ID' })
+  @ApiQuery({ name: 'includeInactive', required: false, description: 'Include inactive categories' })
   @ApiResponse({ status: 200, description: 'Category tree' })
-  findTree(@Query('domainTypeId') domainTypeId?: string) {
-    return this.categoriesService.findTree(domainTypeId);
+  findTree(
+    @Query('domainTypeId') domainTypeId?: string,
+    @Query('includeInactive') includeInactive?: string,
+  ) {
+    return this.categoriesService.findTree(domainTypeId, includeInactive === 'true');
   }
 
   @Get(':id')

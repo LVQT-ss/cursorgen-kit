@@ -53,7 +53,7 @@ export default function AdminProductsPage() {
 
     const { data, isLoading } = useQuery({
         queryKey: ['admin-products'],
-        queryFn: () => productsApi.getAdminProducts({ limit: 100 }),
+        queryFn: () => productsApi.getAdminProducts({ limit: 500 }),
     });
 
     const deleteMutation = useMutation({

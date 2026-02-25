@@ -115,6 +115,11 @@ export class DomainTypesService {
                         children: {
                             where: { isActive: true },
                             orderBy: { sortOrder: 'asc' },
+                            include: {
+                                _count: {
+                                    select: { products: true, services: true, skins: true },
+                                },
+                            },
                         },
                         _count: {
                             select: { products: true, services: true, skins: true },

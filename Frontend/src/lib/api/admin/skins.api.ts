@@ -83,4 +83,23 @@ export const adminSkinsApi = {
         const res = await apiClient.post<any>('/skins/admin/sync-prices');
         return res.data || res;
     },
+
+    // --- Pricing Settings ---
+
+    async recalculatePrices() {
+        const res = await apiClient.post<any>('/skins/admin/recalculate-prices');
+        return res.data || res;
+    },
+
+    async getSettings() {
+        const res = await apiClient.get<any>('/settings', {
+            params: { category: 'SKINS' },
+        });
+        return res.data || res;
+    },
+
+    async updateSetting(key: string, value: string | number | boolean) {
+        const res = await apiClient.patch<any>(`/settings/${encodeURIComponent(key)}`, { value: String(value) });
+        return res.data || res;
+    },
 };

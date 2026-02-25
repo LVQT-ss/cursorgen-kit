@@ -17,6 +17,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { vi, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useLocale } from 'next-intl';
+import Link from 'next/link';
 
 // Notification type icons
 const TYPE_ICONS: Record<string, string> = {
@@ -155,16 +156,14 @@ export function NotificationDropdown() {
                         ))
                     )}
                 </ScrollArea>
-                {notifications.length > 20 && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <div className="p-2 text-center">
-                            <Button variant="ghost" size="sm" className="text-xs w-full">
-                                {t.viewAll}
-                            </Button>
-                        </div>
-                    </>
-                )}
+                <DropdownMenuSeparator />
+                <div className="p-2 text-center">
+                    <Link href={`/${locale}/notifications`}>
+                        <Button variant="ghost" size="sm" className="text-xs w-full">
+                            {t.viewAll}
+                        </Button>
+                    </Link>
+                </div>
             </DropdownMenuContent>
         </DropdownMenu>
     );

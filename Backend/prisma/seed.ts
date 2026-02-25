@@ -776,50 +776,421 @@ async function main() {
 
   console.log('✅ Blog categories created');
 
-  // Create sample Blog Posts
+  // Create sample Blog Posts — SEO-Optimized with full content
+  // Post 1: Hướng dẫn mua tài khoản game
+  await prisma.blogPost.upsert({
+    where: { slugEn: 'how-to-buy-game-account' },
+    update: {},
+    create: {
+      titleVi: 'Hướng dẫn mua tài khoản game trên DailyAcc247 từ A-Z',
+      titleEn: 'Complete Guide to Buying Game Accounts on DailyAcc247',
+      slugVi: 'huong-dan-mua-tai-khoan-game',
+      slugEn: 'how-to-buy-game-account',
+      categoryId: guidesCategory.id,
+      authorId: admin.id,
+      metaTitleVi: 'Hướng dẫn mua tài khoản game | DailyAcc247 - Uy tín #1',
+      metaTitleEn: 'How to Buy Game Accounts | DailyAcc247 - Trusted #1',
+      metaDescVi: 'Hướng dẫn chi tiết cách mua tài khoản game Steam, LOL, Valorant trên DailyAcc247. Bảo hành trọn đời, giao hàng tự động.',
+      metaDescEn: 'Step-by-step guide to buying Steam, LOL, Valorant game accounts on DailyAcc247. Lifetime warranty, instant delivery.',
+      excerptVi: 'Hướng dẫn chi tiết từng bước cách tìm kiếm, chọn mua và nhận tài khoản game trên DailyAcc247 với bảo hành trọn đời.',
+      excerptEn: 'A complete step-by-step guide on how to search, purchase, and receive game accounts on DailyAcc247 with lifetime warranty.',
+      contentVi: `<h2>Giới thiệu</h2>
+<p>DailyAcc247 là nền tảng mua bán tài khoản game uy tín hàng đầu Việt Nam. Với hệ thống giao hàng tự động và bảo hành trọn đời, bạn có thể yên tâm mua sắm.</p>
+
+<h2>Bước 1: Đăng ký tài khoản</h2>
+<p>Truy cập <strong>DailyAcc247.com</strong> và nhấn nút <strong>"Đăng ký"</strong> ở góc trên bên phải. Điền email, mật khẩu và xác nhận tài khoản qua email.</p>
+<ul>
+<li>Sử dụng email thật để nhận thông tin đơn hàng</li>
+<li>Mật khẩu tối thiểu 8 ký tự</li>
+</ul>
+
+<h2>Bước 2: Nạp tiền vào ví</h2>
+<p>Vào mục <strong>"Ví tiền"</strong> trên thanh menu, chọn số tiền muốn nạp và thanh toán qua:</p>
+<ul>
+<li><strong>Banking</strong> - Chuyển khoản ngân hàng (tự động xác nhận)</li>
+<li><strong>MoMo</strong> - Ví điện tử MoMo</li>
+<li><strong>ZaloPay</strong> - Ví ZaloPay</li>
+</ul>
+<blockquote><p>💡 <strong>Mẹo:</strong> Nạp qua banking sẽ được xác nhận tự động trong vòng 1-5 phút.</p></blockquote>
+
+<h2>Bước 3: Tìm và chọn tài khoản</h2>
+<p>Vào mục <strong>"Tài khoản"</strong> trên menu chính. Sử dụng bộ lọc để tìm kiếm theo:</p>
+<ul>
+<li><strong>Loại game:</strong> Steam, LOL, Valorant, PUBG...</li>
+<li><strong>Giá tiền:</strong> Từ thấp đến cao</li>
+<li><strong>Rank/Level:</strong> Tùy theo game</li>
+</ul>
+<p>Nhấn vào sản phẩm để xem chi tiết thông tin tài khoản như rank, level, số tướng, skin...</p>
+
+<h2>Bước 4: Mua và nhận tài khoản</h2>
+<p>Nhấn nút <strong>"Mua ngay"</strong> và xác nhận đơn hàng. Hệ thống sẽ:</p>
+<ol>
+<li>Trừ tiền từ ví của bạn</li>
+<li>Giao thông tin tài khoản game <strong>tự động</strong> trong vòng vài giây</li>
+<li>Gửi email xác nhận đơn hàng</li>
+</ol>
+<p>Bạn có thể xem lại thông tin tài khoản đã mua trong mục <strong>"Đơn hàng của tôi"</strong>.</p>
+
+<h2>Bảo hành và hỗ trợ</h2>
+<p>Tất cả tài khoản đều được <strong>bảo hành trọn đời</strong>. Nếu gặp vấn đề, liên hệ hỗ trợ qua:</p>
+<ul>
+<li><strong>Live Chat:</strong> Góc dưới bên phải website</li>
+<li><strong>Facebook:</strong> DailyAcc247 Fanpage</li>
+</ul>`,
+      contentEn: `<h2>Introduction</h2>
+<p>DailyAcc247 is Vietnam's leading trusted game account marketplace. With automatic delivery and lifetime warranty, you can shop with confidence.</p>
+
+<h2>Step 1: Register an Account</h2>
+<p>Visit <strong>DailyAcc247.com</strong> and click <strong>"Register"</strong> in the top right corner. Fill in your email, password and verify your account via email.</p>
+
+<h2>Step 2: Top Up Your Wallet</h2>
+<p>Go to <strong>"Wallet"</strong> in the menu, select the amount and pay via Banking, MoMo, or ZaloPay.</p>
+
+<h2>Step 3: Find and Select an Account</h2>
+<p>Browse the <strong>"Accounts"</strong> section. Use filters to search by game type, price range, and rank/level.</p>
+
+<h2>Step 4: Purchase and Receive</h2>
+<p>Click <strong>"Buy Now"</strong> and confirm. The system will automatically deliver account details within seconds.</p>
+
+<h2>Warranty and Support</h2>
+<p>All accounts come with <strong>lifetime warranty</strong>. Contact support via Live Chat or Facebook.</p>`,
+      status: 'PUBLISHED',
+      publishedAt: new Date(Date.now() - 86400000 * 5),
+      thumbnail: '/images/product-placeholder.png',
+    }
+  });
+
+  // Post 2: Hướng dẫn nạp tiền ví
+  await prisma.blogPost.upsert({
+    where: { slugEn: 'how-to-topup-wallet' },
+    update: {},
+    create: {
+      titleVi: 'Hướng dẫn nạp tiền vào ví DailyAcc247 - Nhanh, an toàn',
+      titleEn: 'How to Top Up Your DailyAcc247 Wallet - Fast & Secure',
+      slugVi: 'huong-dan-nap-tien-vi',
+      slugEn: 'how-to-topup-wallet',
+      categoryId: guidesCategory.id,
+      authorId: admin.id,
+      metaTitleVi: 'Hướng dẫn nạp tiền ví DailyAcc247 | Banking, MoMo, ZaloPay',
+      metaTitleEn: 'How to Top Up DailyAcc247 Wallet | Banking, MoMo, ZaloPay',
+      metaDescVi: 'Cách nạp tiền vào ví DailyAcc247 qua chuyển khoản ngân hàng, MoMo, ZaloPay. Xác nhận tự động, an toàn 100%.',
+      metaDescEn: 'How to deposit money into DailyAcc247 wallet via bank transfer, MoMo, ZaloPay. Auto-confirmed, 100% secure.',
+      excerptVi: 'Hướng dẫn 3 cách nạp tiền vào ví DailyAcc247: chuyển khoản ngân hàng (tự động), MoMo và ZaloPay.',
+      excerptEn: '3 methods to top up your DailyAcc247 wallet: bank transfer (auto), MoMo and ZaloPay.',
+      contentVi: `<h2>Tại sao cần nạp tiền vào ví?</h2>
+<p>Ví DailyAcc247 giúp bạn thanh toán nhanh chóng cho mọi dịch vụ: mua tài khoản game, nạp game, mua skin CS2... mà không cần nhập thông tin thanh toán mỗi lần.</p>
+
+<h2>Cách 1: Nạp qua chuyển khoản ngân hàng (Khuyên dùng)</h2>
+<p>Đây là cách <strong>nhanh nhất và phổ biến nhất</strong>:</p>
+<ol>
+<li>Đăng nhập vào tài khoản DailyAcc247</li>
+<li>Nhấn vào biểu tượng <strong>Ví tiền</strong> trên thanh menu</li>
+<li>Chọn <strong>"Nạp tiền"</strong></li>
+<li>Nhập số tiền muốn nạp (tối thiểu 10.000đ)</li>
+<li>Chọn phương thức <strong>"Banking"</strong></li>
+<li>Quét mã QR hoặc chuyển khoản đến tài khoản hiển thị</li>
+<li>Tiền sẽ được cộng <strong>tự động trong 1-3 phút</strong></li>
+</ol>
+<blockquote><p>⚠️ <strong>Lưu ý quan trọng:</strong> Không thay đổi nội dung chuyển khoản! Hệ thống sử dụng mã giao dịch để xác nhận tự động.</p></blockquote>
+
+<h2>Cách 2: Nạp qua MoMo</h2>
+<ol>
+<li>Chọn phương thức <strong>"MoMo"</strong></li>
+<li>Quét mã QR bằng app MoMo</li>
+<li>Xác nhận thanh toán trên app</li>
+<li>Tiền được cộng ngay lập tức</li>
+</ol>
+
+<h2>Cách 3: Nạp qua ZaloPay</h2>
+<ol>
+<li>Chọn phương thức <strong>"ZaloPay"</strong></li>
+<li>Mở app ZaloPay và quét mã</li>
+<li>Xác nhận thanh toán</li>
+<li>Hoàn tất trong vài giây</li>
+</ol>
+
+<h2>Kiểm tra số dư</h2>
+<p>Số dư ví luôn hiển thị ở <strong>góc trên bên phải</strong> website. Bạn cũng có thể vào <strong>Ví tiền → Lịch sử giao dịch</strong> để xem chi tiết.</p>
+
+<h2>Câu hỏi thường gặp</h2>
+<h3>Nạp tiền có mất phí không?</h3>
+<p>Không! DailyAcc247 <strong>không thu phí nạp tiền</strong>.</p>
+
+<h3>Nạp tối thiểu bao nhiêu?</h3>
+<p>Tối thiểu <strong>10.000đ</strong> cho mọi phương thức.</p>
+
+<h3>Tiền nạp sai thì sao?</h3>
+<p>Liên hệ Live Chat ngay, đội ngũ hỗ trợ sẽ xử lý trong vòng 15 phút.</p>`,
+      contentEn: `<h2>Why Top Up Your Wallet?</h2>
+<p>The DailyAcc247 wallet lets you pay instantly for all services without entering payment info each time.</p>
+
+<h2>Method 1: Bank Transfer (Recommended)</h2>
+<ol>
+<li>Login to your DailyAcc247 account</li>
+<li>Click the Wallet icon in the menu</li>
+<li>Select "Top Up"</li>
+<li>Enter the amount (minimum 10,000 VND)</li>
+<li>Choose "Banking" and scan the QR code</li>
+<li>Money is added automatically in 1-3 minutes</li>
+</ol>
+
+<h2>Method 2: MoMo</h2>
+<p>Select MoMo, scan QR in the app, confirm — money added instantly.</p>
+
+<h2>Method 3: ZaloPay</h2>
+<p>Select ZaloPay, scan QR, confirm — done in seconds.</p>
+
+<h2>FAQ</h2>
+<p><strong>Any fees?</strong> No! Deposits are free.<br><strong>Minimum?</strong> 10,000 VND.</p>`,
+      status: 'PUBLISHED',
+      publishedAt: new Date(Date.now() - 86400000 * 3),
+      thumbnail: '/images/product-placeholder.png',
+    }
+  });
+
+  // Post 3: Hướng dẫn mua skin CS2
+  await prisma.blogPost.upsert({
+    where: { slugEn: 'how-to-buy-cs2-skins' },
+    update: {},
+    create: {
+      titleVi: 'Hướng dẫn mua skin CS2 (Counter-Strike 2) trên DailyAcc247',
+      titleEn: 'How to Buy CS2 Skins on DailyAcc247',
+      slugVi: 'huong-dan-mua-skin-cs2',
+      slugEn: 'how-to-buy-cs2-skins',
+      categoryId: guidesCategory.id,
+      authorId: admin.id,
+      metaTitleVi: 'Mua skin CS2 giá rẻ uy tín | DailyAcc247',
+      metaTitleEn: 'Buy CS2 Skins at Best Prices | DailyAcc247',
+      metaDescVi: 'Hướng dẫn mua skin CS2 trên DailyAcc247: AK-47, AWP, Knife, Gloves. Giá rẻ hơn Steam Market, giao dịch an toàn qua Trade Offer.',
+      metaDescEn: 'Guide to buying CS2 skins on DailyAcc247: AK-47, AWP, Knives, Gloves. Cheaper than Steam Market, safe trade offers.',
+      excerptVi: 'Cách mua skin CS2 như AK-47 Asiimov, AWP Dragon Lore trên DailyAcc247 với giá rẻ hơn Steam Market.',
+      excerptEn: 'How to purchase CS2 skins like AK-47 Asiimov, AWP Dragon Lore on DailyAcc247 at prices lower than Steam Market.',
+      contentVi: `<h2>Tại sao mua skin CS2 tại DailyAcc247?</h2>
+<ul>
+<li>💰 <strong>Giá rẻ hơn</strong> Steam Market 10-30%</li>
+<li>🔒 <strong>Giao dịch an toàn</strong> qua Steam Trade Offer</li>
+<li>⚡ <strong>Xử lý nhanh</strong> trong vòng 15-60 phút</li>
+<li>💳 <strong>Thanh toán linh hoạt:</strong> Banking, MoMo, ZaloPay</li>
+</ul>
+
+<h2>Bước 1: Duyệt và chọn skin</h2>
+<p>Vào mục <strong>"CS2 Skins"</strong> trên menu chính. Bạn có thể lọc skin theo:</p>
+<ul>
+<li>Loại vũ khí: Dao, Găng tay, Súng trường, Súng ngắn</li>
+<li>Giá tiền: Từ thấp đến cao</li>
+<li>Rarity: Consumer → Covert → Contraband</li>
+<li>Tình trạng: Factory New, Minimal Wear, Field-Tested...</li>
+</ul>
+
+<h2>Bước 2: Lấy Steam Trade Link</h2>
+<p>Đây là bước <strong>quan trọng nhất</strong>. Bạn cần lấy Trade Link từ Steam:</p>
+<ol>
+<li>Mở <strong>Steam</strong> → Inventory</li>
+<li>Nhấn <strong>"Trade Offers"</strong></li>
+<li>Nhấn <strong>"Who can send me offers?"</strong></li>
+<li>Sao chép <strong>Trade Link</strong> ở cuối trang</li>
+</ol>
+<blockquote><p>💡 Trade Link có dạng: <code>https://steamcommunity.com/tradeoffer/new/?partner=XXXXX&token=YYYYY</code></p></blockquote>
+
+<h2>Bước 3: Đặt mua và thanh toán</h2>
+<ol>
+<li>Nhấn <strong>"Mua skin"</strong> trên trang chi tiết</li>
+<li>Dán <strong>Steam Trade Link</strong> của bạn</li>
+<li>Xác nhận thanh toán từ ví DailyAcc247</li>
+<li>Đợi admin gửi <strong>Trade Offer</strong> trên Steam</li>
+</ol>
+
+<h2>Bước 4: Nhận skin</h2>
+<ol>
+<li>Mở <strong>Steam</strong> trên máy tính hoặc app</li>
+<li>Chấp nhận <strong>Trade Offer</strong> từ DailyAcc247</li>
+<li>Skin sẽ xuất hiện trong inventory của bạn!</li>
+</ol>
+
+<h2>Lưu ý quan trọng</h2>
+<ul>
+<li>Trade Link phải chính xác, nếu sai admin không thể gửi offer</li>
+<li>Không có skin bị VAC ban hay trade locked</li>
+<li>Thời gian xử lý: 15-60 phút trong giờ hành chính</li>
+</ul>`,
+      contentEn: `<h2>Why Buy CS2 Skins at DailyAcc247?</h2>
+<ul>
+<li>10-30% cheaper than Steam Market</li>
+<li>Safe transactions via Steam Trade Offer</li>
+<li>Processing within 15-60 minutes</li>
+</ul>
+
+<h2>Step 1: Browse and Select Skins</h2>
+<p>Go to "CS2 Skins" in the menu. Filter by weapon type, price, rarity, and condition.</p>
+
+<h2>Step 2: Get Your Steam Trade Link</h2>
+<p>Open Steam → Inventory → Trade Offers → "Who can send me offers?" → Copy Trade Link.</p>
+
+<h2>Step 3: Purchase and Pay</h2>
+<p>Click "Buy Skin", paste your Trade Link, confirm payment from your DailyAcc247 wallet.</p>
+
+<h2>Step 4: Receive Your Skin</h2>
+<p>Accept the Trade Offer in Steam. The skin will appear in your inventory!</p>`,
+      status: 'PUBLISHED',
+      publishedAt: new Date(Date.now() - 86400000 * 2),
+      thumbnail: '/images/product-placeholder.png',
+    }
+  });
+
+  // Post 4: Hướng dẫn nạp game qua DailyAcc247
+  await prisma.blogPost.upsert({
+    where: { slugEn: 'how-to-topup-games' },
+    update: {},
+    create: {
+      titleVi: 'Hướng dẫn nạp game Genshin, Valorant, PUBG qua DailyAcc247',
+      titleEn: 'How to Top Up Genshin, Valorant, PUBG via DailyAcc247',
+      slugVi: 'huong-dan-nap-game',
+      slugEn: 'how-to-topup-games',
+      categoryId: guidesCategory.id,
+      authorId: admin.id,
+      metaTitleVi: 'Nạp game Genshin, Valorant, PUBG | Giá rẻ, nạp nhanh',
+      metaTitleEn: 'Top Up Genshin, Valorant, PUBG | Best Prices, Fast',
+      metaDescVi: 'Dịch vụ nạp game uy tín: Genshin Impact, Valorant, PUBG Mobile, LOL, Steam Wallet. Giá rẻ, xử lý 5-30 phút.',
+      metaDescEn: 'Trusted game top-up: Genshin Impact, Valorant, PUBG Mobile, LOL, Steam Wallet. Best prices, 5-30 min processing.',
+      excerptVi: 'Hướng dẫn sử dụng dịch vụ nạp game trên DailyAcc247 cho Genshin, Valorant, PUBG Mobile và nhiều game khác.',
+      excerptEn: 'Guide to using DailyAcc247 game top-up services for Genshin, Valorant, PUBG Mobile and more.',
+      contentVi: `<h2>Dịch vụ nạp game tại DailyAcc247</h2>
+<p>DailyAcc247 cung cấp dịch vụ nạp game cho hơn <strong>15 game phổ biến</strong> với giá rẻ nhất thị trường:</p>
+<ul>
+<li>🎮 <strong>Genshin Impact</strong> - Nạp Genesis Crystals</li>
+<li>🔫 <strong>Valorant</strong> - Nạp Valorant Points</li>
+<li>🎯 <strong>PUBG Mobile</strong> - Nạp UC</li>
+<li>⚔️ <strong>Liên Minh Huyền Thoại</strong> - Nạp RP</li>
+<li>🎮 <strong>Steam Wallet</strong> - Mã nạp Steam</li>
+<li>🌟 <strong>Honkai: Star Rail</strong> - Nạp Oneiric Shards</li>
+<li>⚽ <strong>FC Mobile</strong> - Nạp FC Points</li>
+</ul>
+
+<h2>Cách nạp game (3 bước đơn giản)</h2>
+
+<h3>Bước 1: Chọn game cần nạp</h3>
+<p>Vào <strong>"Dịch Vụ" → "Nạp Game"</strong> trên menu. Chọn game bạn muốn nạp.</p>
+
+<h3>Bước 2: Chọn mệnh giá và nhập thông tin</h3>
+<ul>
+<li>Chọn mệnh giá nạp (ví dụ: 60 Genesis Crystals - 25.000đ)</li>
+<li>Nhập thông tin game theo yêu cầu:
+<ul>
+<li><strong>Genshin/PUBG:</strong> Nhập UID + Server</li>
+<li><strong>Valorant/LOL:</strong> Nhập Riot ID</li>
+<li><strong>Steam:</strong> Mã code gửi tự động</li>
+</ul></li>
+</ul>
+
+<h3>Bước 3: Thanh toán và chờ xử lý</h3>
+<ol>
+<li>Xác nhận đơn hàng</li>
+<li>Thanh toán từ ví DailyAcc247</li>
+<li>Đợi xử lý <strong>5-30 phút</strong> trong giờ hành chính</li>
+<li>Nhận thông báo khi hoàn tất</li>
+</ol>
+<blockquote><p>💡 <strong>Mẹo:</strong> Nạp Steam Wallet sẽ nhận mã code tự động ngay sau khi thanh toán!</p></blockquote>
+
+<h2>Bảng giá tham khảo</h2>
+<p>Giá có thể thay đổi, vui lòng kiểm tra trên website để có giá mới nhất.</p>
+
+<h2>Theo dõi đơn nạp game</h2>
+<p>Vào <strong>"Dịch Vụ" → "Đơn Dịch Vụ"</strong> để xem trạng thái đơn nạp game. Trạng thái gồm:</p>
+<ul>
+<li><strong>Đang xử lý:</strong> Admin đang nạp cho bạn</li>
+<li><strong>Hoàn thành:</strong> Đã nạp thành công</li>
+<li><strong>Thất bại:</strong> Có lỗi, tiền sẽ hoàn lại ví</li>
+</ul>`,
+      contentEn: `<h2>Game Top-Up Services</h2>
+<p>DailyAcc247 provides top-up services for 15+ popular games at the best market prices.</p>
+
+<h2>How to Top Up (3 Simple Steps)</h2>
+<h3>Step 1: Select the Game</h3>
+<p>Go to "Services" → "Game Top-up" and select your game.</p>
+<h3>Step 2: Choose Amount & Enter Info</h3>
+<p>Select denomination and enter game info (UID, Riot ID, etc.).</p>
+<h3>Step 3: Pay and Wait</h3>
+<p>Confirm payment from wallet. Processing takes 5-30 minutes.</p>`,
+      status: 'PUBLISHED',
+      publishedAt: new Date(Date.now() - 86400000),
+      thumbnail: '/images/product-placeholder.png',
+    }
+  });
+
+  // Post 5: Tin tức - Giới thiệu DailyAcc247
   await prisma.blogPost.upsert({
     where: { slugEn: 'welcome-to-dailyacc247' },
     update: {},
     create: {
-      titleVi: 'Chào mừng đến với DailyAcc247',
-      titleEn: 'Welcome to DailyAcc247',
-      slugVi: 'chao-mung-den-voi-dailyacc247',
+      titleVi: 'DailyAcc247 - Nền tảng mua bán tài khoản game và dịch vụ game uy tín',
+      titleEn: 'DailyAcc247 - Trusted Game Account & Service Marketplace',
+      slugVi: 'gioi-thieu-dailyacc247',
       slugEn: 'welcome-to-dailyacc247',
       categoryId: newsCategory.id,
       authorId: admin.id,
-      contentVi: '<p>Chào mừng bạn đến với DailyAcc247 - Nền tảng mua bán tài khoản game hàng đầu Việt Nam.</p>',
-      contentEn: '<p>Welcome to DailyAcc247 - The leading game account marketplace in Vietnam.</p>',
-      excerptVi: 'Giới thiệu về DailyAcc247',
-      excerptEn: 'Introduction to DailyAcc247',
+      metaTitleVi: 'DailyAcc247 - Mua bán tài khoản game uy tín, nạp game giá rẻ',
+      metaTitleEn: 'DailyAcc247 - Trusted Game Accounts, Cheap Top-up',
+      metaDescVi: 'DailyAcc247 cung cấp tài khoản game, nạp game, skin CS2 uy tín. Bảo hành trọn đời, giao hàng tự động, thanh toán đa dạng.',
+      metaDescEn: 'DailyAcc247 offers game accounts, top-up, CS2 skins. Lifetime warranty, instant delivery, multiple payment methods.',
+      excerptVi: 'Giới thiệu về DailyAcc247 - Nền tảng hàng đầu Việt Nam về mua bán tài khoản game, nạp game và CS2 skins.',
+      excerptEn: 'Introduction to DailyAcc247 - Vietnam\'s leading platform for game accounts, top-up services and CS2 skins.',
+      contentVi: `<h2>Chào mừng đến với DailyAcc247!</h2>
+<p><strong>DailyAcc247</strong> là nền tảng hàng đầu Việt Nam về mua bán tài khoản game, dịch vụ nạp game và giao dịch skin CS2.</p>
+
+<h2>Tại sao chọn DailyAcc247?</h2>
+<ul>
+<li>✅ <strong>Uy tín hàng đầu:</strong> Hoạt động từ năm 2024, phục vụ hàng nghìn khách hàng</li>
+<li>✅ <strong>Giao hàng tự động:</strong> Nhận tài khoản ngay sau khi thanh toán</li>
+<li>✅ <strong>Bảo hành trọn đời:</strong> Mọi sản phẩm đều được bảo hành</li>
+<li>✅ <strong>Giá cạnh tranh:</strong> Cam kết giá tốt nhất thị trường</li>
+<li>✅ <strong>Hỗ trợ 24/7:</strong> Live chat, Facebook, Zalo</li>
+</ul>
+
+<h2>Dịch vụ chính</h2>
+
+<h3>🎮 Mua bán tài khoản game</h3>
+<p>Tài khoản game Steam, LOL, Valorant, PUBG... với đầy đủ thông tin, bảo hành và giao hàng tự động.</p>
+
+<h3>⚡ Nạp game</h3>
+<p>Dịch vụ nạp tiền cho hơn 15 game phổ biến: Genshin Impact, Valorant, PUBG Mobile, Steam Wallet...</p>
+
+<h3>🔫 CS2 Skins Marketplace</h3>
+<p>Mua skin CS2 với giá rẻ hơn Steam Market 10-30%. Giao dịch an toàn qua Trade Offer.</p>
+
+<h3>🤖 Tài khoản AI</h3>
+<p>ChatGPT Plus, Midjourney, Canva Pro... với giá ưu đãi.</p>
+
+<h2>Bắt đầu mua sắm</h2>
+<p>Đăng ký tài khoản miễn phí ngay hôm nay và khám phá hàng trăm sản phẩm tại <strong>DailyAcc247.com</strong>!</p>`,
+      contentEn: `<h2>Welcome to DailyAcc247!</h2>
+<p><strong>DailyAcc247</strong> is Vietnam's leading platform for game accounts, top-up services, and CS2 skin trading.</p>
+
+<h2>Why Choose DailyAcc247?</h2>
+<ul>
+<li>Trusted since 2024, serving thousands of customers</li>
+<li>Instant automatic delivery</li>
+<li>Lifetime warranty on all products</li>
+<li>Best market prices</li>
+<li>24/7 support via Live Chat, Facebook, Zalo</li>
+</ul>
+
+<h2>Our Services</h2>
+<p>Game accounts, game top-up (15+ games), CS2 skins marketplace, and AI accounts (ChatGPT, Midjourney).</p>
+
+<h2>Start Shopping</h2>
+<p>Register for free today and explore hundreds of products at DailyAcc247.com!</p>`,
       status: 'PUBLISHED',
-      publishedAt: new Date(),
+      publishedAt: new Date(Date.now() - 86400000 * 7),
       thumbnail: '/images/product-placeholder.png',
-      createdAt: new Date(),
     }
   });
 
-  await prisma.blogPost.upsert({
-    where: { slugEn: 'how-to-topup' },
-    update: {},
-    create: {
-      titleVi: 'Hướng dẫn nạp tiền vào tài khoản',
-      titleEn: 'How to Top-up Your Account',
-      slugVi: 'huong-dan-nap-tien',
-      slugEn: 'how-to-topup',
-      categoryId: guidesCategory.id,
-      authorId: admin.id,
-      contentVi: '<p>Bước 1: Đăng nhập...<br>Bước 2: Chọn Nạp Tiền...</p>',
-      contentEn: '<p>Step 1: Login...<br>Step 2: Select Top-up...</p>',
-      excerptVi: 'Chi tiết cách nạp tiền nhanh chóng',
-      excerptEn: 'Detailed guide on fast top-up',
-      status: 'PUBLISHED',
-      publishedAt: new Date(),
-      thumbnail: '/images/product-placeholder.png',
-      createdAt: new Date(),
-    }
-  });
+  // Delete old posts with old slugs to avoid conflicts
+  await prisma.blogPost.deleteMany({
+    where: { slugEn: { in: ['how-to-topup'] } }
+  }).catch(() => {});
 
-  console.log('✅ Blog posts created');
+  console.log('✅ SEO-optimized blog posts created (5 posts)');
 
   // Create chat scripts
   const chatScripts = [

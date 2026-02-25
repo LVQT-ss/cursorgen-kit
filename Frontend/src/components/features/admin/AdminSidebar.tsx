@@ -21,7 +21,8 @@ import {
     FileText,
     MessageCircle,
     Shield,
-    Gift
+    Gift,
+    Download
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -187,6 +188,12 @@ const allNavItems: NavItem[] = [
         href: '/admin/deposit-promotions',
         icon: Gift,
         key: 'deposit_promotions'
+    },
+    {
+        title: 'Import Games',
+        href: '/admin/import',
+        icon: Download,
+        key: 'import'
     },
 ];
 

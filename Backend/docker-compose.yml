@@ -2,7 +2,7 @@
 # DailyAcc247 Development Docker Compose
 # Only Database & Redis - Backend runs locally
 # =============================================
-version: '3.8'
+version: "3.8"
 
 services:
   # =============================================
@@ -18,7 +18,7 @@ services:
     volumes:
       - postgres_dev_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"  # Expose to localhost for local backend
+      - "5433:5432" # Expose to localhost for local backend
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d dailyacc247"]
@@ -38,10 +38,10 @@ services:
     volumes:
       - redis_dev_data:/data
     ports:
-      - "6379:6379"  # Expose to localhost for local backend
+      - "6379:6379" # Expose to localhost for local backend
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "redis-cli", ${REDIS_PASSWORD:+-a $REDIS_PASSWORD}, "ping"]
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD} ping"]
       interval: 10s
       timeout: 5s
       retries: 3

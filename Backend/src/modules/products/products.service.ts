@@ -161,9 +161,14 @@ export class ProductsService {
       where.status = filters.status;
     }
 
-    // Apply filters
+    // Apply filters - include products from child categories too
     if (filters.categoryId) {
-      where.categoryId = filters.categoryId;
+      const childCategories = await this.prisma.category.findMany({
+        where: { parentId: filters.categoryId },
+        select: { id: true },
+      });
+      const categoryIds = [filters.categoryId, ...childCategories.map(c => c.id)];
+      where.categoryId = { in: categoryIds };
     }
 
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {

@@ -139,10 +139,25 @@ export class TopupService {
 
 
     async findAllServices(categoryId?: string) {
+        let categoryFilter: any = undefined;
+
+        if (categoryId) {
+            // Find all child category IDs (services may be assigned to sub-categories)
+            const childCategories = await this.prisma.category.findMany({
+                where: { parentId: categoryId },
+                select: { id: true },
+            });
+            const childIds = childCategories.map(c => c.id);
+
+            // Include services from this category AND all child categories
+            const allCategoryIds = [categoryId, ...childIds];
+            categoryFilter = { categoryId: { in: allCategoryIds } };
+        }
+
         return this.prisma.gameTopupService.findMany({
             where: {
                 isActive: true,
-                ...(categoryId && { categoryId }),
+                ...categoryFilter,
             },
             orderBy: { sortOrder: 'asc' },
             include: {

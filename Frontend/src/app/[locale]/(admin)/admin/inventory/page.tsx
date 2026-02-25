@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +16,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Package, TrendingUp, AlertTriangle, Database, RefreshCw, ChevronRight } from 'lucide-react';
+import { Package, TrendingUp, AlertTriangle, Database, RefreshCw, ChevronRight, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { apiClient } from '@/lib/api/client';
@@ -40,6 +43,7 @@ interface InventoryStats {
 
 export default function InventoryPage() {
     const locale = useLocale();
+    const [searchQuery, setSearchQuery] = useState('');
 
     const { data, isLoading, refetch, isFetching } = useQuery<InventoryStats>({
         queryKey: ['admin-inventory-stats'],
@@ -265,12 +269,25 @@ export default function InventoryPage() {
             {/* All Products Inventory */}
             <Card>
                 <CardHeader>
-                    <CardTitle>{locale === 'vi' ? 'Kho theo sản phẩm' : 'Inventory by Product'}</CardTitle>
-                    <CardDescription>
-                        {locale === 'vi'
-                            ? 'Chi tiết số lượng tài khoản theo từng sản phẩm'
-                            : 'Detailed account inventory by product'}
-                    </CardDescription>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <CardTitle>{locale === 'vi' ? 'Kho theo sản phẩm' : 'Inventory by Product'}</CardTitle>
+                            <CardDescription>
+                                {locale === 'vi'
+                                    ? 'Chi tiết số lượng tài khoản theo từng sản phẩm'
+                                    : 'Detailed account inventory by product'}
+                            </CardDescription>
+                        </div>
+                        <div className="relative w-64">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder={locale === 'vi' ? 'Tìm sản phẩm...' : 'Search products...'}
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-8"
+                            />
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -286,7 +303,15 @@ export default function InventoryPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {stats.productStats.map((product) => (
+                            {stats.productStats
+                                .filter((p) => {
+                                    if (!searchQuery) return true;
+                                    const q = searchQuery.toLowerCase();
+                                    return p.productName.toLowerCase().includes(q)
+                                        || p.productSku.toLowerCase().includes(q)
+                                        || p.categoryName.toLowerCase().includes(q);
+                                })
+                                .map((product) => (
                                 <TableRow key={product.productId} className={product.stockShortage > 0 ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''}>
                                     <TableCell>
                                         <div>

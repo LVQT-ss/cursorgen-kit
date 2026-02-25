@@ -1,30 +1,30 @@
 # 📋 DailyAcc247 - Task List
 
 > **Hướng dẫn**: Chọn 1 task, nói "làm task X", sau đó hoàn thành sẽ được đánh dấu ✅
-> 
-> **Last Updated**: 2026-02-05
+>
+> **Last Updated**: 2026-02-13
 
 ---
 
 ## 🎯 TASK SELECTION TABLE
 
-| Task ID | Tên Task | Priority | Effort | Status |
-|---------|----------|----------|--------|--------|
-| T1 | Product Like & Comment System | 🔴 HIGH | 2-3 days | ✅ DONE |
-| T2 | Email Notifications | 🔴 HIGH | 2-3 days | ⏳ TODO |
-| T3 | User Dashboard (Order History) | 🔴 HIGH | 2-3 days | ✅ DONE |
-| T4 | Chat Widget - Hoàn thiện UI | 🔴 HIGH | 1-2 days | ✅ DONE |
-| T5 | Admin Chat Management Page | 🔴 HIGH | 1-2 days | ✅ DONE |
-| T6 | Real Activity Logging | 🟡 MEDIUM | 1-2 days | ✅ DONE |
-| T7 | Push Notifications (Real-time) | 🟡 MEDIUM | 2 days | ✅ DONE |
-| T8 | 2FA Authentication | 🟡 MEDIUM | 1-2 days | ⏳ TODO |
-| T9 | Settings Backend (Save real) | 🟡 MEDIUM | 1 day | ✅ DONE |
-| T10 | Telegram Bot Notifications | 🟢 LOW | 1-2 days | ⏳ TODO |
-| T11 | Home Page Category Filter | 🟢 LOW | 0.5 day | ⏳ TODO |
-| T12 | Chat AI Integration | 🟡 MEDIUM | 2-3 days | ⏳ TODO |
-| **T13** | **Inventory Management Flow** | 🔴 HIGH | 1 day | ✅ DONE |
-| **T14** | **Deposit Promotions** | 🔴 HIGH | 1 day | ✅ DONE |
-
+| Task ID | Tên Task                           | Priority  | Effort   | Status  |
+| ------- | ---------------------------------- | --------- | -------- | ------- |
+| T1      | Product Like & Comment System      | 🔴 HIGH   | 2-3 days | ✅ DONE |
+| T2      | Email Notifications                | 🔴 HIGH   | 2-3 days | ⏳ TODO |
+| T3      | User Dashboard (Order History)     | 🔴 HIGH   | 2-3 days | ✅ DONE |
+| T4      | Chat Widget - Hoàn thiện UI        | 🔴 HIGH   | 1-2 days | ✅ DONE |
+| T5      | Admin Chat Management Page         | 🔴 HIGH   | 1-2 days | ✅ DONE |
+| T6      | Real Activity Logging              | 🟡 MEDIUM | 1-2 days | ✅ DONE |
+| T7      | Push Notifications (Real-time)     | 🟡 MEDIUM | 2 days   | ✅ DONE |
+| T8      | 2FA Authentication                 | 🟡 MEDIUM | 1-2 days | ⏳ TODO |
+| T9      | Settings Backend (Save real)       | 🟡 MEDIUM | 1 day    | ✅ DONE |
+| T10     | Telegram Bot Notifications         | 🟢 LOW    | 1-2 days | ⏳ TODO |
+| T11     | Home Page Category Filter          | 🟢 LOW    | 0.5 day  | ⏳ TODO |
+| T12     | Chat AI Integration                | 🟡 MEDIUM | 2-3 days | ⏳ TODO |
+| **T13** | **Inventory Management Flow**      | 🔴 HIGH   | 1 day    | ✅ DONE |
+| **T14** | **Deposit Promotions**             | 🔴 HIGH   | 1 day    | ✅ DONE |
+| **T15** | **CS2 Skins Marketplace Redesign** | 🔴 HIGH   | 2 days   | ✅ DONE |
 
 ---
 
@@ -37,8 +37,9 @@
 **Mô tả**: Cho phép user like và comment trên sản phẩm
 
 **Backend cần làm**:
+
 - [ ] Thêm model `ProductLike` vào Prisma schema
-- [ ] Thêm model `ProductComment` vào Prisma schema  
+- [ ] Thêm model `ProductComment` vào Prisma schema
 - [ ] Tạo module `reactions/` (hoặc thêm vào products module)
 - [ ] API: `POST /products/:id/like` - Toggle like
 - [ ] API: `GET /products/:id/likes` - Get like count
@@ -47,6 +48,7 @@
 - [ ] API: `DELETE /products/:id/comments/:commentId` - Delete own comment
 
 **Frontend cần làm**:
+
 - [ ] Component `ProductLikeButton.tsx`
 - [ ] Component `ProductComments.tsx`
 - [ ] Hook `useProductReactions.ts`
@@ -54,6 +56,7 @@
 - [ ] Real-time update like count (optional)
 
 **Files ảnh hưởng**:
+
 - `backend/prisma/schema.prisma`
 - `backend/src/modules/products/`
 - `Frontend/src/components/features/products/`
@@ -66,17 +69,20 @@
 **Mô tả**: Gửi email khi có đơn hàng mới, thanh toán thành công, refund
 
 **Backend cần làm**:
+
 - [ ] Setup Nodemailer với Gmail SMTP
-- [ ] Tạo module `mail/` 
+- [ ] Tạo module `mail/`
 - [ ] Email templates (Handlebars hoặc React Email)
 - [ ] Gửi email khi: Order created, Payment success, Refund
 - [ ] Queue emails với BullMQ (tránh block request)
 
 **Frontend cần làm**:
+
 - [ ] Thêm email preference trong User Profile
 - [ ] Toggle on/off email notifications
 
 **Environment variables cần thêm**:
+
 ```env
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
@@ -91,11 +97,13 @@ SMTP_PASS=your-app-password
 **Mô tả**: Trang lịch sử đơn hàng, ví tiền cho customer
 
 **Backend cần làm**:
+
 - [ ] API: `GET /users/me/orders` - Order history (paginated)
 - [ ] API: `GET /users/me/wallet/transactions` - Wallet history
 - [ ] API: `GET /users/me/stats` - Thống kê tổng quan
 
 **Frontend cần làm**:
+
 - [ ] Page `/user/dashboard`
 - [ ] Page `/user/orders`
 - [ ] Page `/user/wallet`
@@ -112,6 +120,7 @@ SMTP_PASS=your-app-password
 **Completed**: 2026-02-05
 
 **Frontend đã làm**:
+
 - [x] Typing indicator (animated dots khi đang chờ phản hồi)
 - [x] Message status (sent, delivered, read icons)
 - [x] Scroll to bottom button (với smart auto-scroll)
@@ -129,6 +138,7 @@ SMTP_PASS=your-app-password
 **Completed**: 2026-02-05
 
 **Frontend đã làm**:
+
 - [x] Page `/admin/chat` - với UI hoàn chỉnh
 - [x] Conversation list sidebar với avatar, badges, filter
 - [x] Chat window với reply functionality
@@ -138,6 +148,7 @@ SMTP_PASS=your-app-password
 - [x] Filter: All/Open/Resolved/Closed, Unread, Order, General
 
 **Backend đã làm**:
+
 - [x] API: `GET /chat/admin/conversations` - List all conversations
 - [x] API: `PATCH /chat/admin/conversations/:id/assign` - Assign to staff
 - [x] API: `PATCH /chat/admin/conversations/:id/resolve` - Mark as resolved
@@ -155,6 +166,7 @@ SMTP_PASS=your-app-password
 **Completed**: 2026-02-05
 
 **Backend đã làm**:
+
 - [x] Tạo `@LogActivity` decorator - `activity-log.decorator.ts`
 - [x] Tạo `ActivityLogInterceptor` - tự động log actions
 - [x] Tích hợp vào ProductsController (Create, Update, Delete, Import)
@@ -162,10 +174,12 @@ SMTP_PASS=your-app-password
 - [x] Log các thông tin: adminId, action, resourceType, resourceId, oldValues, newValues, IP, userAgent
 
 **Frontend cần làm (optional)**:
+
 - [ ] Cải thiện Admin Activity Log page UI
 - [ ] Filter theo action type, date range, admin
 
 **Usage**:
+
 ```typescript
 @UseInterceptors(ActivityLogInterceptor)
 @LogActivity({ action: 'UPDATE', resourceType: 'PRODUCT', description: 'Cập nhật sản phẩm' })
@@ -180,6 +194,7 @@ SMTP_PASS=your-app-password
 **Completed**: 2026-02-05
 
 **Backend đã làm**:
+
 - [x] NotificationService tích hợp vào OrdersService
 - [x] Gửi notification khi: Order Created, Payment Success, Order Completed, Order Cancelled
 - [x] Gửi notification cho Admin khi có đơn hàng mới
@@ -187,6 +202,7 @@ SMTP_PASS=your-app-password
 - [x] Real-time emit qua Socket.IO
 
 **Frontend đã làm**:
+
 - [x] useNotifications hook - lắng nghe real-time events
 - [x] NotificationDropdown component với badge count
 - [x] Toast notification popup khi nhận event mới
@@ -195,6 +211,7 @@ SMTP_PASS=your-app-password
 - [ ] Sound alert option (tương lai)
 
 **Notification Types**:
+
 - `ORDER_CREATED` - Khi tạo đơn hàng
 - `PAYMENT_SUCCESS` - Khi thanh toán thành công
 - `ORDER_COMPLETED` - Khi đơn hàng hoàn thành
@@ -209,6 +226,7 @@ SMTP_PASS=your-app-password
 **Mô tả**: Xác thực 2 bước cho admin accounts
 
 **Backend cần làm**:
+
 - [ ] Install `speakeasy` và `qrcode`
 - [ ] Thêm fields: `twoFactorSecret`, `twoFactorEnabled` vào User
 - [ ] API: `POST /auth/2fa/setup` - Generate secret & QR
@@ -217,6 +235,7 @@ SMTP_PASS=your-app-password
 - [ ] Update login flow để check 2FA
 
 **Frontend cần làm**:
+
 - [ ] 2FA Setup page trong Profile
 - [ ] QR Code display
 - [ ] 2FA verification form khi login
@@ -230,6 +249,7 @@ SMTP_PASS=your-app-password
 **Completed**: 2026-02-05
 
 **Backend đã làm**:
+
 - [x] Tạo `SystemSetting` model trong Prisma schema
 - [x] Tạo `settings.module.ts`, `settings.service.ts`, `settings.controller.ts`
 - [x] API: `GET /settings/public` - Get public settings (no auth)
@@ -243,10 +263,12 @@ SMTP_PASS=your-app-password
 - [x] Categories: SITE, PAYMENT, EMAIL, SECURITY, CHAT
 
 **Frontend cần làm (optional)**:
+
 - [ ] Kết nối Admin Settings page với API thật
 - [ ] Save/Load settings từ backend
 
 **Default Settings**:
+
 - `site.name`, `site.description`, `site.logo`
 - `payment.payos.enabled`, `payment.paypal.enabled`
 - `email.notifications.enabled`, `email.sender.name`
@@ -260,12 +282,14 @@ SMTP_PASS=your-app-password
 **Mô tả**: Bot Telegram thông báo đơn hàng mới cho admin
 
 **Backend cần làm**:
+
 - [ ] Setup Telegram Bot với `node-telegram-bot-api`
 - [ ] Gửi message khi có order mới
 - [ ] Gửi khi có chat message cần reply
 - [ ] Command: `/orders` - Xem orders pending
 
 **Environment variables**:
+
 ```env
 TELEGRAM_BOT_TOKEN=your-bot-token
 TELEGRAM_ADMIN_CHAT_ID=your-chat-id
@@ -278,6 +302,7 @@ TELEGRAM_ADMIN_CHAT_ID=your-chat-id
 **Mô tả**: Filter products theo category trên homepage
 
 **Frontend cần làm**:
+
 - [ ] Category tabs/buttons trên homepage
 - [ ] Filter products client-side (đã cache)
 - [ ] URL update với query param `?category=xxx`
@@ -289,12 +314,14 @@ TELEGRAM_ADMIN_CHAT_ID=your-chat-id
 **Mô tả**: AI trả lời tự động khi không match script
 
 **Backend cần làm**:
+
 - [ ] Integrate OpenAI/Gemini API
 - [ ] Fallback: Nếu không match script → gọi AI
 - [ ] Prompt engineering cho context DailyAcc247
 - [ ] Rate limiting cho AI calls
 
 **Environment variables**:
+
 ```env
 OPENAI_API_KEY=your-key
 # hoặc
@@ -305,13 +332,13 @@ GEMINI_API_KEY=your-key
 
 ## ✅ COMPLETED TASKS
 
-| Task ID | Tên Task | Completed Date | Notes |
-|---------|----------|----------------|-------|
-| T1 | Product Like & Comment System | 2026-02-05 | Full implementation |
-| T3 | User Dashboard (Order History) | 2026-02-05 | Dashboard, Orders, Wallet, Liked pages |
-| T13 | Inventory Management Flow | 2026-02-05 | Auto-delivery, notifications, admin dashboard |
-| T14 | Deposit Promotions | 2026-02-06 | Admin page, user deposit bonus display |
-
+| Task ID | Tên Task                       | Completed Date | Notes                                         |
+| ------- | ------------------------------ | -------------- | --------------------------------------------- |
+| T1      | Product Like & Comment System  | 2026-02-05     | Full implementation                           |
+| T3      | User Dashboard (Order History) | 2026-02-05     | Dashboard, Orders, Wallet, Liked pages        |
+| T13     | Inventory Management Flow      | 2026-02-05     | Auto-delivery, notifications, admin dashboard |
+| T14     | Deposit Promotions             | 2026-02-06     | Admin page, user deposit bonus display        |
+| T15     | CS2 Skins Marketplace Redesign | 2026-02-13     | Full frontend + backend redesign              |
 
 ---
 
@@ -322,6 +349,7 @@ GEMINI_API_KEY=your-key
 **Date: 2026-02-06**
 
 ✅ **Frontend đã làm:**
+
 - Trang `/admin/deposit-promotions` - Quản lý promotions (SUPER_ADMIN only)
   - Tạo promotion (name, discount %, min amount, max bonus, dates)
   - Danh sách promotions với status Active/Inactive
@@ -334,6 +362,7 @@ GEMINI_API_KEY=your-key
 - Thêm menu "Deposit Promotions" vào AdminSidebar
 
 **Files thay đổi:**
+
 - `app/[locale]/(admin)/admin/deposit-promotions/page.tsx` (NEW)
 - `app/[locale]/wallet/deposit/page.tsx` (UPDATED)
 - `lib/api/admin/deposit-promotions.api.ts` (NEW)
@@ -346,19 +375,22 @@ GEMINI_API_KEY=your-key
 **Date: 2026-02-05**
 
 ✅ **Backend đã hoàn thành:**
+
 - Added `ProductLike` model to Prisma schema
-- Added `ProductComment` model to Prisma schema  
+- Added `ProductComment` model to Prisma schema
 - Added `likeCount` field to Product model
 - Created `reactions` module with service & controller
 - APIs: toggle like, get likes, CRUD comments, admin moderation
 
 ✅ **Frontend đã hoàn thành:**
+
 - Added types for ProductLikeInfo, ProductComment
 - Created `reactions.api.ts` with all API functions
 - Created `ProductLikeButton.tsx` component
 - Created `ProductComments.tsx` component with star rating
 
 ✅ **Đã hoàn thành TOÀN BỘ:**
+
 - Migration chạy thành công
 - Tích hợp vào Product Detail page
 - Like button + Comments section hoạt động
@@ -370,6 +402,7 @@ GEMINI_API_KEY=your-key
 **Date: 2026-02-05**
 
 ✅ **Frontend đã hoàn thành:**
+
 - `/dashboard` - Main dashboard page with stats cards
 - `/orders` - Order history with status filter & pagination
 - `/wallet` - Wallet overview with transaction history
@@ -379,6 +412,7 @@ GEMINI_API_KEY=your-key
 - Updated `OrderList` component
 
 ✅ **Backend (already existed):**
+
 - `GET /orders` - User orders with filters
 - `GET /wallet` - Wallet balance
 - `GET /wallet/transactions` - Transaction history
@@ -394,6 +428,7 @@ GEMINI_API_KEY=your-key
 **Mô tả**: Cải thiện flow quản lý kho tài khoản (ProductAccount), tự động giao hàng, và thông báo cho khách.
 
 ✅ **Backend đã làm:**
+
 - Auto-trigger `deliverPendingOrders()` sau khi import accounts (trong `ProductsService.importAccounts`)
 - Gửi notification cho customer khi đơn được giao (trong `OrderDeliveryService.deliverOrder`)
 - 3 APIs mới cho Inventory Dashboard:
@@ -402,12 +437,14 @@ GEMINI_API_KEY=your-key
   - `GET /products/:id/accounts` - Danh sách accounts của product
 
 **Files thay đổi:**
+
 - `products.service.ts` - Thêm auto-delivery trigger + 3 inventory methods
 - `products.controller.ts` - Thêm 3 inventory endpoints
 - `order-delivery.service.ts` - Thêm notification khi deliver
 - `products.module.ts` - Import OrdersModule với forwardRef
 
 ✅ **Frontend đã làm:**
+
 - Trang `/admin/inventory` - Inventory Dashboard với:
   - Overview cards: Total, Available, Sold, Shortage
   - Low stock alert (badge đỏ cảnh báo)
@@ -419,11 +456,46 @@ GEMINI_API_KEY=your-key
 - Thêm link "Inventory" vào `AdminSidebar.tsx`
 
 **Files thay đổi:**
+
 - `app/[locale]/(admin)/admin/inventory/page.tsx` (NEW)
 - `components/features/user/OrderList.tsx` - Sử dụng deliveredData
 - `components/features/admin/AdminSidebar.tsx` - Thêm menu Inventory
 - `components/ui/progress.tsx` (NEW)
 - `types/index.ts` - Thêm deliveredData vào OrderItem
+
+---
+
+### T15: CS2 Skins Marketplace Redesign
+
+**Date: 2026-02-13**
+
+**Mô tả**: Redesign hoàn toàn hệ thống skin marketplace — chuyển từ client-side Dexie (33k items full fetch) sang server-side pagination, thêm Steam-like grouped view và admin pricing UI.
+
+✅ **Backend đã làm:**
+
+- Thêm `priceOverridden` Boolean field vào `Cs2Skin` model + Prisma migration
+- 5 API endpoints mới: `grouped`, `variants`, `search`, `filters`, `recalculate-prices`
+- `CacheInterceptor` (TTL 5min) trên tất cả read endpoints
+- Skin pricing defaults: `skins.markup=15`, `skins.usdToVnd=25300`, `skins.cnyToVnd=3500`
+- `scripts/auto-price-skins.ts` — Script tính giá hàng loạt
+
+✅ **Frontend đã làm:**
+
+- API client `skins.api.ts` — types + 5 API functions (getGrouped, getVariants, search, getFilters, createTrade)
+- React Query hooks `useSkins.ts` — `useInfiniteGroupedSkins`, `useGroupedSkins`, `useSkinVariants`, `useSearchSkins`, `useSkinFilters`
+- Marketplace page `SkinsPageContent.tsx` — Steam-like grouped cards với infinite scroll (IntersectionObserver + useInfiniteQuery)
+- Skin detail page `skins/[weapon]/[skinType]/page.tsx` — Variants organized by exterior quality, trade dialog
+- Admin pricing tab — Markup %, USD/VND rate, CNY/VND rate (Buff163), Recalculate All Prices button
+- Admin skins API `admin/skins.api.ts` — `recalculatePrices`, `getSettings`, `updateSetting`
+
+**Files thay đổi:**
+
+- `lib/api/skins.api.ts` (NEW) — Types + API client cho marketplace
+- `hooks/useSkins.ts` (NEW) — React Query hooks
+- `app/[locale]/(main)/skins/SkinsPageContent.tsx` (REWRITTEN) — Infinite scroll grouped view
+- `app/[locale]/(main)/skins/[weapon]/[skinType]/page.tsx` (NEW) — Skin variants detail page
+- `lib/api/admin/skins.api.ts` (UPDATED) — Thêm pricing API functions
+- `app/[locale]/(admin)/admin/skins/page.tsx` (UPDATED) — Thêm Pricing tab
 
 ---
 
@@ -436,6 +508,5 @@ GEMINI_API_KEY=your-key
 
 ---
 
-*Created: 2026-02-05*
-*Project: DailyAcc247*
-
+_Created: 2026-02-05_
+_Project: DailyAcc247_

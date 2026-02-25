@@ -2,10 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, CreditCard, ShoppingBag, Heart, LayoutDashboard, Zap, Gamepad2 } from 'lucide-react';
+import { User, CreditCard, ShoppingBag, Heart, LayoutDashboard, Zap, Gamepad2, Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { useLocale } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
+import { notificationsApi } from '@/lib/api/notifications.api';
+import { useAuthStore } from '@/stores/auth.store';
 
 const navItems = [
     {
@@ -19,6 +23,12 @@ const navItems = [
         titleEn: 'Profile',
         href: '/profile',
         icon: User,
+    },
+    {
+        titleVi: 'Thông báo',
+        titleEn: 'Notifications',
+        href: '/notifications',
+        icon: Bell,
     },
     {
         titleVi: 'Ví tiền',
@@ -55,11 +65,25 @@ const navItems = [
 export function UserSidebar() {
     const pathname = usePathname();
     const locale = useLocale();
+    const { tokens } = useAuthStore();
+
+    // Fetch unread notification count for badge
+    const { data: unreadData } = useQuery({
+        queryKey: ['notifications-unread-count'],
+        queryFn: () => notificationsApi.getUnreadCount(),
+        staleTime: 60 * 1000, // 1 minute
+        refetchInterval: 60 * 1000, // Refetch every minute
+        enabled: !!tokens?.accessToken,
+    });
+
+    const unreadCount = unreadData?.count || 0;
 
     return (
         <nav className="flex gap-1 lg:flex-col lg:gap-1 min-w-max lg:min-w-0">
             {navItems.map((item) => {
                 const isActive = pathname.endsWith(item.href);
+                const isNotification = item.href === '/notifications';
+
                 return (
                     <Link
                         key={item.href}
@@ -74,6 +98,14 @@ export function UserSidebar() {
                     >
                         <item.icon className="mr-2 h-4 w-4 shrink-0" />
                         <span className="text-sm">{locale === 'vi' ? item.titleVi : item.titleEn}</span>
+                        {isNotification && unreadCount > 0 && (
+                            <Badge
+                                variant="destructive"
+                                className="ml-auto h-5 min-w-[20px] px-1.5 flex items-center justify-center text-[10px] font-bold"
+                            >
+                                {unreadCount > 99 ? '99+' : unreadCount}
+                            </Badge>
+                        )}
                     </Link>
                 );
             })}

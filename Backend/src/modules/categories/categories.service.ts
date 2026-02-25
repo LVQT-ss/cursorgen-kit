@@ -75,10 +75,10 @@ export class CategoriesService {
     });
   }
 
-  async findTree(domainTypeId?: string) {
+  async findTree(domainTypeId?: string, includeInactive = false) {
     const categories = await this.prisma.category.findMany({
       where: {
-        isActive: true,
+        ...(includeInactive ? {} : { isActive: true }),
         ...(domainTypeId && { domainTypeId }),
       },
       orderBy: [
@@ -87,6 +87,9 @@ export class CategoriesService {
       ],
       include: {
         domainType: true,
+        _count: {
+          select: { products: true, services: true, skins: true },
+        },
       },
     });
 

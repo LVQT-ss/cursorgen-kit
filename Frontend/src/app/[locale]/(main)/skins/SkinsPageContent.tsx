@@ -1,74 +1,19 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { db } from '@/lib/db';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { servicesApi } from '@/lib/api/services.api';
-import { toast } from 'sonner';
-import { useAuthStore } from '@/stores/auth.store';
-import { Search, SlidersHorizontal, X, ArrowUpDown, ShoppingCart } from 'lucide-react';
-import type { Skin } from '@/types';
+import { useCachedGroupedSkins, useCachedInfiniteScroll, useSkinFilters } from '@/hooks/useSkins';
+import { Search, Loader2, Package, Database } from 'lucide-react';
+import type { GroupedSkin } from '@/lib/api/skins.api';
 
-// ─── CS2 Weapon Categories ───
-const WEAPON_CATEGORIES = [
-    { id: 'all', label: 'All', icon: '🎯' },
-    { id: 'knife', label: 'Knives', icon: '🔪' },
-    { id: 'gloves', label: 'Gloves', icon: '🧤' },
-    { id: 'rifle', label: 'Rifles', icon: '🔫' },
-    { id: 'pistol', label: 'Pistols', icon: '🔫' },
-    { id: 'smg', label: 'SMGs', icon: '💨' },
-    { id: 'heavy', label: 'Heavy', icon: '💣' },
-    { id: 'agent', label: 'Agent', icon: '🕵️' },
-    { id: 'other', label: 'Others', icon: '📦' },
-];
-
-// Map weapon names to categories
-const WEAPON_TO_CATEGORY: Record<string, string> = {
-    // Knives
-    'Butterfly Knife': 'knife', 'Karambit': 'knife', 'M9 Bayonet': 'knife',
-    'Bayonet': 'knife', 'Kukri Knife': 'knife', 'Skeleton Knife': 'knife',
-    'Talon Knife': 'knife', 'Nomad Knife': 'knife', 'Flip Knife': 'knife',
-    'Stiletto Knife': 'knife', 'Classic Knife': 'knife', 'Ursus Knife': 'knife',
-    'Huntsman Knife': 'knife', 'Paracord Knife': 'knife', 'Survival Knife': 'knife',
-    'Falchion Knife': 'knife', 'Shadow Daggers': 'knife', 'Bowie Knife': 'knife',
-    'Gut Knife': 'knife', 'Navaja Knife': 'knife',
-    // Gloves
-    'Sport Gloves': 'gloves', 'Specialist Gloves': 'gloves', 'Driver Gloves': 'gloves',
-    'Hand Wraps': 'gloves', 'Moto Gloves': 'gloves', 'Hydra Gloves': 'gloves',
-    'Broken Fang Gloves': 'gloves',
-    // Rifles
-    'AK-47': 'rifle', 'M4A4': 'rifle', 'M4A1-S': 'rifle', 'AWP': 'rifle',
-    'AUG': 'rifle', 'SG 553': 'rifle', 'FAMAS': 'rifle', 'Galil AR': 'rifle',
-    'SSG 08': 'rifle', 'SCAR-20': 'rifle', 'G3SG1': 'rifle',
-    // Pistols
-    'Desert Eagle': 'pistol', 'USP-S': 'pistol', 'Glock-18': 'pistol',
-    'P250': 'pistol', 'Five-SeveN': 'pistol', 'Tec-9': 'pistol',
-    'CZ75-Auto': 'pistol', 'Dual Berettas': 'pistol', 'P2000': 'pistol', 'R8 Revolver': 'pistol',
-    // SMGs
-    'MP9': 'smg', 'MP7': 'smg', 'MP5-SD': 'smg', 'UMP-45': 'smg',
-    'P90': 'smg', 'PP-Bizon': 'smg', 'MAC-10': 'smg',
-    // Heavy
-    'MAG-7': 'heavy', 'Nova': 'heavy', 'Sawed-Off': 'heavy',
-    'XM1014': 'heavy', 'Negev': 'heavy', 'M249': 'heavy',
-};
-
-const EXTERIORS = [
-    { value: 'all', label: 'All Exteriors' },
-    { value: 'Factory New', label: 'Factory New', shortLabel: 'FN', color: 'text-green-500' },
-    { value: 'Minimal Wear', label: 'Minimal Wear', shortLabel: 'MW', color: 'text-cyan-500' },
-    { value: 'Field-Tested', label: 'Field-Tested', shortLabel: 'FT', color: 'text-yellow-500' },
-    { value: 'Well-Worn', label: 'Well-Worn', shortLabel: 'WW', color: 'text-orange-500' },
-    { value: 'Battle-Scarred', label: 'Battle-Scarred', shortLabel: 'BS', color: 'text-red-500' },
-];
-
-const RARITIES = [
+// ─── Rarity Colors ───
+const RARITY_OPTIONS = [
     { value: 'all', label: 'All Rarities', color: '' },
     { value: 'Contraband', label: '★ Contraband', color: '#e4ae39' },
     { value: 'Covert', label: 'Covert', color: '#eb4b4b' },
@@ -79,477 +24,289 @@ const RARITIES = [
     { value: 'Consumer Grade', label: 'Consumer', color: '#b0c3d9' },
 ];
 
-const SORT_OPTIONS = [
-    { value: 'price-asc', label: 'Price: Low → High' },
-    { value: 'price-desc', label: 'Price: High → Low' },
-    { value: 'name-asc', label: 'Name: A → Z' },
-    { value: 'newest', label: 'Newest First' },
-];
+const getRarityColor = (rarity: string) => {
+    const found = RARITY_OPTIONS.find(r => r.value === rarity);
+    return found?.color || '#6b7280';
+};
 
-interface Props {
-    initialData?: Skin[];
-}
+const formatPrice = (price: number) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
-export function SkinsPageContent({ initialData }: Props) {
-    const queryClient = useQueryClient();
-    // State
-    const [selectedCategory, setSelectedCategory] = useState('all');
+export function SkinsPageContent() {
+    const pathname = usePathname();
+    const locale = pathname?.split('/')[1] || 'vi';
+
+    // Filters
     const [search, setSearch] = useState('');
-    const [exterior, setExterior] = useState('all');
-    const [rarity, setRarity] = useState('all');
-    const [statTrakOnly, setStatTrakOnly] = useState(false);
-    const [sortBy, setSortBy] = useState('price-asc');
-    const [priceMin, setPriceMin] = useState('');
-    const [priceMax, setPriceMax] = useState('');
-    const [showFilters, setShowFilters] = useState(false);
+    const [searchDebounced, setSearchDebounced] = useState('');
+    const [weapon, setWeapon] = useState<string>('');
+    const [rarity, setRarity] = useState<string>('');
 
-    // Trade dialog state
-    const [tradeOpen, setTradeOpen] = useState(false);
-    const [tradeSkin, setTradeSkin] = useState<any>(null);
-    const [tradeLink, setTradeLink] = useState('');
+    // Debounced search
+    const handleSearch = useCallback((value: string) => {
+        setSearch(value);
+        const timer = setTimeout(() => {
+            setSearchDebounced(value);
+        }, 400);
+        return () => clearTimeout(timer);
+    }, []);
 
-    // Data
-    const allSkins = useLiveQuery(() => db.skins.toArray()) || [];
-
-    const tradeMutation = useMutation({
-        mutationFn: servicesApi.createTrade,
-        onSuccess: () => {
-            toast.success('Trade request submitted! Wallet balance deducted.');
-            setTradeOpen(false);
-            setTradeLink('');
-            setTradeSkin(null);
-            // Refresh wallet balance & stats immediately
-            queryClient.invalidateQueries({ queryKey: ['wallet'] });
-            queryClient.invalidateQueries({ queryKey: ['wallet-stats'] });
-            // Also refresh auth store so header balance updates
-            useAuthStore.getState().refreshUser();
-        },
-        onError: (err: any) => toast.error(err?.response?.data?.message || 'Trade request failed'),
+    // ─── Dexie-Cached Data ───
+    const {
+        skins: allFilteredSkins,
+        totalCount,
+        isLoading,
+        isFetching,
+        isFromCache,
+        error,
+    } = useCachedGroupedSkins({
+        weapon: weapon || undefined,
+        rarity: rarity || undefined,
+        search: searchDebounced || undefined,
     });
 
-    const handleTradeSubmit = () => {
-        if (!tradeLink) { toast.error('Please enter Steam Trade Link'); return; }
-        if (!tradeSkin) return;
-        tradeMutation.mutate({ skinId: tradeSkin.id, steamTradeLink: tradeLink });
-    };
+    // Client-side infinite scroll (no API calls!)
+    const { visibleSkins: skins, hasMore, loadMore } = useCachedInfiniteScroll(allFilteredSkins, 24);
 
-    // Filtered + sorted data
-    const filteredSkins = useMemo(() => {
-        let result = [...allSkins];
+    const { data: filters } = useSkinFilters();
 
-        // Category filter
-        if (selectedCategory !== 'all') {
-            result = result.filter(s => {
-                const weaponCat = WEAPON_TO_CATEGORY[s.weapon] || 'other';
-                return weaponCat === selectedCategory;
-            });
-        }
+    // ─── Infinite Scroll Observer ───
+    const loadMoreRef = useRef<HTMLDivElement>(null);
 
-        // Search
-        if (search.trim()) {
-            const q = search.toLowerCase();
-            result = result.filter(s =>
-                s.name.toLowerCase().includes(q) ||
-                s.weapon.toLowerCase().includes(q)
-            );
-        }
+    useEffect(() => {
+        const el = loadMoreRef.current;
+        if (!el) return;
 
-        // Exterior filter
-        if (exterior !== 'all') {
-            result = result.filter(s => (s.wear || s.skinType) === exterior);
-        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore) {
+                    loadMore();
+                }
+            },
+            { rootMargin: '200px' }
+        );
 
-        // Rarity filter
-        if (rarity !== 'all') {
-            result = result.filter(s => s.rarity === rarity);
-        }
-
-        // StatTrak
-        if (statTrakOnly) {
-            result = result.filter(s => (s as any).statTrak === true);
-        }
-
-        // Price range
-        const min = parseFloat(priceMin);
-        const max = parseFloat(priceMax);
-        if (!isNaN(min)) result = result.filter(s => s.price >= min);
-        if (!isNaN(max)) result = result.filter(s => s.price <= max);
-
-        // Sort
-        switch (sortBy) {
-            case 'price-asc': result.sort((a, b) => a.price - b.price); break;
-            case 'price-desc': result.sort((a, b) => b.price - a.price); break;
-            case 'name-asc': result.sort((a, b) => a.name.localeCompare(b.name)); break;
-            case 'newest': result.sort((a, b) => (b as any).cachedAt - (a as any).cachedAt); break;
-        }
-
-        return result;
-    }, [allSkins, selectedCategory, search, exterior, rarity, statTrakOnly, priceMin, priceMax, sortBy]);
-
-    const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
-
-    const getExteriorColor = (ext: string) => {
-        const found = EXTERIORS.find(e => e.value === ext);
-        return found?.color || 'text-muted-foreground';
-    };
-
-    const getRarityColor = (r: string) => {
-        const found = RARITIES.find(e => e.value === r);
-        return found?.color || '#b0c3d9';
-    };
-
-    const getRarityBorderStyle = (r: string): string => {
-        switch (r) {
-            case 'Contraband': return '#e4ae39';
-            case 'Covert': return '#eb4b4b';
-            case 'Classified': return '#d32ce6';
-            case 'Restricted': return '#8847ff';
-            case 'Mil-Spec': return '#4b69ff';
-            case 'Industrial Grade': return '#5e98d9';
-            default: return 'transparent';
-        }
-    };
-
-    const activeFilterCount = [
-        exterior !== 'all',
-        rarity !== 'all',
-        statTrakOnly,
-        priceMin !== '',
-        priceMax !== '',
-    ].filter(Boolean).length;
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [hasMore, loadMore]);
 
     return (
-        <div className="min-h-screen bg-background">
-            {/* ─── Header ─── */}
-            <div className="border-b border-border bg-card">
-                <div className="container py-6">
+        <div className="min-h-screen bg-gradient-to-b from-gray-50 via-gray-100 to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
+            {/* ─── Hero Header ─── */}
+            <div className="relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 via-transparent to-blue-500/5 dark:from-orange-500/10 dark:via-transparent dark:to-blue-500/10" />
+                <div className="container mx-auto px-4 py-8 relative">
                     <motion.div
-                        initial={{ opacity: 0, y: -10 }}
+                        initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
+                        className="text-center mb-8"
                     >
-                        <h1 className="text-3xl font-bold text-foreground">CS2 Skins Market</h1>
-                        <p className="text-muted-foreground mt-1">Trade, buy and sell Counter-Strike 2 skins</p>
+                        <h1 className="text-4xl md:text-5xl font-black text-gray-900 dark:text-white tracking-tight">
+                            CS2 <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-600">Skins</span> Marketplace
+                        </h1>
+                        <p className="text-gray-500 dark:text-gray-400 mt-2 text-lg">
+                            {totalCount > 0 ? `${totalCount.toLocaleString()} skin patterns available` : 'Browse CS2 skins'}
+                            {isFromCache && (
+                                <span className="inline-flex items-center gap-1 ml-2 text-xs text-emerald-600/60 dark:text-emerald-400/60">
+                                    <Database className="h-3 w-3" /> cached
+                                </span>
+                            )}
+                        </p>
                     </motion.div>
-                </div>
-            </div>
 
-            {/* ─── Weapon Category Bar ─── */}
-            <div className="border-b border-border bg-card/80 sticky top-0 z-20 backdrop-blur-sm">
-                <div className="container">
-                    <div className="flex gap-1 overflow-x-auto py-3 scrollbar-hide">
-                        {WEAPON_CATEGORIES.map((cat) => (
-                            <button
-                                key={cat.id}
-                                onClick={() => setSelectedCategory(cat.id)}
-                                className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg whitespace-nowrap transition-all text-sm min-w-[72px] ${selectedCategory === cat.id
-                                    ? 'bg-primary/15 text-primary border border-primary/40 shadow-sm'
-                                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent'
-                                    }`}
-                            >
-                                <span className="text-xl">{cat.icon}</span>
-                                <span className="text-xs font-medium">{cat.label}</span>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* ─── Search & Filter Bar ─── */}
-            <div className="border-b border-border bg-card/60">
-                <div className="container py-3">
-                    <div className="flex flex-wrap items-center gap-3">
+                    {/* ─── Filters Bar ─── */}
+                    <div className="flex flex-col md:flex-row gap-3 max-w-4xl mx-auto">
                         {/* Search */}
-                        <div className="relative flex-1 min-w-[200px] max-w-md">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-400" />
                             <Input
                                 placeholder="Search skins..."
+                                className="pl-10 bg-white/80 border-gray-200 text-gray-900 placeholder:text-gray-400 dark:bg-gray-800/80 dark:border-gray-700 dark:text-white dark:placeholder:text-gray-500 h-11"
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9"
+                                onChange={(e) => handleSearch(e.target.value)}
                             />
-                            {search && (
-                                <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2">
-                                    <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                                </button>
+                            {isFetching && (
+                                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-orange-500 dark:text-orange-400 animate-spin" />
                             )}
                         </div>
 
-                        {/* Exterior */}
-                        <Select value={exterior} onValueChange={setExterior}>
-                            <SelectTrigger className="w-[160px]">
-                                <SelectValue placeholder="Exterior" />
+                        {/* Weapon Filter */}
+                        <Select value={weapon} onValueChange={(v) => { setWeapon(v === 'all' ? '' : v); }}>
+                            <SelectTrigger className="w-full md:w-[180px] bg-white/80 border-gray-200 text-gray-900 dark:bg-gray-800/80 dark:border-gray-700 dark:text-white h-11">
+                                <SelectValue placeholder="All Weapons" />
                             </SelectTrigger>
-                            <SelectContent>
-                                {EXTERIORS.map((e) => (
-                                    <SelectItem key={e.value} value={e.value}>
-                                        {e.label}
-                                    </SelectItem>
+                            <SelectContent className="bg-white border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+                                <SelectItem value="all">All Weapons</SelectItem>
+                                {(filters?.weapons || []).map((w) => (
+                                    <SelectItem key={w} value={w}>{w}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
 
-                        {/* Rarity */}
-                        <Select value={rarity} onValueChange={setRarity}>
-                            <SelectTrigger className="w-[150px]">
-                                <SelectValue placeholder="Rarity" />
+                        {/* Rarity Filter */}
+                        <Select value={rarity} onValueChange={(v) => { setRarity(v === 'all' ? '' : v); }}>
+                            <SelectTrigger className="w-full md:w-[160px] bg-white/80 border-gray-200 text-gray-900 dark:bg-gray-800/80 dark:border-gray-700 dark:text-white h-11">
+                                <SelectValue placeholder="All Rarities" />
                             </SelectTrigger>
-                            <SelectContent>
-                                {RARITIES.map((r) => (
+                            <SelectContent className="bg-white border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+                                {RARITY_OPTIONS.map((r) => (
                                     <SelectItem key={r.value} value={r.value}>
-                                        <span style={r.color ? { color: r.color } : undefined}>{r.label}</span>
+                                        <span style={{ color: r.color || undefined }}>{r.label}</span>
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
-
-                        {/* Sort */}
-                        <Select value={sortBy} onValueChange={setSortBy}>
-                            <SelectTrigger className="w-[170px]">
-                                <ArrowUpDown className="h-3.5 w-3.5 mr-1.5" />
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {SORT_OPTIONS.map((s) => (
-                                    <SelectItem key={s.value} value={s.value}>
-                                        {s.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-
-                        {/* More filters toggle */}
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setShowFilters(!showFilters)}
-                            className={showFilters ? 'border-primary/50 text-primary' : ''}
-                        >
-                            <SlidersHorizontal className="h-4 w-4 mr-1.5" />
-                            Filters
-                            {activeFilterCount > 0 && (
-                                <span className="ml-1.5 bg-primary text-primary-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                                    {activeFilterCount}
-                                </span>
-                            )}
-                        </Button>
                     </div>
-
-                    {/* Extended Filters */}
-                    <AnimatePresence>
-                        {showFilters && (
-                            <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.2 }}
-                                className="overflow-hidden"
-                            >
-                                <div className="flex flex-wrap items-center gap-4 pt-3 pb-1">
-                                    {/* Price range */}
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs text-muted-foreground">Price:</span>
-                                        <Input
-                                            type="number"
-                                            placeholder="Min"
-                                            value={priceMin}
-                                            onChange={(e) => setPriceMin(e.target.value)}
-                                            className="w-24 h-8 text-sm"
-                                        />
-                                        <span className="text-muted-foreground">→</span>
-                                        <Input
-                                            type="number"
-                                            placeholder="Max"
-                                            value={priceMax}
-                                            onChange={(e) => setPriceMax(e.target.value)}
-                                            className="w-24 h-8 text-sm"
-                                        />
-                                        <span className="text-xs text-muted-foreground">VND</span>
-                                    </div>
-
-                                    {/* StatTrak */}
-                                    <button
-                                        onClick={() => setStatTrakOnly(!statTrakOnly)}
-                                        className={`px-3 py-1.5 rounded text-xs font-medium border transition-all ${statTrakOnly
-                                            ? 'bg-orange-500/15 border-orange-500/50 text-orange-500'
-                                            : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
-                                            }`}
-                                    >
-                                        StatTrak™ Only
-                                    </button>
-
-                                    {/* Clear */}
-                                    {activeFilterCount > 0 && (
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="text-muted-foreground hover:text-foreground text-xs"
-                                            onClick={() => {
-                                                setExterior('all');
-                                                setRarity('all');
-                                                setStatTrakOnly(false);
-                                                setPriceMin('');
-                                                setPriceMax('');
-                                            }}
-                                        >
-                                            <X className="h-3 w-3 mr-1" /> Clear All
-                                        </Button>
-                                    )}
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </div>
-            </div>
-
-            {/* ─── Results Count ─── */}
-            <div className="container pt-4 pb-2">
-                <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                        {filteredSkins.length} {filteredSkins.length === 1 ? 'skin' : 'skins'} found
-                    </span>
                 </div>
             </div>
 
             {/* ─── Skins Grid ─── */}
-            <div className="container pb-12">
-                {filteredSkins.length === 0 ? (
-                    <div className="text-center py-20">
-                        <div className="text-5xl mb-4">🔍</div>
-                        <p className="text-foreground text-lg">No skins found</p>
-                        <p className="text-muted-foreground text-sm mt-1">Try adjusting your filters</p>
+            <div className="container mx-auto px-4 pb-12">
+                {isLoading ? (
+                    <div className="flex items-center justify-center py-20">
+                        <Loader2 className="h-8 w-8 text-orange-500 dark:text-orange-400 animate-spin" />
+                        <span className="ml-3 text-gray-500 dark:text-gray-400">Loading skins...</span>
                     </div>
+                ) : skins.length === 0 ? (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="text-center py-20"
+                    >
+                        <Package className="h-16 w-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+                        <p className="text-gray-500 dark:text-gray-400 text-lg">No skins found</p>
+                        <p className="text-gray-400 dark:text-gray-500 text-sm mt-1">Try adjusting your filters</p>
+                    </motion.div>
                 ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-                        {filteredSkins.map((skin, index) => (
-                            <motion.div
-                                key={skin.id}
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ duration: 0.2, delay: Math.min(index * 0.03, 0.5) }}
-                            >
-                                <div
-                                    className="group relative rounded-lg overflow-hidden bg-card hover:bg-accent/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 cursor-pointer border border-border"
-                                    style={{ borderBottomWidth: '3px', borderBottomColor: getRarityBorderStyle(skin.rarity) }}
+                    <>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
+                            <AnimatePresence mode="popLayout">
+                                {skins.map((skin, index) => (
+                                    <SkinGroupCard
+                                        key={`${skin.weapon}-${skin.skinType}`}
+                                        skin={skin}
+                                        index={index}
+                                        locale={locale}
+                                    />
+                                ))}
+                            </AnimatePresence>
+                        </div>
+
+                        {/* ─── Infinite Scroll Trigger ─── */}
+                        <div ref={loadMoreRef} className="flex items-center justify-center py-8">
+                            {hasMore ? (
+                                <Button
+                                    variant="outline"
+                                    className="bg-white border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+                                    onClick={loadMore}
                                 >
-                                    {/* StatTrak badge */}
-                                    {(skin as any).statTrak && (
-                                        <div className="absolute top-2 left-2 z-10">
-                                            <span className="text-[10px] font-bold bg-orange-500 text-white px-1.5 py-0.5 rounded">
-                                                ST™
-                                            </span>
-                                        </div>
-                                    )}
-
-                                    {/* Image */}
-                                    <div className="aspect-[4/3] p-4 flex items-center justify-center relative bg-muted/30">
-                                        {skin.image ? (
-                                            <img
-                                                src={skin.image}
-                                                alt={skin.name}
-                                                className="w-full h-full object-contain drop-shadow-lg group-hover:scale-105 transition-transform duration-300"
-                                                loading="lazy"
-                                                onError={(e) => {
-                                                    // If Steam CDN fails, hide the broken image
-                                                    (e.target as HTMLImageElement).style.display = 'none';
-                                                    const parent = (e.target as HTMLImageElement).parentElement;
-                                                    if (parent) {
-                                                        const fallback = document.createElement('div');
-                                                        fallback.className = 'text-4xl opacity-30';
-                                                        fallback.textContent = '🔫';
-                                                        parent.appendChild(fallback);
-                                                    }
-                                                }}
-                                            />
-                                        ) : (
-                                            <div className="text-4xl opacity-30">🔫</div>
-                                        )}
-                                    </div>
-
-                                    {/* Info */}
-                                    <div className="px-3 pt-2 pb-3">
-                                        {/* Exterior */}
-                                        <div className={`text-[10px] font-semibold uppercase tracking-wider ${getExteriorColor(skin.wear || skin.skinType)}`}>
-                                            {skin.wear || skin.skinType}
-                                        </div>
-
-                                        {/* Name */}
-                                        <div className="text-sm font-medium text-foreground truncate mt-0.5" title={skin.name}>
-                                            {skin.name}
-                                        </div>
-
-                                        {/* Price & Float */}
-                                        <div className="flex items-center justify-between mt-2">
-                                            <span className="text-primary font-bold text-sm">
-                                                {formatPrice(skin.price)}
-                                            </span>
-                                            {skin.float > 0 && (
-                                                <span className="text-[10px] text-muted-foreground">
-                                                    {Number(skin.float).toFixed(4)}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {/* Trade button */}
-                                        <button
-                                            onClick={() => { setTradeSkin(skin); setTradeOpen(true); }}
-                                            className="w-full mt-2 py-1.5 text-xs font-semibold rounded bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 hover:border-primary/50 transition-all"
-                                        >
-                                            <ShoppingCart className="inline h-3 w-3 mr-1 -mt-0.5" />
-                                            Trade
-                                        </button>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
+                                    Load More ({skins.length}/{totalCount})
+                                </Button>
+                            ) : skins.length > 0 ? (
+                                <p className="text-gray-400 dark:text-gray-500 text-sm">
+                                    Showing all {totalCount.toLocaleString()} skin patterns
+                                </p>
+                            ) : null}
+                        </div>
+                    </>
                 )}
             </div>
-
-            {/* ─── Trade Dialog ─── */}
-            <Dialog open={tradeOpen} onOpenChange={setTradeOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Trade Request</DialogTitle>
-                    </DialogHeader>
-                    {tradeSkin && (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-4 p-3 rounded-lg bg-muted/50 border border-border">
-                                {tradeSkin.image && (
-                                    <img src={tradeSkin.image} alt={tradeSkin.name} className="w-16 h-12 object-contain" />
-                                )}
-                                <div className="min-w-0">
-                                    <div className="font-medium text-foreground truncate">{tradeSkin.name}</div>
-                                    <div className="text-xs text-muted-foreground">{tradeSkin.weapon} · {tradeSkin.wear || tradeSkin.skinType}</div>
-                                </div>
-                                <div className="ml-auto font-bold text-primary whitespace-nowrap">
-                                    {formatPrice(tradeSkin.price)}
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label>Steam Trade Link</Label>
-                                <Input
-                                    placeholder="https://steamcommunity.com/tradeoffer/new/?partner=...&token=..."
-                                    value={tradeLink}
-                                    onChange={(e) => setTradeLink(e.target.value)}
-                                />
-                                <p className="text-[11px] text-muted-foreground">
-                                    Steam → Settings → Account → Trade URL
-                                </p>
-                            </div>
-                        </div>
-                    )}
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setTradeOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button onClick={handleTradeSubmit} disabled={tradeMutation.isPending}>
-                            {tradeMutation.isPending ? 'Submitting...' : 'Send Trade Request'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </div>
+    );
+}
+
+// ─── Skin Group Card Component ───
+function SkinGroupCard({ skin, index, locale }: { skin: GroupedSkin; index: number; locale: string }) {
+    const rarityColor = skin.rarityColor || getRarityColor(skin.rarity);
+    const href = `/${locale}/skins/${encodeURIComponent(skin.weapon)}/${encodeURIComponent(skin.skinType)}`;
+
+    return (
+        <motion.div
+            layout
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ delay: Math.min((index % 24) * 0.03, 0.5), duration: 0.3 }}
+        >
+            <Link href={href}>
+                <div
+                    className="group relative bg-white/80 backdrop-blur-sm rounded-xl overflow-hidden border border-gray-200/80 hover:border-gray-300 dark:bg-gray-800/60 dark:border-gray-700/50 dark:hover:border-gray-600 transition-all duration-300 hover:shadow-lg hover:shadow-black/10 dark:hover:shadow-black/30 hover:-translate-y-1 cursor-pointer"
+                    style={{ borderBottomColor: rarityColor, borderBottomWidth: '3px' }}
+                >
+                    {/* Image Area */}
+                    <div className="relative aspect-square bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 p-3 flex items-center justify-center overflow-hidden">
+                        {/* Rarity glow */}
+                        <div
+                            className="absolute inset-0 opacity-5 group-hover:opacity-15 dark:opacity-10 dark:group-hover:opacity-20 transition-opacity"
+                            style={{ background: `radial-gradient(circle at center, ${rarityColor}, transparent 70%)` }}
+                        />
+
+                        {skin.image ? (
+                            <Image
+                                src={skin.image}
+                                alt={`${skin.weapon} | ${skin.skinType}`}
+                                width={256}
+                                height={192}
+                                className="object-contain w-full h-full group-hover:scale-110 transition-transform duration-300"
+                                unoptimized
+                            />
+                        ) : (
+                            <div className="text-gray-400 dark:text-gray-600 text-xs flex flex-col items-center gap-1">
+                                <Package className="h-8 w-8" />
+                                <span>{skin.weapon}</span>
+                            </div>
+                        )}
+
+                        {/* Badges */}
+                        <div className="absolute top-2 right-2 flex flex-col gap-1">
+                            {skin.availableCount > 0 ? (
+                                <span className="text-[10px] bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400 px-1.5 py-0.5 rounded-full border border-green-200 dark:border-green-500/30 font-medium">
+                                    In Stock
+                                </span>
+                            ) : (
+                                <span className="text-[10px] bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400 px-1.5 py-0.5 rounded-full border border-gray-200 dark:border-gray-600 font-medium">
+                                    Order
+                                </span>
+                            )}
+                            <span className="text-[10px] bg-white/70 backdrop-blur-sm text-gray-600 dark:bg-black/60 dark:text-gray-300 px-1.5 py-0.5 rounded-full">
+                                {skin.variantCount} {skin.variantCount === 1 ? 'variant' : 'variants'}
+                            </span>
+                            {skin.hasStatTrak && (
+                                <span className="text-[10px] bg-orange-100 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 px-1.5 py-0.5 rounded-full border border-orange-200 dark:border-orange-500/30">
+                                    ST™
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Info Area */}
+                    <div className="p-3">
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{skin.weapon}</p>
+                        <h3
+                            className="font-semibold text-sm truncate mt-0.5"
+                            style={{ color: rarityColor }}
+                        >
+                            {skin.skinType}
+                        </h3>
+
+                        {/* Price */}
+                        <div className="mt-2">
+                            {skin.minPrice === skin.maxPrice ? (
+                                <span className="text-sm font-bold text-gray-900 dark:text-white">
+                                    {formatPrice(skin.minPrice)}
+                                </span>
+                            ) : (
+                                <div className="flex flex-col">
+                                    <span className="text-[11px] text-gray-400 dark:text-gray-400">from</span>
+                                    <span className="text-sm font-bold text-gray-900 dark:text-white">
+                                        {formatPrice(skin.minPrice)}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </Link>
+        </motion.div>
     );
 }

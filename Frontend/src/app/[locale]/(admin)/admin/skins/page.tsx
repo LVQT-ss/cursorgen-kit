@@ -23,7 +23,7 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/utils';
-import { Check, ExternalLink, Loader2, Plus, Edit, Trash2, Package, ShoppingCart, Search, Database, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
+import { Check, ExternalLink, Loader2, Plus, Edit, Trash2, Package, ShoppingCart, Search, Database, ChevronLeft, ChevronRight, DollarSign, Percent, RefreshCw, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function SkinsAdminPage() {
@@ -232,6 +232,10 @@ export default function SkinsAdminPage() {
                     <TabsTrigger value="trades" className="gap-2">
                         <ShoppingCart className="h-4 w-4" />
                         Trade Requests ({requestList.filter((r: any) => r.status === 'PENDING').length})
+                    </TabsTrigger>
+                    <TabsTrigger value="pricing" className="gap-2">
+                        <Percent className="h-4 w-4" />
+                        Pricing
                     </TabsTrigger>
                 </TabsList>
 
@@ -557,6 +561,10 @@ export default function SkinsAdminPage() {
                         </CardContent>
                     </Card>
                 </TabsContent>
+                {/* PRICING TAB */}
+                <TabsContent value="pricing">
+                    <PricingSettings />
+                </TabsContent>
             </Tabs>
 
             {/* Add/Edit Skin Modal */}
@@ -570,6 +578,235 @@ export default function SkinsAdminPage() {
 }
 
 // Skin Form Modal Component
+function PricingSettings() {
+    const queryClient = useQueryClient();
+    const [markup, setMarkup] = useState('15');
+    const [usdToVnd, setUsdToVnd] = useState('25300');
+    const [cnyToVnd, setCnyToVnd] = useState('3500');
+    const [isLoadingSettings, setIsLoadingSettings] = useState(true);
+
+    // Load current settings on mount
+    useEffect(() => {
+        (async () => {
+            try {
+                const data = await adminSkinsApi.getSettings();
+                const settings = Array.isArray(data) ? data : (data?.data || []);
+                for (const s of settings) {
+                    if (s.key === 'skins.markup') setMarkup(s.value || '15');
+                    if (s.key === 'skins.usdToVnd') setUsdToVnd(s.value || '25300');
+                    if (s.key === 'skins.cnyToVnd') setCnyToVnd(s.value || '3500');
+                }
+            } catch {
+                // Use defaults
+            } finally {
+                setIsLoadingSettings(false);
+            }
+        })();
+    }, []);
+
+    // Save markup
+    const saveMarkup = useMutation({
+        mutationFn: () => adminSkinsApi.updateSetting('skins.markup', markup),
+        onSuccess: () => toast.success(`Markup updated to ${markup}%`),
+        onError: () => toast.error('Failed to update markup'),
+    });
+
+    // Save USD/VND rate
+    const saveRate = useMutation({
+        mutationFn: () => adminSkinsApi.updateSetting('skins.usdToVnd', usdToVnd),
+        onSuccess: () => toast.success(`USD/VND rate updated to ${usdToVnd}`),
+        onError: () => toast.error('Failed to update rate'),
+    });
+
+    // Save CNY/VND rate (Buff163)
+    const saveCnyRate = useMutation({
+        mutationFn: () => adminSkinsApi.updateSetting('skins.cnyToVnd', cnyToVnd),
+        onSuccess: () => toast.success(`CNY/VND rate updated to ${cnyToVnd}`),
+        onError: () => toast.error('Failed to update rate'),
+    });
+
+    // Recalculate all prices
+    const recalculate = useMutation({
+        mutationFn: () => adminSkinsApi.recalculatePrices(),
+        onSuccess: (data: any) => {
+            const updated = data?.updated ?? data?.data?.updated ?? '?';
+            toast.success(`Recalculated prices for ${updated} skins with ${markup}% markup`);
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-catalog'] });
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+        },
+        onError: () => toast.error('Failed to recalculate prices'),
+    });
+
+    if (isLoadingSettings) {
+        return (
+            <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">Loading settings...</span>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-6">
+            {/* Markup Setting */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Percent className="h-5 w-5 text-orange-500" />
+                        Markup Percentage
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                        Set the percentage markup applied to market prices. For example, 15% markup means a skin worth 1,000,000₫ market price will sell for 1,150,000₫.
+                    </p>
+                    <div className="flex items-center gap-3">
+                        <div className="relative flex-1 max-w-[200px]">
+                            <Input
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="0.5"
+                                value={markup}
+                                onChange={(e) => setMarkup(e.target.value)}
+                                className="pr-8"
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                        </div>
+                        <Button
+                            onClick={() => saveMarkup.mutate()}
+                            disabled={saveMarkup.isPending}
+                            variant="outline"
+                        >
+                            {saveMarkup.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                            Save
+                        </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        Current: <strong>{markup}%</strong> markup → Selling Price = Market Price × {(1 + Number(markup) / 100).toFixed(2)}
+                    </p>
+                </CardContent>
+            </Card>
+
+            {/* USD/VND Rate */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <DollarSign className="h-5 w-5 text-green-500" />
+                        USD → VND Exchange Rate
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                        Used when converting USD market prices to VND. Default: 25,300.
+                    </p>
+                    <div className="flex items-center gap-3">
+                        <div className="relative flex-1 max-w-[200px]">
+                            <Input
+                                type="number"
+                                min="20000"
+                                max="30000"
+                                step="100"
+                                value={usdToVnd}
+                                onChange={(e) => setUsdToVnd(e.target.value)}
+                            />
+                        </div>
+                        <Button
+                            onClick={() => saveRate.mutate()}
+                            disabled={saveRate.isPending}
+                            variant="outline"
+                        >
+                            {saveRate.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                            Save
+                        </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        Current: 1 USD = <strong>{Number(usdToVnd).toLocaleString()}₫</strong>
+                    </p>
+                </CardContent>
+            </Card>
+
+            {/* CNY/VND Rate (Buff163) */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <span className="text-lg">¥</span>
+                        CNY → VND (Buff163)
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                        Tỷ giá Nhân dân tệ sang VND, dùng khi lấy giá từ Buff163. Default: 3,500.
+                    </p>
+                    <div className="flex items-center gap-3">
+                        <div className="relative flex-1 max-w-[200px]">
+                            <Input
+                                type="number"
+                                min="3000"
+                                max="4500"
+                                step="50"
+                                value={cnyToVnd}
+                                onChange={(e) => setCnyToVnd(e.target.value)}
+                            />
+                        </div>
+                        <Button
+                            onClick={() => saveCnyRate.mutate()}
+                            disabled={saveCnyRate.isPending}
+                            variant="outline"
+                        >
+                            {saveCnyRate.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                            Save
+                        </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        Current: 1 CNY = <strong>{Number(cnyToVnd).toLocaleString()}₫</strong>
+                    </p>
+                </CardContent>
+            </Card>
+
+            {/* Recalculate Prices */}
+            <Card className="border-orange-500/30">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <RefreshCw className="h-5 w-5 text-orange-500" />
+                        Recalculate All Prices
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                        Apply the current markup percentage to all skins that have NOT been manually price-overridden. 
+                        This will update selling prices and set skins as available.
+                    </p>
+                    <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3 text-sm text-yellow-600 dark:text-yellow-300">
+                        ⚠️ This will update prices for all non-overridden skins in the database. Manually set prices will be preserved.
+                    </div>
+                    <Button
+                        onClick={() => {
+                            if (confirm(`Are you sure you want to recalculate all prices with ${markup}% markup?`)) {
+                                recalculate.mutate();
+                            }
+                        }}
+                        disabled={recalculate.isPending}
+                        className="bg-orange-500 hover:bg-orange-600 text-white"
+                    >
+                        {recalculate.isPending ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                Recalculating...
+                            </>
+                        ) : (
+                            <>
+                                <RefreshCw className="h-4 w-4 mr-2" />
+                                Recalculate All Prices ({markup}% markup)
+                            </>
+                        )}
+                    </Button>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
+
 function SkinFormModal({ isOpen, onClose, skin }: { isOpen: boolean; onClose: () => void; skin?: any }) {
     const queryClient = useQueryClient();
     const [categories, setCategories] = useState<Category[]>([]);

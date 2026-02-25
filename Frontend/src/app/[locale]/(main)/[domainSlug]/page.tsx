@@ -85,9 +85,16 @@ export default function DomainPage() {
                   {/* Categories Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                         {categories.map((category: any, index: number) => {
-                              const itemCount = (category._count?.products || 0) +
+                              // Count items from this category + all child categories
+                              const directCount = (category._count?.products || 0) +
                                     (category._count?.services || 0) +
                                     (category._count?.skins || 0);
+                              const childrenCount = (category.children || []).reduce((sum: number, child: any) => {
+                                    return sum + (child._count?.products || 0) +
+                                          (child._count?.services || 0) +
+                                          (child._count?.skins || 0);
+                              }, 0);
+                              const itemCount = directCount + childrenCount;
 
                               return (
                                     <motion.div

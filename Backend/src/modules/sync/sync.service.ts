@@ -59,11 +59,15 @@ export class SyncService {
             topupServices,
             blogPosts
         ] = await Promise.all([
-            this.prisma.category.findMany(),
+            this.prisma.category.findMany({
+                include: { domainType: true }
+            }),
             this.prisma.product.findMany({
                 where: { status: ProductStatus.ACTIVE },
                 include: {
-                    category: true, // Needed for frontend filters
+                    category: {
+                        include: { domainType: true } // Needed for frontend URL building
+                    },
                     _count: { select: { accounts: true } } // needed for stock display
                 }
             }),

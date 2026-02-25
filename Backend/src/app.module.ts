@@ -36,6 +36,7 @@ import { SettingsModule } from './modules/settings/settings.module';
 import { DepositPromotionsModule } from './modules/deposit-promotions/deposit-promotions.module';
 import { MailModule } from './modules/mail/mail.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { ImportModule } from './modules/import/import.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -182,6 +183,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Cloudflare R2 Storage (Global)
     StorageModule,
+
+    // Import (Steam Games + Gacha Games)
+    ImportModule,
   ],
   controllers: [AppController],
   providers: [
