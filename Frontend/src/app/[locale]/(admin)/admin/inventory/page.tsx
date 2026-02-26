@@ -53,13 +53,13 @@ export default function InventoryPage() {
         },
     });
 
-    const { data: lowStockData } = useQuery({
-        queryKey: ['admin-low-stock'],
-        queryFn: async () => {
-            const res = await apiClient.get('/products/admin/low-stock?threshold=10');
-            return res.data;
-        },
-    });
+    // const { data: lowStockData } = useQuery({
+    //     queryKey: ['admin-low-stock'],
+    //     queryFn: async () => {
+    //         const res = await apiClient.get('/products/admin/low-stock?threshold=10');
+    //         return res.data;
+    //     },
+    // });
 
     if (isLoading) {
         return (
@@ -87,7 +87,7 @@ export default function InventoryPage() {
         : 0;
 
     const productsWithShortage = stats.productStats.filter(p => p.stockShortage > 0);
-    const lowStockProducts = lowStockData || [];
+    // const lowStockProducts = lowStockData || [];
 
     return (
         <div className="space-y-6">
@@ -181,8 +181,8 @@ export default function InventoryPage() {
                 </Card>
             </div>
 
-            {/* Low Stock Alert */}
-            {lowStockProducts.length > 0 && (
+            {/* Low Stock Alert - temporarily hidden */}
+            {/* {lowStockProducts.length > 0 && (
                 <Card className="border-red-200 bg-red-50/50 dark:bg-red-950/20">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-red-700 dark:text-red-400">
@@ -205,7 +205,7 @@ export default function InventoryPage() {
                         </div>
                     </CardContent>
                 </Card>
-            )}
+            )} */}
 
             {/* Products with Pending Orders (Shortage) */}
             {productsWithShortage.length > 0 && (
@@ -312,41 +312,41 @@ export default function InventoryPage() {
                                         || p.categoryName.toLowerCase().includes(q);
                                 })
                                 .map((product) => (
-                                <TableRow key={product.productId} className={product.stockShortage > 0 ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''}>
-                                    <TableCell>
-                                        <div>
-                                            <p className="font-medium">{product.productName}</p>
-                                            <p className="text-xs text-muted-foreground">{product.productSku}</p>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Badge variant="outline">{product.categoryName}</Badge>
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                        <span className={`font-semibold ${product.available > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                            {product.available}
-                                        </span>
-                                    </TableCell>
-                                    <TableCell className="text-center">{product.sold}</TableCell>
-                                    <TableCell className="text-center">{product.total}</TableCell>
-                                    <TableCell className="text-center">
-                                        {product.pendingOrders > 0 ? (
-                                            <Badge variant={product.stockShortage > 0 ? 'destructive' : 'secondary'}>
-                                                {product.pendingOrders}
-                                            </Badge>
-                                        ) : (
-                                            <span className="text-muted-foreground">-</span>
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Link href={`/${locale}/admin/products/${product.productId}/accounts`}>
-                                            <Button size="sm" variant="ghost" title={locale === 'vi' ? 'Xem tài khoản' : 'View accounts'}>
-                                                <ChevronRight className="w-4 h-4" />
-                                            </Button>
-                                        </Link>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
+                                    <TableRow key={product.productId} className={product.stockShortage > 0 ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''}>
+                                        <TableCell>
+                                            <div>
+                                                <p className="font-medium">{product.productName}</p>
+                                                <p className="text-xs text-muted-foreground">{product.productSku}</p>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge variant="outline">{product.categoryName}</Badge>
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            <span className={`font-semibold ${product.available > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                                {product.available}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-center">{product.sold}</TableCell>
+                                        <TableCell className="text-center">{product.total}</TableCell>
+                                        <TableCell className="text-center">
+                                            {product.pendingOrders > 0 ? (
+                                                <Badge variant={product.stockShortage > 0 ? 'destructive' : 'secondary'}>
+                                                    {product.pendingOrders}
+                                                </Badge>
+                                            ) : (
+                                                <span className="text-muted-foreground">-</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Link href={`/${locale}/admin/products/${product.productId}/accounts`}>
+                                                <Button size="sm" variant="ghost" title={locale === 'vi' ? 'Xem tài khoản' : 'View accounts'}>
+                                                    <ChevronRight className="w-4 h-4" />
+                                                </Button>
+                                            </Link>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
                         </TableBody>
                     </Table>
                 </CardContent>

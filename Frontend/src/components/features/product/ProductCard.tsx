@@ -49,6 +49,13 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     // Check if product has children/plans
     const hasPlans = product.children && product.children.length > 0;
 
+    // Detect logo-style product (AI or Licensed Tools - needs object-contain)
+    const isLogoProduct = useMemo(() => {
+        const thumb = product.thumbnail || '';
+        const catSlug = product.category?.slugVi || product.category?.slugEn || '';
+        return thumb.includes('/images/ai/') || thumb.includes('/images/tools/') || catSlug.includes('ai') || catSlug.includes('ban-quyen') || catSlug.includes('licensed');
+    }, [product.thumbnail, product.category]);
+
     // Calculate min price from plans if exists
     const displayPrice = useMemo(() => {
         if (hasPlans && product.children) {
@@ -146,12 +153,12 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
         <Link href={productUrl} className="block">
             <div className="group bg-white dark:bg-card rounded-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5 border border-border/50">
                 {/* Image Container */}
-                <div className="relative aspect-video overflow-hidden bg-muted">
+                <div className={`relative aspect-video overflow-hidden ${isLogoProduct ? 'bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900' : 'bg-muted'}`}>
                     <Image
                         src={imgSrc || PLACEHOLDER_IMAGE}
                         alt={product?.name || 'Product Image'}
                         fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        className={`transition-transform duration-300 group-hover:scale-105 ${isLogoProduct ? 'object-contain p-4' : 'object-cover'}`}
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                         onError={() => setImgSrc(PLACEHOLDER_IMAGE)}
                     />

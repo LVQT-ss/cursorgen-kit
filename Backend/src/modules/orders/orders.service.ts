@@ -397,6 +397,9 @@ export class OrdersService {
               productName: true,
               productSku: true,
               quantity: true,
+              unitPrice: true,
+              totalPrice: true,
+              deliveredData: true,
               productId: true,
               product: {
                 select: {

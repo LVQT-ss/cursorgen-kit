@@ -258,6 +258,21 @@ async function main() {
     },
   });
 
+  const designToolsCategory = await prisma.category.upsert({
+    where: { slugVi: 'cong-cu-ban-quyen' },
+    update: { domainTypeId: accountDomain.id },
+    create: {
+      slugVi: 'cong-cu-ban-quyen',
+      slugEn: 'licensed-tools',
+      nameVi: 'Công Cụ Bản Quyền',
+      nameEn: 'Licensed Tools',
+      descriptionVi: 'Phần mềm thiết kế bản quyền: Canva, Adobe, Figma, CapCut...',
+      descriptionEn: 'Licensed design software: Canva, Adobe, Figma, CapCut...',
+      sortOrder: 3,
+      domainTypeId: accountDomain.id,
+    },
+  });
+
   console.log('✅ Categories created');
 
   // ─── Cleanup old web dev categories & services ───
@@ -420,142 +435,232 @@ async function main() {
 
   console.log('✅ Sample products created');
 
-  // Create Sample AI Products
-  // Using existing aiCategory
+  // ─── AI Products from Divine Shop ───
+  const aiProducts = [
+    // === ChatGPT Plus/Go ===
+    { sku: 'GPT-SHARED-001', slugVi: 'tai-khoan-chatgpt-plus-dung-chung', slugEn: 'chatgpt-plus-shared', nameVi: 'ChatGPT Plus 20$ 1 tháng - Dùng chung', nameEn: 'ChatGPT Plus $20/mo - Shared', price: 255000, originalPrice: 510000, planType: 'shared', planNameVi: 'Tài khoản chung', planNameEn: 'Shared Account', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-chatgpt-openai-plus', features: ['Mở rộng quyền truy cập mô hình mới nhất', 'Tải tệp lên, phân tích dữ liệu nâng cao', 'Tăng giới hạn tạo hình ảnh', 'Phân tích hình ảnh và Video', 'Thiết kế GPT tùy chỉnh', 'Tạo Video AI với Sora'] },
+    { sku: 'GPT-UPGRADE-001', slugVi: 'nang-cap-chatgpt-plus-1-thang', slugEn: 'chatgpt-plus-upgrade-1mo', nameVi: 'Nâng cấp ChatGPT Plus 20$ 1 tháng', nameEn: 'Upgrade ChatGPT Plus $20 1 Month', price: 490000, originalPrice: 590000, planType: 'upgrade', planNameVi: 'Nâng cấp chính chủ', planNameEn: 'Owner Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-chatgpt-openai-plus', features: ['Nâng cấp tài khoản chính chủ của bạn', 'Mở rộng quyền truy cập mô hình mới nhất', 'Tải tệp lên, phân tích dữ liệu nâng cao', 'Tạo Video AI với Sora'] },
+    { sku: 'GPT-PRIVATE-001', slugVi: 'tai-khoan-chatgpt-plus-dung-rieng', slugEn: 'chatgpt-plus-private', nameVi: 'ChatGPT Plus 20$ 1 tháng - Dùng riêng', nameEn: 'ChatGPT Plus $20/mo - Private', price: 255000, originalPrice: 510000, planType: 'private', planNameVi: 'Tài khoản riêng', planNameEn: 'Private Account', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-chat-gpt-plus-dung-rieng', features: ['Tài khoản dùng riêng, không chia sẻ', 'Mở rộng quyền truy cập mô hình mới nhất', 'Tải tệp lên, phân tích dữ liệu nâng cao', 'Tạo Video AI với Sora'] },
+    { sku: 'GPT-TEAM-001', slugVi: 'nang-cap-chatgpt-team-1-thang', slugEn: 'chatgpt-team-upgrade-1mo', nameVi: 'Nâng cấp ChatGPT Team 25$ 1 tháng', nameEn: 'Upgrade ChatGPT Team $25 1 Month', price: 255000, originalPrice: 510000, planType: 'upgrade', planNameVi: 'Nâng cấp Team', planNameEn: 'Team Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/chatgpt-team-nang-cap-chinh-chu-1-thang', features: ['Gói Team với giới hạn cao hơn Plus', 'Workspace riêng cho nhóm', 'Mở rộng quyền truy cập mô hình mới nhất'] },
+    { sku: 'GPT-GO-1Y', slugVi: 'chatgpt-go-1-nam-dung-rieng', slugEn: 'chatgpt-go-1year-private', nameVi: 'ChatGPT Go 1 năm - Dùng riêng', nameEn: 'ChatGPT Go 1 Year - Private', price: 255000, originalPrice: 510000, planType: 'private', planNameVi: 'Tài khoản riêng 1 năm', planNameEn: 'Private 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/chatgpt-go-1-nam-tai-khoan-dung-rieng', features: ['Gói Go với usage thấp hơn Plus', 'Dùng riêng 1 năm', 'Mở rộng quyền truy cập mô hình mới nhất'] },
+    { sku: 'GPT-UPGRADE-FT', slugVi: 'nang-cap-chatgpt-plus-lan-dau', slugEn: 'chatgpt-plus-upgrade-first-time', nameVi: 'Nâng cấp ChatGPT Plus 20$ 1 tháng (đăng ký lần đầu)', nameEn: 'Upgrade ChatGPT Plus $20 1mo (First Time)', price: 255000, originalPrice: 510000, planType: 'upgrade', planNameVi: 'Nâng cấp lần đầu', planNameEn: 'First Time Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/chatgpt-plus-20-1-thang-goi-nang-cap-chinh-chu-dang-ky-lan-dau', features: ['Dành cho tài khoản chưa từng đăng ký Plus', 'Nâng cấp chính chủ', 'Mở rộng quyền truy cập mô hình mới nhất'] },
+    { sku: 'GPT-UPGRADE-12M', slugVi: 'nang-cap-chatgpt-plus-12-thang', slugEn: 'chatgpt-plus-upgrade-12mo', nameVi: 'Nâng cấp ChatGPT Plus 20$ 12 tháng', nameEn: 'Upgrade ChatGPT Plus $20 12 Months', price: 255000, originalPrice: 510000, planType: 'upgrade', planNameVi: 'Nâng cấp 12 tháng', planNameEn: '12 Month Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/chatgpt-plus-20-12-thang-goi-nang-cap-chinh-chu', features: ['Nâng cấp chính chủ 12 tháng', 'Tiết kiệm so với mua từng tháng', 'Mở rộng quyền truy cập mô hình mới nhất'] },
 
-  await prisma.product.upsert({
-    where: { sku: 'GPT-PLUS-001' },
-    update: {},
-    create: {
-      sku: 'GPT-PLUS-001',
-      slugVi: 'tai-khoan-chatgpt-plus',
-      slugEn: 'chatgpt-plus-account',
-      nameVi: 'Tài Khoản ChatGPT Plus (Dùng Chung)',
-      nameEn: 'ChatGPT Plus Account (Shared)',
-      descriptionVi: 'Tài khoản dùng chung, bảo hành 30 ngày.',
-      descriptionEn: 'Shared account, 30 days warranty.',
-      price: 99000,
-      type: 'GAME_ACCOUNT',
-      categoryId: aiCategory.id,
-      status: 'ACTIVE',
-      stockCount: 50,
-      thumbnail: '/images/chatgpt.png',
-      accounts: {
-        create: [
-          { username: 'user1@gpt.com', password: 'password123', status: 'AVAILABLE' },
-          { username: 'user2@gpt.com', password: 'password123', status: 'AVAILABLE' },
-        ],
+    // === SuperGrok ===
+    { sku: 'GROK-ACC-7D', slugVi: 'tai-khoan-super-grok-7-ngay', slugEn: 'supergrok-account-7days', nameVi: 'Tài khoản SuperGrok 30$ 7 ngày', nameEn: 'SuperGrok $30 Account 7 Days', price: 255000, originalPrice: 510000, planType: 'shared', planNameVi: 'Tài khoản 7 ngày', planNameEn: 'Account 7 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-super-grok-gia-re', features: ['Truy cập mô hình mới nhất của Grok', 'Mở rộng giới hạn tạo ảnh', 'Khả năng nhớ Context tốt hơn', 'Mở rộng giới hạn Thinking', 'Mở rộng giới hạn DeepSearch', 'Mở rộng giới hạn DeeperSearch'] },
+    { sku: 'GROK-UPGRADE-1M', slugVi: 'nang-cap-super-grok-1-thang', slugEn: 'supergrok-upgrade-1mo', nameVi: 'Nâng cấp SuperGrok 30$ 1 tháng', nameEn: 'Upgrade SuperGrok $30 1 Month', price: 255000, originalPrice: 510000, planType: 'upgrade', planNameVi: 'Nâng cấp 1 tháng', planNameEn: 'Upgrade 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-super-grok-ai', features: ['Nâng cấp tài khoản chính chủ', 'Truy cập mô hình mới nhất của Grok', 'Mở rộng giới hạn tạo ảnh', 'Mở rộng giới hạn DeepSearch'] },
+
+    // === Replit Core ===
+    { sku: 'REPLIT-CORE-1M', slugVi: 'replit-core-1-thang', slugEn: 'replit-core-1mo', nameVi: 'Replit Core 1 tháng', nameEn: 'Replit Core 1 Month', price: 255000, originalPrice: 510000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-replit-core-1-thang', features: ['Truy cập đầy đủ vào Replit Agent', '25$ Credit mỗi tháng', 'Không giới hạn Public và Private App', 'Kết nối với Claude và OpenAI', 'Deploy và Host Live App'] },
+
+    // === Claude Pro ===
+    { sku: 'CLAUDE-PRO-FT', slugVi: 'nang-cap-claude-pro-lan-dau', slugEn: 'claude-pro-upgrade-first-time', nameVi: 'Nâng cấp Claude Pro 1 tháng (đăng ký lần đầu)', nameEn: 'Upgrade Claude Pro 1mo (First Time)', price: 255000, originalPrice: 510000, planType: 'upgrade', planNameVi: 'Nâng cấp lần đầu', planNameEn: 'First Time Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/claude-ai-pro-1-thang-nang-cap-chinh-chu-dang-ky-lan-dau', features: ['Sử dụng nhiều hơn gói miễn phí', 'Khả năng dùng nhiều mô hình Claude hơn', 'Suy nghĩ mở rộng cho các tác vụ phức tạp', 'Phân tích văn bản, hình ảnh', 'Tạo mã và trực quan hóa dữ liệu'] },
+
+    // === Bolt Pro ===
+    { sku: 'BOLT-PRO-1Y', slugVi: 'nang-cap-bolt-pro-1-nam', slugEn: 'bolt-pro-upgrade-1year', nameVi: 'Nâng cấp Bolt Pro 10M Token 1 năm', nameEn: 'Upgrade Bolt Pro 10M Token 1 Year', price: 255000, originalPrice: 510000, planType: 'upgrade', planNameVi: 'Nâng cấp 1 năm', planNameEn: 'Upgrade 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-bolt-pro-1-nam', features: ['Gói 10 triệu token', 'Hỗ trợ đa dạng Framework: Astro, Vite, Next.js…', 'Tạo ứng dụng Full-stack ngay trong trình duyệt', 'Cung cấp môi trường phát triển tích hợp (IDE)', 'Tự phát hiện và sửa lỗi theo yêu cầu'] },
+
+    // === ElevenLabs Creator ===
+    { sku: 'ELEVENLABS-1M', slugVi: 'elevenlabs-creator-1-thang', slugEn: 'elevenlabs-creator-1mo', nameVi: 'ElevenLabs Creator 1 tháng', nameEn: 'ElevenLabs Creator 1 Month', price: 890000, originalPrice: 2800000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/elevenlabs-creator-1-thang-tai-khoan', features: ['Thêm 100.000 Credit mỗi tháng', 'Text To Speech, Speech To Speech, Speech To Text', 'Model chất lượng cao hơn', '30 Custom Voices', '62 phút Eleven Music', 'Giấy phép thương mại'] },
+
+    // === KlingAI ===
+    { sku: 'KLINGAI-STD-1M', slugVi: 'klingai-standard-1-thang', slugEn: 'klingai-standard-1mo', nameVi: 'KlingAI Standard (660 Credit) 1 tháng', nameEn: 'KlingAI Standard (660 Credit) 1 Month', price: 99000, originalPrice: 500000, planType: 'shared', planNameVi: 'Tài khoản Standard', planNameEn: 'Standard Account', thumbnail: '', sourceUrl: '', features: ['Chế độ tạo Video Fast-track', 'Bỏ Watermark', 'Upscale hình ảnh', 'Tạo Video chân thực sống động', 'Tạo chuyển động nhân vật, cảnh tự nhiên', 'Tạo hiệu ứng, âm thanh cho Video'] },
+
+    // === Copilot Pro ===
+    { sku: 'COPILOT-PRO-1M', slugVi: 'copilot-pro-microsoft-365-1-thang', slugEn: 'copilot-pro-m365-1mo', nameVi: 'Copilot Pro và Microsoft 365 1 tháng', nameEn: 'Copilot Pro & Microsoft 365 1 Month', price: 99000, originalPrice: 500000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: '', features: ['Thông tin liên tục được cập nhật', 'Truy cập mô hình AI mới nhất', 'Tạo hình ảnh', 'Tích hợp vào ứng dụng Microsoft 365', 'Viết Code với các ngôn ngữ lập trình mạnh mẽ', 'Tổng hợp và phân tích tài liệu'] },
+
+    // === Perplexity Pro ===
+    { sku: 'PERPLEXITY-1M', slugVi: 'perplexity-pro-1-thang', slugEn: 'perplexity-pro-1mo', nameVi: 'Perplexity Pro 1 tháng', nameEn: 'Perplexity Pro 1 Month', price: 255000, originalPrice: 510000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-perplexity-professional-1-thang', features: ['Perplexity Copilot thông tin chuyên sâu', 'Tìm kiếm thông minh với nguồn trích dẫn minh bạch', 'Cơ sở dữ liệu cập nhật theo thời gian thực', 'Tương tác với tài liệu tải lên', 'Thư viện cá nhân hóa', 'Pro Search tinh chỉnh câu trả lời'] },
+    { sku: 'PERPLEXITY-6M', slugVi: 'perplexity-pro-6-thang', slugEn: 'perplexity-pro-6mo', nameVi: 'Perplexity Pro 6 tháng', nameEn: 'Perplexity Pro 6 Months', price: 890000, originalPrice: 2800000, planType: 'shared', planNameVi: 'Tài khoản 6 tháng', planNameEn: 'Account 6 Months', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-perplexity-professional-gia-re', features: ['Perplexity Copilot thông tin chuyên sâu', 'Tìm kiếm thông minh với nguồn trích dẫn minh bạch', 'Tiết kiệm hơn so với mua từng tháng'] },
+    { sku: 'PERPLEXITY-1Y', slugVi: 'perplexity-pro-1-nam', slugEn: 'perplexity-pro-1year', nameVi: 'Perplexity Pro 1 năm', nameEn: 'Perplexity Pro 1 Year', price: 890000, originalPrice: 2800000, planType: 'shared', planNameVi: 'Tài khoản 1 năm', planNameEn: 'Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-perplexity-professional-1-nam-gia-re', features: ['Perplexity Copilot thông tin chuyên sâu', 'Tìm kiếm thông minh', 'Giá tốt nhất khi mua 1 năm'] },
+    { sku: 'PERPLEXITY-UG-1Y', slugVi: 'nang-cap-perplexity-pro-1-nam-lan-dau', slugEn: 'perplexity-pro-upgrade-1year-ft', nameVi: 'Nâng cấp Perplexity Pro 1 năm (đăng ký lần đầu)', nameEn: 'Upgrade Perplexity Pro 1 Year (First Time)', price: 890000, originalPrice: 2800000, planType: 'upgrade', planNameVi: 'Nâng cấp 1 năm', planNameEn: 'Upgrade 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/gh-perplexity-pro-12-thang-ft', features: ['Nâng cấp chính chủ lần đầu', 'Perplexity Copilot thông tin chuyên sâu'] },
+
+    // === Midjourney ===
+    { sku: 'MJ-BASIC-1M', slugVi: 'nang-cap-midjourney-basic-1-thang', slugEn: 'midjourney-basic-upgrade-1mo', nameVi: 'Nâng cấp Midjourney Basic 10$ 1 tháng', nameEn: 'Upgrade Midjourney Basic $10 1 Month', price: 890000, originalPrice: null, planType: 'upgrade', planNameVi: 'Nâng cấp Basic', planNameEn: 'Basic Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-midjourney-basic-1-thang', features: ['Tạo ảnh, video SD/HD', 'Hiểu ngôn ngữ tự nhiên tốt', 'Upload và trích xuất Style', 'Thư viện quản lý hình ảnh và Prompt', 'Tích hợp tham chiếu nhân vật và phong cách'] },
+    { sku: 'MJ-STD-1M', slugVi: 'nang-cap-midjourney-standard-1-thang', slugEn: 'midjourney-standard-upgrade-1mo', nameVi: 'Nâng cấp Midjourney Standard 30$ 1 tháng', nameEn: 'Upgrade Midjourney Standard $30 1 Month', price: 890000, originalPrice: null, planType: 'upgrade', planNameVi: 'Nâng cấp Standard', planNameEn: 'Standard Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-midjourney-standard-1-thang', features: ['Tạo ảnh, video SD/HD', 'Giới hạn cao hơn gói Basic', 'Upload và trích xuất Style', 'Thư viện quản lý hình ảnh và Prompt'] },
+    { sku: 'MJ-PRO-1M', slugVi: 'nang-cap-midjourney-pro-1-thang', slugEn: 'midjourney-pro-upgrade-1mo', nameVi: 'Nâng cấp Midjourney Pro 60$ 1 tháng', nameEn: 'Upgrade Midjourney Pro $60 1 Month', price: 890000, originalPrice: null, planType: 'upgrade', planNameVi: 'Nâng cấp Pro', planNameEn: 'Pro Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-midjourney-pro-1-thang', features: ['Tạo ảnh, video SD/HD', 'Giới hạn cao nhất', 'Upload và trích xuất Style', 'Thư viện quản lý hình ảnh và Prompt'] },
+
+    // === Beautiful.ai ===
+    { sku: 'BEAUTIFULAI-1Y', slugVi: 'beautiful-ai-edu-1-nam', slugEn: 'beautiful-ai-edu-1year', nameVi: 'Beautiful.ai Edu 1 năm', nameEn: 'Beautiful.ai Edu 1 Year', price: 890000, originalPrice: 2800000, planType: 'shared', planNameVi: 'Tài khoản Edu 1 năm', planNameEn: 'Edu Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-beautiful-ai-1-nam', features: ['Thiết kế Slide thông minh và nhanh chóng', 'Căn chỉnh nội dung và thiết kế tự động', 'Xuất định dạng File Powerpoint', 'Kho Template phong phú', 'Phân tích tương tác người xem'] },
+
+    // === Curiosity Pro ===
+    { sku: 'CURIOSITY-14D', slugVi: 'curiosity-pro-14-ngay', slugEn: 'curiosity-pro-14days', nameVi: 'Curiosity Pro 14 ngày', nameEn: 'Curiosity Pro 14 Days', price: 255000, originalPrice: 510000, planType: 'shared', planNameVi: 'Tài khoản 14 ngày', planNameEn: 'Account 14 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-curiosity-ai-14-ngay', features: ['Khả năng tìm kiếm mạnh mẽ', 'Phân tích, tổng hợp, gợi ý nội dung công việc', 'Kết nối đa nền tảng', 'Giúp bạn tiết kiệm thời gian'] },
+
+    // === Lovable ===
+    { sku: 'LOVABLE-PRO-1M', slugVi: 'lovable-pro-1-thang', slugEn: 'lovable-pro-1mo', nameVi: 'Lovable Pro 1 tháng', nameEn: 'Lovable Pro 1 Month', price: 255000, originalPrice: 510000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/lovable-pro-1-thang-tai-khoan', features: ['Tạo ứng dụng web từ mô tả văn bản', 'Giao diện trực quan', 'Deploy nhanh chóng'] },
+  ];
+
+  for (const ai of aiProducts) {
+    await prisma.product.upsert({
+      where: { sku: ai.sku },
+      update: {
+        price: ai.price,
+        originalPrice: ai.originalPrice,
+        planType: ai.planType,
+        planNameVi: ai.planNameVi,
+        planNameEn: ai.planNameEn,
+        gameInfo: { features: ai.features, sourceUrl: ai.sourceUrl },
       },
-    }
+      create: {
+        sku: ai.sku,
+        slugVi: ai.slugVi,
+        slugEn: ai.slugEn,
+        nameVi: ai.nameVi,
+        nameEn: ai.nameEn,
+        descriptionVi: ai.features.join('. ') + '.',
+        descriptionEn: ai.features.join('. ') + '.',
+        price: ai.price,
+        originalPrice: ai.originalPrice,
+        type: 'GAME_ACCOUNT',
+        categoryId: aiCategory.id,
+        status: 'ACTIVE',
+        stockCount: 99,
+        thumbnail: ai.thumbnail,
+        planType: ai.planType,
+        planNameVi: ai.planNameVi,
+        planNameEn: ai.planNameEn,
+        gameInfo: { features: ai.features, sourceUrl: ai.sourceUrl },
+      },
+    });
+  }
+  console.log(`✅ ${aiProducts.length} AI products created (Divine Shop data)`);
+
+  // ─── Design/Licensed Tools from Divine Shop ───
+  const designProducts = [
+    // === Canva Pro ===
+    { sku: 'CANVA-1M', slugVi: 'canva-pro-1-thang', slugEn: 'canva-pro-1mo', nameVi: 'Canva Pro 1 tháng', nameEn: 'Canva Pro 1 Month', price: 25000, originalPrice: 150000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-canva-1-thang', features: ['Thiết kế Banner, Poster, bài đăng MXH', 'Thiết kế Slide trình chiếu', 'Tách nền cao cấp', 'Tạo, chỉnh sửa Video', 'Template cao cấp', 'Đổi kích cỡ thiết kế', 'Brand Kit', 'Tạo ảnh bằng AI'] },
+    { sku: 'CANVA-1M-GH', slugVi: 'canva-pro-1-thang-gia-han', slugEn: 'canva-pro-1mo-renew', nameVi: 'Canva Pro 1 tháng (gia hạn)', nameEn: 'Canva Pro 1 Month (Renew)', price: 25000, originalPrice: 150000, planType: 'upgrade', planNameVi: 'Gia hạn 1 tháng', planNameEn: 'Renew 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/canvas-1-month', features: ['Gia hạn tài khoản Canva Pro', 'Template cao cấp', 'Tạo ảnh bằng AI'] },
+    { sku: 'CANVA-1Y-GH', slugVi: 'canva-pro-1-nam-gia-han', slugEn: 'canva-pro-1year-renew', nameVi: 'Canva Pro 1 năm (gia hạn)', nameEn: 'Canva Pro 1 Year (Renew)', price: 25000, originalPrice: 150000, planType: 'upgrade', planNameVi: 'Gia hạn 1 năm', planNameEn: 'Renew 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/canvas-1-year', features: ['Gia hạn 1 năm', 'Tiết kiệm hơn so với mua từng tháng'] },
+    { sku: 'CANVA-1M-3TV', slugVi: 'canva-pro-1-thang-3-thanh-vien', slugEn: 'canva-pro-1mo-3members', nameVi: 'Canva Pro 1 tháng - 3 thành viên', nameEn: 'Canva Pro 1 Month - 3 Members', price: 25000, originalPrice: 150000, planType: 'upgrade', planNameVi: 'Nhóm 3 thành viên', planNameEn: 'Team 3 Members', thumbnail: '', sourceUrl: 'https://divineshop.vn/canvas-1-month-3tv', features: ['Gia hạn nhóm 3 thành viên', 'Tất cả tính năng Canva Pro'] },
+    { sku: 'CANVA-1M-5TV', slugVi: 'canva-pro-1-thang-5-thanh-vien', slugEn: 'canva-pro-1mo-5members', nameVi: 'Canva Pro 1 tháng - 5 thành viên', nameEn: 'Canva Pro 1 Month - 5 Members', price: 25000, originalPrice: 150000, planType: 'upgrade', planNameVi: 'Nhóm 5 thành viên', planNameEn: 'Team 5 Members', thumbnail: '', sourceUrl: 'https://divineshop.vn/canvas-1-month-5tv', features: ['Gia hạn nhóm 5 thành viên'] },
+    { sku: 'CANVA-1M-10TV', slugVi: 'canva-pro-1-thang-10-thanh-vien', slugEn: 'canva-pro-1mo-10members', nameVi: 'Canva Pro 1 tháng - 10 thành viên', nameEn: 'Canva Pro 1 Month - 10 Members', price: 25000, originalPrice: 150000, planType: 'upgrade', planNameVi: 'Nhóm 10 thành viên', planNameEn: 'Team 10 Members', thumbnail: '', sourceUrl: 'https://divineshop.vn/canvas-1-month-10tv', features: ['Gia hạn nhóm 10 thành viên'] },
+
+    // === Adobe Creative Cloud ===
+    { sku: 'ADOBE-CC-1M', slugVi: 'adobe-cc-full-app-1-thang-code', slugEn: 'adobe-cc-fullapp-1mo-code', nameVi: 'Adobe CC Full App 100GB 1 tháng (Code)', nameEn: 'Adobe CC Full App 100GB 1 Month (Code)', price: 299000, originalPrice: 1500000, planType: 'code', planNameVi: 'Code kích hoạt 1 tháng', planNameEn: 'Activation Code 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/code-ay-dop-1m', features: ['Photoshop, Illustrator, InDesign', 'Premiere Pro, After Effects', 'Lightroom, XD, Express', 'Acrobat, Dreamweaver', 'Generative AI', '100GB Adobe Cloud'] },
+    { sku: 'ADOBE-CC-3M', slugVi: 'adobe-cc-full-app-3-thang-code', slugEn: 'adobe-cc-fullapp-3mo-code', nameVi: 'Adobe CC Full App 100GB 3 tháng (Code)', nameEn: 'Adobe CC Full App 100GB 3 Months (Code)', price: 299000, originalPrice: 1500000, planType: 'code', planNameVi: 'Code kích hoạt 3 tháng', planNameEn: 'Activation Code 3 Months', thumbnail: '', sourceUrl: 'https://divineshop.vn/code-ay-dop-3m', features: ['Full App 3 tháng', 'Photoshop, Illustrator, Premiere Pro', '100GB Cloud'] },
+    { sku: 'ADOBE-CC-1Y-1TB', slugVi: 'adobe-cc-full-app-1-nam-1-thiet-bi', slugEn: 'adobe-cc-fullapp-1year-1device', nameVi: 'Adobe CC Full App 80GB 1 năm 1 thiết bị (Share)', nameEn: 'Adobe CC Full App 80GB 1 Year 1 Device (Share)', price: 299000, originalPrice: 1500000, planType: 'shared', planNameVi: 'Tài khoản share 1 năm', planNameEn: 'Share Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-ay-dop-1y-80gb-1tb', features: ['Full App 1 năm', '80GB Cloud', '1 thiết bị'] },
+    { sku: 'ADOBE-CC-1Y-2TB', slugVi: 'adobe-cc-full-app-1-nam-2-thiet-bi', slugEn: 'adobe-cc-fullapp-1year-2device', nameVi: 'Adobe CC Full App 80GB 1 năm 2 thiết bị (Share)', nameEn: 'Adobe CC Full App 80GB 1 Year 2 Devices (Share)', price: 299000, originalPrice: 1500000, planType: 'shared', planNameVi: 'Tài khoản share 2 thiết bị', planNameEn: 'Share 2 Devices', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-ay-dop-1y-80gb', features: ['Full App 1 năm', '80GB Cloud', '2 thiết bị'] },
+    { sku: 'ADOBE-CC-1M-5TB', slugVi: 'adobe-cc-full-app-1-thang-5-thiet-bi', slugEn: 'adobe-cc-fullapp-1mo-5device', nameVi: 'Adobe CC Full App 100GB 1 tháng 5 thiết bị', nameEn: 'Adobe CC Full App 100GB 1 Month 5 Devices', price: 299000, originalPrice: 1500000, planType: 'shared', planNameVi: 'Tài khoản 5 thiết bị', planNameEn: 'Account 5 Devices', thumbnail: '', sourceUrl: 'https://divineshop.vn/phan-mem-thiet-ke-full-app-100gb-cloud-1-thang-tai-khoan-5-thiet-bi', features: ['Full App 1 tháng', '100GB Cloud', '5 thiết bị'] },
+    { sku: 'ADOBE-CC-UG-4M', slugVi: 'adobe-cc-nang-cap-4-thang-lan-dau', slugEn: 'adobe-cc-upgrade-4mo-ft', nameVi: 'Adobe CC Full App 100GB 4 tháng (Nâng cấp lần đầu)', nameEn: 'Adobe CC Full App 100GB 4 Months (First Time Upgrade)', price: 299000, originalPrice: 1500000, planType: 'upgrade', planNameVi: 'Nâng cấp lần đầu', planNameEn: 'First Time Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/phan-mem-thiet-ke-full-app-100gb-cloud-4-thang-goi-nang-cap-dang-ky-lan-dau', features: ['Nâng cấp chính chủ lần đầu', '100GB Cloud', '4 tháng'] },
+    { sku: 'ADOBE-PHOTO-1M', slugVi: 'adobe-photography-1tb-1-thang', slugEn: 'adobe-photography-1tb-1mo', nameVi: 'Adobe Photography 1TB Cloud 1 tháng (Code)', nameEn: 'Adobe Photography 1TB Cloud 1 Month (Code)', price: 299000, originalPrice: 1500000, planType: 'code', planNameVi: 'Photography 1 tháng', planNameEn: 'Photography 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/code-ay-dop-photography-1-thang', features: ['Photoshop', 'Lightroom + Lightroom Classic', '1TB Cloud'] },
+    { sku: 'ADOBE-PHOTO-3M', slugVi: 'adobe-photography-1tb-3-thang', slugEn: 'adobe-photography-1tb-3mo', nameVi: 'Adobe Photography 1TB Cloud 3 tháng (Code)', nameEn: 'Adobe Photography 1TB Cloud 3 Months (Code)', price: 299000, originalPrice: 1500000, planType: 'code', planNameVi: 'Photography 3 tháng', planNameEn: 'Photography 3 Months', thumbnail: '', sourceUrl: 'https://divineshop.vn/a-do-be-photography-1tb-cloud-3-thang-code-kich-hoat-clone', features: ['Photoshop', 'Lightroom + Lightroom Classic', '1TB Cloud', '3 tháng'] },
+
+    // === CapCut Pro ===
+    { sku: 'CAPCUT-7D', slugVi: 'capcut-pro-7-ngay', slugEn: 'capcut-pro-7days', nameVi: 'CapCut Pro 7 ngày', nameEn: 'CapCut Pro 7 Days', price: 19000, originalPrice: 55000, planType: 'shared', planNameVi: 'Tài khoản 7 ngày', planNameEn: 'Account 7 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/tk-cap-cut-pro-7d', features: ['Chỉnh sửa và thiết kế Video', 'Template cao cấp', 'Chỉnh sửa âm thanh nâng cao', 'AI tăng cường', '100GB lưu trữ đám mây'] },
+    { sku: 'CAPCUT-28D', slugVi: 'capcut-pro-28-ngay', slugEn: 'capcut-pro-28days', nameVi: 'CapCut Pro 28 ngày', nameEn: 'CapCut Pro 28 Days', price: 19000, originalPrice: 55000, planType: 'shared', planNameVi: 'Tài khoản 28 ngày', planNameEn: 'Account 28 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/capcut-pro-28-ngay-tai-khoan', features: ['Chỉnh sửa Video', 'Template cao cấp', 'AI tăng cường'] },
+    { sku: 'CAPCUT-35D', slugVi: 'capcut-pro-35-ngay', slugEn: 'capcut-pro-35days', nameVi: 'CapCut Pro 35 ngày', nameEn: 'CapCut Pro 35 Days', price: 79000, originalPrice: 200000, planType: 'shared', planNameVi: 'Tài khoản 35 ngày', planNameEn: 'Account 35 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/tk-cap-cut-pro-35d', features: ['Chỉnh sửa Video', 'Template cao cấp', '35 ngày sử dụng'] },
+    { sku: 'CAPCUT-6M', slugVi: 'capcut-pro-6-thang', slugEn: 'capcut-pro-6mo', nameVi: 'CapCut Pro 6 tháng', nameEn: 'CapCut Pro 6 Months', price: 19000, originalPrice: 55000, planType: 'shared', planNameVi: 'Tài khoản 6 tháng', planNameEn: 'Account 6 Months', thumbnail: '', sourceUrl: 'https://divineshop.vn/capcut-pro-6-thang-tai-khoan', features: ['Chỉnh sửa Video 6 tháng', 'Template cao cấp', 'AI tăng cường'] },
+
+    // === Freepik Premium ===
+    { sku: 'FREEPIK-1D', slugVi: 'freepik-premium-1-ngay', slugEn: 'freepik-premium-1day', nameVi: 'Freepik Premium 1 ngày 3 thiết bị', nameEn: 'Freepik Premium 1 Day 3 Devices', price: 19000, originalPrice: 180000, planType: 'shared', planNameVi: 'Tài khoản 1 ngày', planNameEn: 'Account 1 Day', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-freepik-premium-1day', features: ['Vector, Illustration, Stock, Banner', 'AI tạo hình, Upscales', 'Trình chỉnh sửa Online', 'Không quảng cáo'] },
+    { sku: 'FREEPIK-7D', slugVi: 'freepik-premium-7-ngay', slugEn: 'freepik-premium-7days', nameVi: 'Freepik Premium 7 ngày 1 thiết bị', nameEn: 'Freepik Premium 7 Days 1 Device', price: 49000, originalPrice: 180000, planType: 'shared', planNameVi: 'Tài khoản 7 ngày', planNameEn: 'Account 7 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-freepik-premium-7days', features: ['Tài nguyên đồ họa cao cấp', 'AI tăng cường', '7 ngày sử dụng'] },
+    { sku: 'FREEPIK-1M', slugVi: 'freepik-premium-1-thang', slugEn: 'freepik-premium-1mo', nameVi: 'Freepik Premium 1 tháng 1 thiết bị', nameEn: 'Freepik Premium 1 Month 1 Device', price: 149000, originalPrice: 300000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-freepik-premium-1m', features: ['Tài nguyên đồ họa cao cấp', '1 tháng sử dụng'] },
+    { sku: 'FREEPIK-1Y', slugVi: 'freepik-premium-1-nam', slugEn: 'freepik-premium-1year', nameVi: 'Freepik Premium 1 năm 3 thiết bị', nameEn: 'Freepik Premium 1 Year 3 Devices', price: 149000, originalPrice: 300000, planType: 'shared', planNameVi: 'Tài khoản 1 năm', planNameEn: 'Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/acc-freepik-1-nam', features: ['Tài nguyên đồ họa cao cấp', '1 năm, 3 thiết bị'] },
+
+    // === Figma ===
+    { sku: 'FIGMA-EDU-UG-1Y', slugVi: 'nang-cap-figma-edu-1-nam', slugEn: 'figma-edu-upgrade-1year', nameVi: 'Nâng cấp Figma Edu 1 năm', nameEn: 'Upgrade Figma Edu 1 Year', price: 149000, originalPrice: 800000, planType: 'upgrade', planNameVi: 'Nâng cấp Edu 1 năm', planNameEn: 'Edu Upgrade 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/figma-edu-1y', features: ['Không giới hạn File và Folder', 'Prototyping nâng cao', 'Thư viện Team', '3000 AI Credit/tháng', 'FigJam, Figma Slide, Dev Mode, Figma Site'] },
+    { sku: 'FIGMA-EDU-ACC-1Y', slugVi: 'tai-khoan-figma-edu-1-nam', slugEn: 'figma-edu-account-1year', nameVi: 'Tài khoản Figma Edu 1 năm', nameEn: 'Figma Edu Account 1 Year', price: 149000, originalPrice: 800000, planType: 'shared', planNameVi: 'Tài khoản Edu 1 năm', planNameEn: 'Edu Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/figma-edu-1-nam-tai-khoan', features: ['Không giới hạn File và Folder', 'Prototyping nâng cao', '3000 AI Credit/tháng'] },
+
+    // === Framer Basic ===
+    { sku: 'FRAMER-1Y', slugVi: 'nang-cap-framer-basic-1-nam', slugEn: 'framer-basic-upgrade-1year', nameVi: 'Nâng cấp Framer Basic 1 năm (đăng ký lần đầu)', nameEn: 'Upgrade Framer Basic 1 Year (First Time)', price: 149000, originalPrice: 800000, planType: 'upgrade', planNameVi: 'Nâng cấp lần đầu', planNameEn: 'First Time Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/framer-basic-1-nam-%E2%80%93-key-kich-hoat', features: ['Custom Domain', '30 Site Page', '1 CMS Collection', '10 GB/tháng', 'Bảo vệ trang bằng mật khẩu'] },
+
+    // === Picsart Pro ===
+    { sku: 'PICSART-7D', slugVi: 'picsart-pro-7-ngay', slugEn: 'picsart-pro-7days', nameVi: 'Picsart Pro 7 ngày', nameEn: 'Picsart Pro 7 Days', price: 19000, originalPrice: 180000, planType: 'shared', planNameVi: 'Tài khoản 7 ngày', planNameEn: 'Account 7 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/picsart-pro-7ngay', features: ['15 công cụ AI Generator', 'Xóa nền, đối tượng, tăng phân giải', '500 Credit AI', '20GB Cloud', 'Xuất nhiều định dạng'] },
+    { sku: 'PICSART-1M', slugVi: 'picsart-pro-1-thang', slugEn: 'picsart-pro-1mo', nameVi: 'Picsart Pro 1 tháng', nameEn: 'Picsart Pro 1 Month', price: 19000, originalPrice: 180000, planType: 'shared', planNameVi: 'Tài khoản 1 tháng', planNameEn: 'Account 1 Month', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-picsart-pro-1-thang', features: ['15 công cụ AI Generator', 'Xóa nền, tăng phân giải', '500 Credit AI'] },
+    { sku: 'PICSART-1Y', slugVi: 'picsart-pro-1-nam', slugEn: 'picsart-pro-1year', nameVi: 'Picsart Pro 1 năm', nameEn: 'Picsart Pro 1 Year', price: 19000, originalPrice: 180000, planType: 'shared', planNameVi: 'Tài khoản 1 năm', planNameEn: 'Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/picsart-pro-1-nam-tai-khoan', features: ['15 công cụ AI Generator', '1 năm sử dụng'] },
+
+    // === Mobbin Pro ===
+    { sku: 'MOBBIN-UG-1Y', slugVi: 'nang-cap-mobbin-pro-1-nam', slugEn: 'mobbin-pro-upgrade-1year', nameVi: 'Nâng cấp Mobbin Pro 1 năm', nameEn: 'Upgrade Mobbin Pro 1 Year', price: 149000, originalPrice: 800000, planType: 'upgrade', planNameVi: 'Nâng cấp 1 năm', planNameEn: 'Upgrade 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-mobbin-pro-1-nam', features: ['Truy cập tất cả ứng dụng và trang', 'Xem Design Flow', 'Không giới hạn Collection', 'Tải xuống nhiều màn hình', 'Lịch sử ứng dụng'] },
+    { sku: 'MOBBIN-ACC-3M', slugVi: 'tai-khoan-mobbin-pro-3-thang', slugEn: 'mobbin-pro-account-3mo', nameVi: 'Tài khoản Mobbin Pro 3 tháng', nameEn: 'Mobbin Pro Account 3 Months', price: 149000, originalPrice: 800000, planType: 'shared', planNameVi: 'Tài khoản 3 tháng', planNameEn: 'Account 3 Months', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-mobbin-pro-3-thang', features: ['Truy cập tất cả ứng dụng', 'Xem Design Flow', '3 tháng sử dụng'] },
+
+    // === Prezi Premium ===
+    { sku: 'PREZI-14D', slugVi: 'prezi-premium-14-ngay', slugEn: 'prezi-premium-14days', nameVi: 'Prezi Premium 14 ngày', nameEn: 'Prezi Premium 14 Days', price: 19000, originalPrice: 320000, planType: 'shared', planNameVi: 'Tài khoản 14 ngày', planNameEn: 'Account 14 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/prezi-premium-14d-nang-cap-chinh-chu', features: ['Prezi AI không giới hạn', 'Tạo Video', 'Chuyển đổi từ PowerPoint', 'Hình ảnh, Icon, Background Premium', 'Xuất PDF', 'Thống kê bài thuyết trình'] },
+
+    // === Doodly ===
+    { sku: 'DOODLY-STD', slugVi: 'doodly-standard-vinh-vien', slugEn: 'doodly-standard-lifetime', nameVi: 'Doodly Standard vĩnh viễn', nameEn: 'Doodly Standard Lifetime', price: 599000, originalPrice: 4800000, planType: 'private', planNameVi: 'Vĩnh viễn Standard', planNameEn: 'Lifetime Standard', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-doodly-standard-vinh-vien', features: ['Tạo Video minh họa hoạt hình', 'Thư viện hình ảnh và âm thanh', 'Hoạt hình viết tay tùy chỉnh', 'Xuất Video chất lượng cao'] },
+    { sku: 'DOODLY-ENT', slugVi: 'doodly-enterprise-vinh-vien', slugEn: 'doodly-enterprise-lifetime', nameVi: 'Doodly Enterprise vĩnh viễn', nameEn: 'Doodly Enterprise Lifetime', price: 990000, originalPrice: 6800000, planType: 'private', planNameVi: 'Vĩnh viễn Enterprise', planNameEn: 'Lifetime Enterprise', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-doodly%20-enterprise-vinh-vien', features: ['Tất cả tính năng Standard', 'Tính năng Enterprise nâng cao'] },
+    { sku: 'DOODLY-RAINBOW', slugVi: 'doodly-rainbow-enterprise-vinh-vien', slugEn: 'doodly-rainbow-enterprise-lifetime', nameVi: 'Doodly Rainbow & Enterprise vĩnh viễn', nameEn: 'Doodly Rainbow & Enterprise Lifetime', price: 1790000, originalPrice: 8800000, planType: 'private', planNameVi: 'Vĩnh viễn Rainbow', planNameEn: 'Lifetime Rainbow', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-doodly%20-rainbow-enterprise-vinh-vien', features: ['Tất cả tính năng Enterprise', 'Thêm màu sắc Rainbow'] },
+
+    // === Autodesk ===
+    { sku: 'AUTODESK-1APP-1Y', slugVi: 'nang-cap-autodesk-1-ung-dung-1-nam', slugEn: 'autodesk-1app-upgrade-1year', nameVi: 'Nâng cấp Autodesk 1 ứng dụng 1 năm', nameEn: 'Upgrade Autodesk 1 App 1 Year', price: 390000, originalPrice: 41950000, planType: 'upgrade', planNameVi: 'Nâng cấp 1 ứng dụng', planNameEn: 'Upgrade 1 App', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-autodesk-1nam', features: ['AutoCAD, Revit, Civil 3D', 'Maya, Arnold, 3ds Max', 'Flame', 'Chọn 1 ứng dụng tùy chọn'] },
+    { sku: 'AUTOCAD-1Y', slugVi: 'nang-cap-autocad-1-nam', slugEn: 'autocad-upgrade-1year', nameVi: 'Nâng cấp AutoCAD 1 năm chính chủ', nameEn: 'Upgrade AutoCAD 1 Year', price: 390000, originalPrice: 41950000, planType: 'upgrade', planNameVi: 'Nâng cấp AutoCAD', planNameEn: 'AutoCAD Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-auto-cad-1nam', features: ['AutoCAD 1 năm chính chủ'] },
+    { sku: 'REVIT-1Y', slugVi: 'nang-cap-revit-1-nam', slugEn: 'revit-upgrade-1year', nameVi: 'Nâng cấp Revit 1 năm chính chủ', nameEn: 'Upgrade Revit 1 Year', price: 390000, originalPrice: 62860000, planType: 'upgrade', planNameVi: 'Nâng cấp Revit', planNameEn: 'Revit Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-revit-1nam', features: ['Revit 1 năm chính chủ'] },
+    { sku: 'MAYA-1Y', slugVi: 'nang-cap-maya-1-nam', slugEn: 'maya-upgrade-1year', nameVi: 'Nâng cấp Maya 1 năm chính chủ', nameEn: 'Upgrade Maya 1 Year', price: 390000, originalPrice: 41950000, planType: 'upgrade', planNameVi: 'Nâng cấp Maya', planNameEn: 'Maya Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-maya-1nam', features: ['Maya 1 năm chính chủ'] },
+    { sku: '3DSMAX-1Y', slugVi: 'nang-cap-3ds-max-1-nam', slugEn: '3dsmax-upgrade-1year', nameVi: 'Nâng cấp 3ds Max 1 năm chính chủ', nameEn: 'Upgrade 3ds Max 1 Year', price: 390000, originalPrice: 41950000, planType: 'upgrade', planNameVi: 'Nâng cấp 3ds Max', planNameEn: '3ds Max Upgrade', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-3ds-max-1nam', features: ['3ds Max 1 năm chính chủ'] },
+
+    // === Wondershare Filmora ===
+    { sku: 'FILMORA12-WIN-VV', slugVi: 'filmora-12-windows-vinh-vien', slugEn: 'filmora-12-windows-lifetime', nameVi: 'Filmora 12 (Windows) vĩnh viễn', nameEn: 'Filmora 12 (Windows) Lifetime', price: 490000, originalPrice: 1900000, planType: 'private', planNameVi: 'Vĩnh viễn Windows', planNameEn: 'Lifetime Windows', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-filmora-12-vinh-vien-windows', features: ['Giao diện đơn giản', 'Edit Video mạnh mẽ', 'Bộ âm thanh đầy đủ', 'Windows'] },
+    { sku: 'FILMORA12-MAC-VV', slugVi: 'filmora-12-macos-vinh-vien', slugEn: 'filmora-12-macos-lifetime', nameVi: 'Filmora 12 (macOS) vĩnh viễn', nameEn: 'Filmora 12 (macOS) Lifetime', price: 490000, originalPrice: 1900000, planType: 'private', planNameVi: 'Vĩnh viễn macOS', planNameEn: 'Lifetime macOS', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-filmora-12-vinh-vien-macos', features: ['Giao diện đơn giản', 'Edit Video mạnh mẽ', 'macOS'] },
+    { sku: 'FILMORA14-WIN-1Y', slugVi: 'filmora-14-windows-1-nam', slugEn: 'filmora-14-windows-1year', nameVi: 'Filmora 14 (1 năm) Windows', nameEn: 'Filmora 14 (1 Year) Windows', price: 199000, originalPrice: 900000, planType: 'shared', planNameVi: 'Tài khoản 1 năm', planNameEn: 'Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/tk-filmora-12-1y-win', features: ['Credit dùng AI', 'Edit Video mạnh mẽ', 'Windows, 1 năm'] },
+    { sku: 'FILMORA14-MAC-1Y', slugVi: 'filmora-14-macos-1-nam', slugEn: 'filmora-14-macos-1year', nameVi: 'Filmora 14 (1 năm) macOS', nameEn: 'Filmora 14 (1 Year) macOS', price: 199000, originalPrice: 900000, planType: 'shared', planNameVi: 'Tài khoản 1 năm', planNameEn: 'Account 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/tk-filmora-12-1y-mac', features: ['Credit dùng AI', 'Edit Video mạnh mẽ', 'macOS, 1 năm'] },
+    { sku: 'FILMORA14-WIN-1Y-CODE', slugVi: 'filmora-14-windows-1-nam-code', slugEn: 'filmora-14-windows-1year-code', nameVi: 'Filmora 14 - 1 năm - Windows (Code)', nameEn: 'Filmora 14 - 1 Year - Windows (Code)', price: 449000, originalPrice: 1600000, planType: 'code', planNameVi: 'Code kích hoạt 1 năm', planNameEn: 'Activation Code 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/gh-filmora-14-1y-win', features: ['Code kích hoạt chính chủ', 'Windows, 1 năm'] },
+    { sku: 'FILMORA14-WIN-VV-CODE', slugVi: 'filmora-14-windows-vinh-vien-code', slugEn: 'filmora-14-windows-lifetime-code', nameVi: 'Filmora 14 vĩnh viễn - Windows (Code)', nameEn: 'Filmora 14 Lifetime - Windows (Code)', price: 849000, originalPrice: 2500000, planType: 'code', planNameVi: 'Code vĩnh viễn', planNameEn: 'Lifetime Code', thumbnail: '', sourceUrl: 'https://divineshop.vn/gh-filmora-14-vv-win', features: ['Code kích hoạt vĩnh viễn', 'Windows'] },
+
+    // === Gamma Pro ===
+    { sku: 'GAMMA-PRO-1Y', slugVi: 'nang-cap-gamma-pro-1-nam', slugEn: 'gamma-pro-upgrade-1year', nameVi: 'Nâng cấp Gamma Pro 1 năm', nameEn: 'Upgrade Gamma Pro 1 Year', price: 490000, originalPrice: 1900000, planType: 'upgrade', planNameVi: 'Nâng cấp 1 năm', planNameEn: 'Upgrade 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/nang-cap-gamma-pro-1-nam', features: ['Tạo Slide tự động với AI', 'Thư viện Template phong phú', 'Thiết kế hiện đại', 'Hỗ trợ đa nền tảng', 'Phân tích hiệu quả trình bày'] },
+
+    // === Photoroom ===
+    { sku: 'PHOTOROOM-7D', slugVi: 'photoroom-7-ngay', slugEn: 'photoroom-7days', nameVi: 'Photoroom 7 ngày', nameEn: 'Photoroom 7 Days', price: 490000, originalPrice: 1900000, planType: 'shared', planNameVi: 'Tài khoản 7 ngày', planNameEn: 'Account 7 Days', thumbnail: '', sourceUrl: 'https://divineshop.vn/tai-khoan-photoroom-7-ngay', features: ['Xóa/ghép nền tự động', 'Giao diện đơn giản', 'Chỉnh sửa dễ dàng', 'Hỗ trợ nhiều định dạng', 'Đa nền tảng'] },
+    { sku: 'PHOTOROOM-UG-1Y', slugVi: 'nang-cap-photoroom-1-nam', slugEn: 'photoroom-upgrade-1year', nameVi: 'Nâng cấp Photoroom 1 năm', nameEn: 'Upgrade Photoroom 1 Year', price: 490000, originalPrice: 1900000, planType: 'upgrade', planNameVi: 'Nâng cấp 1 năm', planNameEn: 'Upgrade 1 Year', thumbnail: '', sourceUrl: 'https://divineshop.vn/photoroom-1-nam-nang-cap-chinh-chu', features: ['Nâng cấp chính chủ 1 năm', 'Xóa/ghép nền tự động'] },
+  ];
+
+  for (const tool of designProducts) {
+    await prisma.product.upsert({
+      where: { sku: tool.sku },
+      update: {
+        price: tool.price,
+        originalPrice: tool.originalPrice,
+        planType: tool.planType,
+        planNameVi: tool.planNameVi,
+        planNameEn: tool.planNameEn,
+        gameInfo: { features: tool.features, sourceUrl: tool.sourceUrl },
+      },
+      create: {
+        sku: tool.sku,
+        slugVi: tool.slugVi,
+        slugEn: tool.slugEn,
+        nameVi: tool.nameVi,
+        nameEn: tool.nameEn,
+        descriptionVi: tool.features.join('. ') + '.',
+        descriptionEn: tool.features.join('. ') + '.',
+        price: tool.price,
+        originalPrice: tool.originalPrice,
+        type: 'GAME_ACCOUNT',
+        categoryId: designToolsCategory.id,
+        status: 'ACTIVE',
+        stockCount: 99,
+        thumbnail: tool.thumbnail,
+        planType: tool.planType,
+        planNameVi: tool.planNameVi,
+        planNameEn: tool.planNameEn,
+        gameInfo: { features: tool.features, sourceUrl: tool.sourceUrl },
+      },
+    });
+  }
+  console.log(`✅ ${designProducts.length} Design/Licensed Tool products created (Divine Shop data)`);
+
+  // 🗑️ Cleanup old duplicate/misplaced services
+  const oldSlugsVi = ['nap-rp-lien-minh', 'nap-da-genshin', 'nap-honkai-star-rail', 'nang-cap-chatgpt', 'acc-netflix-premium'];
+  const oldSlugsEn = ['lol-rp-topup', 'genshin-impact', 'honkai-star-rail', 'chatgpt-upgrade', 'netflix-account'];
+  const oldServices = await prisma.gameTopupService.findMany({
+    where: { OR: [{ slugVi: { in: oldSlugsVi } }, { slugEn: { in: oldSlugsEn } }] },
+    select: { id: true },
   });
+  if (oldServices.length > 0) {
+    const oldIds = oldServices.map(s => s.id);
+    await prisma.topupRequest.deleteMany({ where: { serviceId: { in: oldIds } } });
+    await prisma.gameTopupService.deleteMany({ where: { id: { in: oldIds } } });
+  }
+  console.log('🗑️  Old duplicate/misplaced services cleaned up');
 
-  await prisma.product.upsert({
-    where: { sku: 'MJ-PRO-001' },
-    update: {},
-    create: {
-      sku: 'MJ-PRO-001',
-      slugVi: 'tai-khoan-midjourney',
-      slugEn: 'midjourney-account',
-      nameVi: 'Tài Khoản Midjourney Pro',
-      nameEn: 'Midjourney Pro Account',
-      descriptionVi: 'Tài khoản riêng, full tính năng.',
-      descriptionEn: 'Private account, full features.',
-      price: 750000,
-      type: 'GAME_ACCOUNT',
-      categoryId: aiCategory.id,
-      status: 'ACTIVE',
-      stockCount: 5,
-      thumbnail: '/images/midjourney.png',
-    }
-  });
-
-  console.log('✅ Sample AI products created');
-
-  // Create sample game topup service
-  const lolTopup = await prisma.gameTopupService.upsert({
-    where: { slugVi: 'nap-rp-lien-minh' },
-    update: { categoryId: topupCategory.id },
-    create: {
-      slugVi: 'nap-rp-lien-minh',
-      slugEn: 'lol-rp-topup',
-      nameVi: 'Nạp RP Liên Minh',
-      nameEn: 'League of Legends RP',
-      gameCode: 'LIENMINH',
-      categoryId: topupCategory.id,
-      pricingOptions: [
-        { amount: 100, price: 22000 },
-        { amount: 520, price: 100000 },
-        { amount: 1080, price: 200000 },
-        { amount: 2180, price: 400000 },
-      ],
-      instructionsVi: 'Nhập tên tài khoản và mật khẩu game để nạp RP',
-      instructionsEn: 'Enter game username and password to top-up RP',
-      isActive: true,
-      sortOrder: 1,
-      inputType: 'UID_ONLY',
-    },
-  });
-
-  const otherServices = [
-    {
-      slugVi: 'nap-da-genshin',
-      slugEn: 'genshin-impact',
-      nameVi: 'Nạp Đá Sáng Thế Genshin',
-      nameEn: 'Genshin Impact Genesis Crystals',
-      gameCode: 'GENSHIN',
-      image: '/images/genshin.png',
-      categoryId: topupCategory.id,
-      pricingOptions: [
-        { id: 'g1', name: '60 Genesis Crystals', price: 25000, bonus: '+60' },
-        { id: 'g2', name: '300 Genesis Crystals', price: 125000, bonus: '+300' },
-        { id: 'g3', name: '980 Genesis Crystals', price: 350000, bonus: '+980' },
-        { id: 'g4', name: '1980 Genesis Crystals', price: 700000, bonus: '+1980' },
-      ],
-      instructionsVi: 'Nhập UID và Server',
-      instructionsEn: 'Enter UID and Server',
-      sortOrder: 2,
-    },
-    {
-      slugVi: 'nap-honkai-star-rail',
-      slugEn: 'honkai-star-rail',
-      nameVi: 'Nạp Honkai: Star Rail',
-      nameEn: 'Honkai: Star Rail',
-      gameCode: 'HSR',
-      image: '/images/honkai.png',
-      categoryId: topupCategory.id,
-      pricingOptions: [
-        { id: 'h1', name: '60 Oneiric Shards', price: 25000, bonus: '+60' },
-        { id: 'h2', name: '300 Oneiric Shards', price: 125000, bonus: '+300' },
-        { id: 'h3', name: '980 Oneiric Shards', price: 350000, bonus: '+980' },
-      ],
-      instructionsVi: 'Nhập UID và Server',
-      instructionsEn: 'Enter UID and Server',
-      sortOrder: 3,
-    },
-    {
-      slugVi: 'nap-valorant',
-      slugEn: 'valorant',
-      nameVi: 'Nạp Valorant Points',
-      nameEn: 'Valorant Points',
-      gameCode: 'VALORANT',
-      image: '/images/valorant.png',
-      categoryId: topupCategory.id,
-      pricingOptions: [
-        { id: 'v1', name: '475 VP', price: 115000, bonus: '' },
-        { id: 'v2', name: '1000 VP', price: 230000, bonus: '+50' },
-        { id: 'v3', name: '2050 VP', price: 460000, bonus: '+100' },
-      ],
-      instructionsVi: 'Nhập Riot ID',
-      instructionsEn: 'Enter Riot ID',
-      sortOrder: 4,
-    },
+  // ─── Game Topup Services (Nạp Tiền Game only - gacha handled by import) ───
+  const topupServices = [
     {
       slugVi: 'nap-league-of-legends',
       slugEn: 'league-of-legends',
       nameVi: 'Nạp RP Liên Minh Huyền Thoại',
       nameEn: 'League of Legends RP',
       gameCode: 'LOL',
-      image: '/images/lol.png',
+      image: '',
       categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'l1', name: '200 RP', price: 50000 },
@@ -564,7 +669,24 @@ async function main() {
       ],
       instructionsVi: 'Nhập tên tài khoản',
       instructionsEn: 'Enter username',
-      sortOrder: 5,
+      sortOrder: 1,
+    },
+    {
+      slugVi: 'nap-valorant',
+      slugEn: 'valorant',
+      nameVi: 'Nạp Valorant Points',
+      nameEn: 'Valorant Points',
+      gameCode: 'VALORANT',
+      image: '',
+      categoryId: topupCategory.id,
+      pricingOptions: [
+        { id: 'v1', name: '475 VP', price: 115000, bonus: '' },
+        { id: 'v2', name: '1000 VP', price: 230000, bonus: '+50' },
+        { id: 'v3', name: '2050 VP', price: 460000, bonus: '+100' },
+      ],
+      instructionsVi: 'Nhập Riot ID',
+      instructionsEn: 'Enter Riot ID',
+      sortOrder: 2,
     },
     {
       slugVi: 'nap-fc-mobile',
@@ -572,7 +694,7 @@ async function main() {
       nameVi: 'Nạp FC Mobile (FIFA)',
       nameEn: 'FC Mobile Top-up',
       gameCode: 'FCMOBILE',
-      image: '/images/fc-mobile.png',
+      image: '',
       categoryId: topupCategory.id,
       pricingOptions: [
         { id: 'f1', name: '300 FC Points', price: 29000 },
@@ -582,7 +704,7 @@ async function main() {
       ],
       instructionsVi: 'Nhập UID và Server (Ví dụ: 123456789 - Asia)',
       instructionsEn: 'Enter UID and Server (e.g., 123456789 - Asia)',
-      sortOrder: 6,
+      sortOrder: 3,
     },
     {
       slugVi: 'nap-steam-wallet',
@@ -590,17 +712,17 @@ async function main() {
       nameVi: 'Nạp Steam Wallet',
       nameEn: 'Steam Wallet Code',
       gameCode: 'STEAM',
-      image: '/images/steam.png',
+      image: '',
       categoryId: topupCategory.id,
       pricingOptions: [
-        { id: 's1', name: 'Waitlet 50.000đ', price: 55000 },
+        { id: 's1', name: 'Wallet 50.000đ', price: 55000 },
         { id: 's2', name: 'Wallet 100.000đ', price: 110000 },
         { id: 's3', name: 'Wallet 200.000đ', price: 220000 },
         { id: 's4', name: 'Wallet 500.000đ', price: 550000 },
       ],
       instructionsVi: 'Mã code sẽ được gửi tự động sau khi thanh toán',
       instructionsEn: 'Code will be sent automatically after payment',
-      sortOrder: 7,
+      sortOrder: 4,
     },
     {
       slugVi: 'nap-pubg-mobile',
@@ -608,7 +730,7 @@ async function main() {
       nameVi: 'Nạp PUBG Mobile',
       nameEn: 'PUBG Mobile UC',
       gameCode: 'PUBGM',
-      image: '/images/pubg-mobile.png',
+      image: '',
       inputType: 'UID_ONLY',
       categoryId: topupCategory.id,
       pricingOptions: [
@@ -619,50 +741,71 @@ async function main() {
       ],
       instructionsVi: 'Nhập Player ID (UID)',
       instructionsEn: 'Enter Player ID (UID)',
-      sortOrder: 8,
+      sortOrder: 5,
     },
-    {
-      slugVi: 'nang-cap-chatgpt',
-      slugEn: 'chatgpt-upgrade',
-      nameVi: 'Nâng Cấp ChatGPT Plus',
-      nameEn: 'Upgrade ChatGPT Plus',
-      gameCode: 'CHATGPT',
-      image: '/images/chatgpt.png',
-      inputType: 'CREDENTIALS',
-      categoryId: topupCategory.id,
-      pricingOptions: [
-        { id: 'c1', name: '1 Tháng (Chính chủ)', price: 450000 },
-        { id: 'c2', name: '1 Năm (Chính chủ)', price: 5000000 },
-      ],
-      instructionsVi: 'Nhập tài khoản và mật khẩu OpenAI của bạn. Chúng tôi sẽ nâng cấp trong vòng 15 phút.',
-      instructionsEn: 'Enter your OpenAI credentials. We will upgrade within 15 minutes.',
-      sortOrder: 9,
-    },
+    // === Social Media Services ===
     {
       slugVi: 'tang-follow-facebook',
       slugEn: 'facebook-follow',
       nameVi: 'Tăng Follow Facebook',
       nameEn: 'Facebook Follow Boost',
       gameCode: 'FACEBOOK',
-      image: '/images/facebook.png',
+      image: '',
       inputType: 'LINK_ONLY',
       categoryId: socialCategory.id,
       pricingOptions: [
-        { id: 'f1', name: '1.000 Follow (Việt)', price: 50000 },
-        { id: 'f2', name: '5.000 Follow (Việt)', price: 220000 },
-        { id: 'f3', name: '10.000 Follow (Việt)', price: 400000 },
+        { id: 'fb1', name: '1.000 Follow (Việt)', price: 50000 },
+        { id: 'fb2', name: '5.000 Follow (Việt)', price: 220000 },
+        { id: 'fb3', name: '10.000 Follow (Việt)', price: 400000 },
       ],
-      instructionsVi: 'Nhập Link Profile Facebook cần tăng (Ví dụ: https://facebook.com/zuck).',
-      instructionsEn: 'Enter Facebook Profile URL (e.g. https://facebook.com/zuck).',
+      instructionsVi: 'Nhập Link Profile Facebook cần tăng.',
+      instructionsEn: 'Enter Facebook Profile URL.',
       sortOrder: 10,
     },
+    {
+      slugVi: 'tang-follow-tiktok',
+      slugEn: 'tiktok-follow',
+      nameVi: 'Tăng Follow TikTok',
+      nameEn: 'TikTok Follow Boost',
+      gameCode: 'TIKTOK',
+      image: '',
+      inputType: 'LINK_ONLY',
+      categoryId: socialCategory.id,
+      pricingOptions: [
+        { id: 'tt1', name: '100 Follow', price: 15000 },
+        { id: 'tt2', name: '1.000 Follow', price: 120000 },
+        { id: 'tt3', name: '10.000 Follow', price: 900000 },
+      ],
+      instructionsVi: 'Nhập Link Profile TikTok cần tăng.',
+      instructionsEn: 'Enter TikTok Profile URL.',
+      sortOrder: 11,
+    },
+    {
+      slugVi: 'tang-view-tiktok',
+      slugEn: 'tiktok-view',
+      nameVi: 'Tăng View TikTok',
+      nameEn: 'TikTok View Boost',
+      gameCode: 'TIKTOK_VIEW',
+      image: '',
+      inputType: 'LINK_ONLY',
+      categoryId: socialCategory.id,
+      pricingOptions: [
+        { id: 'tv1', name: '1.000 View', price: 1000 },
+        { id: 'tv2', name: '10.000 View', price: 9000 },
+        { id: 'tv3', name: '1.000.000 View', price: 800000 },
+      ],
+      instructionsVi: 'Nhập Link Video TikTok.',
+      instructionsEn: 'Enter TikTok Video URL.',
+      sortOrder: 12,
+    },
+    // === Boosting Services ===
     {
       slugVi: 'cay-thue-lien-minh',
       slugEn: 'lol-boosting',
       nameVi: 'Cày Thuê Liên Minh',
       nameEn: 'LoL Boosting',
       gameCode: 'LOL_BOOST',
-      image: '/images/lol-boost.png',
+      image: '',
       inputType: 'CREDENTIALS',
       categoryId: boostingCategory.id,
       pricingOptions: [
@@ -673,43 +816,7 @@ async function main() {
       ],
       instructionsVi: 'Nhập tài khoản/mật khẩu game. Ghi chú rõ rank hiện tại và mong muốn.',
       instructionsEn: 'Enter game credentials. Note your current rank and desired rank.',
-      sortOrder: 11,
-    },
-    {
-      slugVi: 'tang-follow-tiktok',
-      slugEn: 'tiktok-follow',
-      nameVi: 'Tăng Follow TikTok',
-      nameEn: 'TikTok Follow Boost',
-      gameCode: 'TIKTOK',
-      image: '/images/tiktok.png',
-      inputType: 'LINK_ONLY',
-      categoryId: socialCategory.id,
-      pricingOptions: [
-        { id: 't1', name: '100 Follow', price: 15000 },
-        { id: 't2', name: '1.000 Follow', price: 120000 },
-        { id: 't3', name: '10.000 Follow', price: 900000 },
-      ],
-      instructionsVi: 'Nhập Link Profile TikTok cần tăng.',
-      instructionsEn: 'Enter TikTok Profile URL.',
-      sortOrder: 12,
-    },
-    {
-      slugVi: 'tang-view-tiktok',
-      slugEn: 'tiktok-view',
-      nameVi: 'Tăng View TikTok',
-      nameEn: 'TikTok View Boost',
-      gameCode: 'TIKTOK_VIEW',
-      image: '/images/tiktok.png',
-      inputType: 'LINK_ONLY',
-      categoryId: socialCategory.id,
-      pricingOptions: [
-        { id: 'v1', name: '1.000 View', price: 1000 },
-        { id: 'v2', name: '10.000 View', price: 9000 },
-        { id: 'v3', name: '1.000.000 View', price: 800000 },
-      ],
-      instructionsVi: 'Nhập Link Video TikTok.',
-      instructionsEn: 'Enter TikTok Video URL.',
-      sortOrder: 13,
+      sortOrder: 20,
     },
     {
       slugVi: 'cay-thue-valorant',
@@ -717,7 +824,7 @@ async function main() {
       nameVi: 'Cày Thuê Valorant',
       nameEn: 'Valorant Boosting',
       gameCode: 'VALORANT_BOOST',
-      image: '/images/valorant-boost.png',
+      image: '',
       inputType: 'CREDENTIALS',
       categoryId: boostingCategory.id,
       pricingOptions: [
@@ -728,28 +835,11 @@ async function main() {
       ],
       instructionsVi: 'Nhập tài khoản Riot/Password. Tắt 2FA.',
       instructionsEn: 'Enter Riot ID/Password. Disable 2FA.',
-      sortOrder: 14,
+      sortOrder: 21,
     },
-    {
-      slugVi: 'acc-netflix-premium',
-      slugEn: 'netflix-account',
-      nameVi: 'Tài Khoản Netflix Premium',
-      nameEn: 'Netflix Premium Account',
-      gameCode: 'NETFLIX',
-      image: '/images/netflix.png',
-      inputType: 'OTHER',
-      categoryId: topupCategory.id,
-      pricingOptions: [
-        { id: 'n1', name: '1 Slot (1 Profile)', price: 65000 },
-        { id: 'n2', name: 'Tài khoản riêng (5 Profiles)', price: 250000 },
-      ],
-      instructionsVi: 'Tài khoản sẽ được gửi qua email sau khi thanh toán.',
-      instructionsEn: 'Account details will be sent via email after payment.',
-      sortOrder: 15,
-    }
   ];
 
-  for (const service of otherServices) {
+  for (const service of topupServices) {
     await prisma.gameTopupService.upsert({
       where: { slugEn: service.slugEn },
       update: {
@@ -1654,30 +1744,37 @@ async function main() {
   });
   console.log('✅ Leaderboard created');
 
-  // Create Notifications
-  await prisma.notification.createMany({
-    data: [
-      {
-        userId: admin.id,
-        titleVi: 'Chào mừng thành viên mới',
-        titleEn: 'Welcome new member',
-        messageVi: 'Chào mừng bạn đến với DailyAcc247!',
-        messageEn: 'Welcome to DailyAcc247!',
-        type: 'SYSTEM',
-        isRead: false,
-      },
-      {
-        userId: admin.id,
-        titleVi: 'Khuyến mãi nạp tiền',
-        titleEn: 'Top-up promotion',
-        messageVi: 'Tặng 10% giá trị nạp trong hôm nay.',
-        messageEn: 'Get 10% bonus on top-up today.',
-        type: 'PROMOTION',
-        isRead: true,
-      }
-    ]
-  });
-  console.log('✅ Notifications created');
+  // Create Notifications (skip if already exist to prevent duplicates on re-seed)
+  const seedNotifications = [
+    {
+      userId: admin.id,
+      titleVi: 'Chào mừng thành viên mới',
+      titleEn: 'Welcome new member',
+      messageVi: 'Chào mừng bạn đến với DailyAcc247!',
+      messageEn: 'Welcome to DailyAcc247!',
+      type: 'SYSTEM',
+      isRead: false,
+    },
+    {
+      userId: admin.id,
+      titleVi: 'Khuyến mãi nạp tiền',
+      titleEn: 'Top-up promotion',
+      messageVi: 'Tặng 10% giá trị nạp trong hôm nay.',
+      messageEn: 'Get 10% bonus on top-up today.',
+      type: 'PROMOTION',
+      isRead: true,
+    }
+  ];
+
+  for (const notif of seedNotifications) {
+    const existing = await prisma.notification.findFirst({
+      where: { userId: notif.userId, titleVi: notif.titleVi, type: notif.type },
+    });
+    if (!existing) {
+      await prisma.notification.create({ data: notif });
+    }
+  }
+  console.log('✅ Notifications created (skipped existing)');
 
 
   // Create Sample Orders
@@ -1776,20 +1873,23 @@ async function main() {
 
   // Create Topup Requests
   // Create Topup Requests
-  await prisma.topupRequest.upsert({
-    where: { requestNumber: 'TR-001' },
-    update: {},
-    create: {
-      userId: user1.id,
-      serviceId: lolTopup.id,
-      requestNumber: 'TR-001',
-      topupAmount: 100,
-      price: 22000,
-      status: 'PENDING',
-      gameUsername: 'testuser_lol',
-      gamePassword: 'password123',
-    }
-  });
+  const lolService = await prisma.gameTopupService.findFirst({ where: { slugEn: 'league-of-legends' } });
+  if (lolService) {
+    await prisma.topupRequest.upsert({
+      where: { requestNumber: 'TR-001' },
+      update: {},
+      create: {
+        userId: user1.id,
+        serviceId: lolService.id,
+        requestNumber: 'TR-001',
+        topupAmount: 100,
+        price: 22000,
+        status: 'PENDING',
+        gameUsername: 'testuser_lol',
+        gamePassword: 'password123',
+      }
+    });
+  }
   console.log('✅ Sample topup requests created');
 
   // Create Withdraw Requests

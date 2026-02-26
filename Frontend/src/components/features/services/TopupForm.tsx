@@ -51,7 +51,8 @@ export function TopupForm({ service }: Props) {
     const locale = useLocale();
     const queryClient = useQueryClient();
     const serviceName = locale === 'vi' ? service.nameVi : service.nameEn;
-    const [selectedPackage, setSelectedPackage] = useState<TopupPackage | null>(null);
+    const [selectedPackageIndex, setSelectedPackageIndex] = useState<number | null>(null);
+    const selectedPackage = selectedPackageIndex !== null ? service.pricingOptions[selectedPackageIndex] : null;
 
     // Determine Schema based on InputType
     const inputType = service.inputType || 'UID_ONLY';
@@ -79,7 +80,7 @@ export function TopupForm({ service }: Props) {
         onSuccess: () => {
             toast.success('Service request submitted! Wallet balance deducted.');
             form.reset();
-            setSelectedPackage(null);
+            setSelectedPackageIndex(null);
             // Refresh wallet balance & stats immediately
             queryClient.invalidateQueries({ queryKey: ['wallet'] });
             queryClient.invalidateQueries({ queryKey: ['wallet-stats'] });
@@ -264,7 +265,7 @@ export function TopupForm({ service }: Props) {
                     )}
 
                     <div className={`grid gap-4 ${inputType === 'OTHER' ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
-                        {service.pricingOptions.map((pkg) => {
+                        {service.pricingOptions.map((pkg, index) => {
                             const pkgName = locale === 'vi' ? ((pkg as any).nameVi || pkg.name) : pkg.name;
                             const features: string[] = locale === 'vi'
                                 ? ((pkg as any).features || [])
@@ -272,9 +273,9 @@ export function TopupForm({ service }: Props) {
 
                             return (
                                 <div
-                                    key={pkg.id}
-                                    onClick={() => setSelectedPackage(pkg)}
-                                    className={`relative cursor-pointer rounded-xl border p-5 transition-all hover:border-primary hover:shadow-lg ${selectedPackage?.id === pkg.id
+                                    key={pkg.id || `pkg-${index}`}
+                                    onClick={() => setSelectedPackageIndex(index)}
+                                    className={`relative cursor-pointer rounded-xl border p-5 transition-all hover:border-primary hover:shadow-lg ${selectedPackageIndex === index
                                         ? 'border-2 border-primary bg-primary/5 ring-2 ring-primary/20 shadow-lg'
                                         : 'bg-card'
                                         }`}
@@ -303,7 +304,7 @@ export function TopupForm({ service }: Props) {
                                         </div>
                                     )}
 
-                                    {selectedPackage?.id === pkg.id && (
+                                    {selectedPackageIndex === index && (
                                         <div className="absolute top-2 right-2 text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full font-bold">
                                             ✓ Selected
                                         </div>

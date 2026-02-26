@@ -38,12 +38,12 @@ export function Footer() {
                     </div>
 
                     <div>
-                        <h3 className="text-sm font-medium mb-4">Support</h3>
+                        <h3 className="text-sm font-medium mb-4">{locale === 'vi' ? 'Hỗ Trợ' : 'Support'}</h3>
                         <ul className="space-y-2 text-sm text-muted-foreground">
-                            <li><Link href="/contact" className="hover:text-foreground">Contact Us</Link></li>
-                            <li><Link href="/faq" className="hover:text-foreground">FAQs</Link></li>
-                            <li><Link href="/terms" className="hover:text-foreground">Terms of Service</Link></li>
-                            <li><Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link></li>
+                            <li><Link href={`/${locale}/contact`} className="hover:text-foreground">{locale === 'vi' ? 'Liên hệ' : 'Contact Us'}</Link></li>
+                            <li><Link href={`/${locale}/faq`} className="hover:text-foreground">{locale === 'vi' ? 'Câu hỏi thường gặp' : 'FAQs'}</Link></li>
+                            <li><Link href={`/${locale}/terms`} className="hover:text-foreground">{locale === 'vi' ? 'Điều khoản dịch vụ' : 'Terms of Service'}</Link></li>
+                            <li><Link href={`/${locale}/privacy`} className="hover:text-foreground">{locale === 'vi' ? 'Chính sách bảo mật' : 'Privacy Policy'}</Link></li>
                         </ul>
                     </div>
 
