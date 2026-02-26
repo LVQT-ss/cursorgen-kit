@@ -135,7 +135,16 @@ export class ChatService {
         });
     }
 
-    async getMessages(conversationId: string) {
+    async getMessages(conversationId: string, userId?: string, role?: string) {
+        // Ownership check: customers can only view their own conversations
+        if (userId && role && !['ADMIN', 'STAFF', 'SUPER_ADMIN'].includes(role)) {
+            const conversation = await this.prisma.chatConversation.findFirst({
+                where: { id: conversationId, userId },
+            });
+            if (!conversation) {
+                throw new Error('Conversation not found or access denied');
+            }
+        }
         return this.prisma.chatMessage.findMany({
             where: { conversationId },
             orderBy: { createdAt: 'asc' }
@@ -283,7 +292,16 @@ export class ChatService {
         });
     }
 
-    async markAsRead(conversationId: string) {
+    async markAsRead(conversationId: string, userId?: string, role?: string) {
+        // Ownership check: customers can only mark their own conversations
+        if (userId && role && !['ADMIN', 'STAFF', 'SUPER_ADMIN'].includes(role)) {
+            const conversation = await this.prisma.chatConversation.findFirst({
+                where: { id: conversationId, userId },
+            });
+            if (!conversation) {
+                throw new Error('Conversation not found or access denied');
+            }
+        }
         // Mark all messages as read
         await this.prisma.chatMessage.updateMany({
             where: { conversationId, isRead: false },

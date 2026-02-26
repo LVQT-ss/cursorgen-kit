@@ -8,14 +8,86 @@ Hướng dẫn chi tiết cách backup, restore và thiết lập auto backup ch
 
 ```
 Backend/
-└── scripts/
-    ├── backup.sh      # Script backup local
-    ├── backup-r2.sh   # Script backup + upload to R2
-    └── restore.sh     # Script restore database
+├── backups/                    # Thư mục lưu backup files local (git ignored)
+│   ├── db_backup_local.sql     # File dump gần nhất
+│   └── db_backup_local.zip     # File nén
+├── scripts/
+│   ├── backup.bat              # Script backup cho Windows
+│   ├── backup.sh               # Script backup cho Ubuntu/VPS
+│   ├── backup-to-r2.bat        # Backup + upload R2 (Windows)
+│   ├── backup-to-r2.sh         # Backup + upload R2 (Ubuntu)
+│   ├── restore.sh              # Script restore database (Ubuntu)
+│   └── restore-from-r2.sh      # Restore từ R2 cloud
 
-/home/dailyacc247/backups/   # Thư mục lưu backup files (local)
+/home/dailyacc247/backups/      # Thư mục backup trên VPS
 Cloudflare R2: dailyacc247/backups/   # Cloud storage
 ```
+
+> ⚠️ Folder `Backend/backups/` đã được thêm vào `.gitignore` — không push lên GitHub.
+
+---
+
+## 🔄 Chuyển Database Từ Windows Lên VPS
+
+### Khi nào cần dùng?
+- Sau khi phát triển xong trên local, muốn đưa toàn bộ data lên production
+- Khi cần sync data mới nhất từ dev → VPS
+
+### Bước 1: Dump database trên Windows (PowerShell)
+
+> ⚠️ **QUAN TRỌNG:** KHÔNG dùng `>` để redirect vì PowerShell ghi file UTF-16, PostgreSQL trên Ubuntu cần UTF-8.
+
+```powershell
+cd Backend
+
+# Dump bên trong container Linux (đảm bảo UTF-8)
+docker exec dailyacc247_postgres_dev pg_dump -U postgres -d dailyacc247 --no-owner --no-acl -f /tmp/dump.sql
+
+# Copy file từ container ra Windows
+docker cp dailyacc247_postgres_dev:/tmp/dump.sql backups\db_backup_local.sql
+```
+
+### Bước 2: Upload lên VPS
+```powershell
+scp backups\db_backup_local.sql dailyacc247@YOUR_VPS_IP:~/db_backup_local.sql
+# Nhập mật khẩu SSH của VPS khi được hỏi
+```
+
+### Bước 3: Restore trên VPS (SSH vào VPS, chạy từng lệnh)
+```bash
+# 1. Tắt API trước (nhả kết nối DB, tránh lỗi "database is being accessed")
+docker stop dailyacc247_api
+
+# 2. Xóa DB cũ
+docker exec -i dailyacc247_postgres psql -U postgres -c "DROP DATABASE IF EXISTS dailyacc247;"
+
+# 3. Tạo DB mới
+docker exec -i dailyacc247_postgres psql -U postgres -c "CREATE DATABASE dailyacc247;"
+
+# 4. Import data
+cat ~/db_backup_local.sql | docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247
+
+# 5. Bật lại API
+docker start dailyacc247_api
+```
+
+### Bước 4: Kiểm tra
+```bash
+# Xem API healthy
+docker ps
+
+# Kiểm tra data có đủ
+docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247 -c "SELECT COUNT(*) FROM \"Product\";"
+docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247 -c "SELECT COUNT(*) FROM \"User\";"
+```
+
+### ⚠️ Lỗi thường gặp
+
+| Lỗi | Nguyên nhân | Cách fix |
+|-----|-------------|----------|
+| `database is being accessed by other users` | API đang kết nối DB | `docker stop dailyacc247_api` trước |
+| `invalid byte sequence for encoding "UTF8": 0xff` | File dump bị encoding UTF-16 (PowerShell `>`) | Dump lại bằng `docker exec -f` + `docker cp` |
+| `relation "Product" does not exist` | DB trống, import chưa chạy | Chạy lại lệnh import `cat ~/db_backup_local.sql | docker exec ...` |
 
 ---
 

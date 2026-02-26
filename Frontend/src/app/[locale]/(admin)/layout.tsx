@@ -1,13 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { AdminSidebar } from '@/components/features/admin/AdminSidebar';
 import { Separator } from '@/components/ui/separator';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import {
+    getRequiredPermission,
+    hasAccess,
+    hasAnyPermissionStartingWith,
+    getFirstPermittedRoute,
+} from '@/lib/permissions';
+
+const ADMIN_ROLES = ['ADMIN', 'STAFF', 'SUPER_ADMIN'];
 
 export default function AdminLayout({
     children,
@@ -15,6 +23,7 @@ export default function AdminLayout({
     children: React.ReactNode;
 }) {
     const router = useRouter();
+    const pathname = usePathname();
     const { user, isAuthenticated, isLoading, isHydrated } = useAuthStore();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -23,14 +32,64 @@ export default function AdminLayout({
             if (!isAuthenticated) {
                 toast.error('Admin access required');
                 router.push('/login?redirect=/admin');
-            } else if (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN') {
+            } else if (!user?.role || !ADMIN_ROLES.includes(user.role)) {
                 toast.error('Unauthorized access');
                 router.push('/');
             }
         }
     }, [isAuthenticated, user, isLoading, isHydrated, router]);
 
-    if (!isHydrated || isLoading || !user || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
+    useEffect(() => {
+        if (!isHydrated || isLoading || !user) return;
+        if (user.role === 'SUPER_ADMIN') return;
+
+        const requiredPermission = getRequiredPermission(pathname);
+        const userPermissions = user.permissions || [];
+
+        if (requiredPermission === '__super_admin_only__') {
+            toast.error('Only Super Admin can access this page');
+            router.push(getFirstPermittedRoute(userPermissions));
+            return;
+        }
+
+        if (!requiredPermission) return;
+
+        if (requiredPermission === 'dashboard') {
+            if (!hasAccess(userPermissions, 'dashboard')) {
+                const firstRoute = getFirstPermittedRoute(userPermissions);
+                if (firstRoute !== '/admin') {
+                    router.replace(firstRoute);
+                } else {
+                    toast.error('You do not have any permissions assigned');
+                    router.push('/');
+                }
+            }
+            return;
+        }
+
+        if (requiredPermission === 'services') {
+            if (!hasAnyPermissionStartingWith(userPermissions, 'services')) {
+                toast.error('You do not have permission to access this page');
+                router.push(getFirstPermittedRoute(userPermissions));
+            }
+            return;
+        }
+
+        if (requiredPermission === 'chat') {
+            if (!hasAnyPermissionStartingWith(userPermissions, 'chat')) {
+                toast.error('You do not have permission to access this page');
+                router.push(getFirstPermittedRoute(userPermissions));
+            }
+            return;
+        }
+
+        if (!hasAccess(userPermissions, requiredPermission)) {
+            toast.error('You do not have permission to access this page');
+            router.push(getFirstPermittedRoute(userPermissions));
+        }
+    }, [pathname, user, isHydrated, isLoading, router]);
+
+    if (!isHydrated || isLoading || !user || !ADMIN_ROLES.includes(user.role || '')) {
         return (
             <div className="flex h-screen w-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />

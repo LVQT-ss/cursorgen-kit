@@ -15,6 +15,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
+import { UserRole } from '@prisma/client';
 
 @Controller('domain-types')
 export class DomainTypesController {
@@ -23,7 +24,7 @@ export class DomainTypesController {
     // Admin only - create new domain type
     @Post()
     @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles('ADMIN', 'SUPER_ADMIN')
+    @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
     create(@Body() createDomainTypeDto: CreateDomainTypeDto) {
         return this.domainTypesService.create(createDomainTypeDto);
     }
@@ -59,7 +60,7 @@ export class DomainTypesController {
     // Admin only - update
     @Patch(':id')
     @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles('ADMIN', 'SUPER_ADMIN')
+    @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
     update(@Param('id') id: string, @Body() updateDomainTypeDto: UpdateDomainTypeDto) {
         return this.domainTypesService.update(id, updateDomainTypeDto);
     }
@@ -67,7 +68,7 @@ export class DomainTypesController {
     // Admin only - delete
     @Delete(':id')
     @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles('ADMIN', 'SUPER_ADMIN')
+    @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
     remove(@Param('id') id: string) {
         return this.domainTypesService.remove(id);
     }

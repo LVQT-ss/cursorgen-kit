@@ -45,6 +45,12 @@ lerna-debug.log*
 *.db
 *.sqlite
 
+# Backups & Database dumps
+/backups/
+*.sql
+*.sql.gz
+*.dump
+
 # Temporary files
 *.tmp
 *.temp

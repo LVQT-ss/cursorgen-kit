@@ -29,6 +29,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/stores/auth.store';
+import { hasAccess, hasAnyPermissionStartingWith } from '@/lib/permissions';
 
 interface NavItem {
     title: string;
@@ -224,24 +225,19 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }: AdminSideb
             ];
         }
 
-        // Regular Admin sees only permitted items
         const permissions = user.permissions || [];
-        // Always show Dashboard
         const visibleItems = allNavItems.filter(item => {
-            if (item.key === 'dashboard') return true;
             if (!item.key) return true;
 
-            // Special logic for Chat
             if (item.key === 'chat') {
-                return permissions.includes('chat') || permissions.some(p => p.startsWith('chat:'));
+                return hasAnyPermissionStartingWith(permissions, 'chat');
             }
 
-            // Special logic for Services - show parent if user has ANY services:* permission
             if (item.key === 'services') {
-                return permissions.some(p => p.startsWith('services:'));
+                return hasAnyPermissionStartingWith(permissions, 'services');
             }
 
-            return permissions.includes(item.key);
+            return hasAccess(permissions, item.key);
         });
 
         return visibleItems;
@@ -341,15 +337,13 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }: AdminSideb
                                                 <div className="ml-4 mt-1 space-y-1 border-l pl-2">
                                                     {item.children
                                                         .filter((child) => {
-                                                            // SuperAdmin sees all
                                                             if (user?.role === 'SUPER_ADMIN') return true;
-                                                            // No key = always show
                                                             if (!child.key) return true;
-                                                            // "All Services" shown if ANY services:* permission
+                                                            const perms = user?.permissions || [];
                                                             if (child.key === 'services') {
-                                                                return (user?.permissions || []).some(p => p.startsWith('services:'));
+                                                                return hasAnyPermissionStartingWith(perms, 'services');
                                                             }
-                                                            return (user?.permissions || []).includes(child.key);
+                                                            return hasAccess(perms, child.key);
                                                         })
                                                         .map((child) => (
                                                             <Link

@@ -38,8 +38,8 @@ export class ChatController {
     }
 
     @Get('conversations/:id/messages')
-    getMessages(@Param('id') id: string) {
-        return this.chatService.getMessages(id);
+    async getMessages(@Param('id') id: string, @Req() req) {
+        return this.chatService.getMessages(id, req.user.id, req.user.role);
     }
 
     @Post('messages')
@@ -65,8 +65,8 @@ export class ChatController {
 
     // Mark as read
     @Patch('conversations/:id/read')
-    markAsRead(@Param('id') id: string) {
-        return this.chatService.markAsRead(id);
+    markAsRead(@Param('id') id: string, @Req() req) {
+        return this.chatService.markAsRead(id, req.user.id, req.user.role);
     }
 
     // Assign conversation to staff

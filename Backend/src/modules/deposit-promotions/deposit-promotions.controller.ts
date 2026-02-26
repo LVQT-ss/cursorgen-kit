@@ -8,6 +8,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 
 @ApiTags('Deposit Promotions')
 @Controller('deposit-promotions')
@@ -38,6 +39,7 @@ export class DepositPromotionsController {
     }
 
     @Get('active')
+    @Public()
     @ApiOperation({ summary: 'Get active promotion (PUBLIC)' })
     @ApiResponse({ status: 200, description: 'Active promotion or null' })
     findActive() {

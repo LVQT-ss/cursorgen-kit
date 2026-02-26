@@ -1,7 +1,7 @@
 # 👥 Hướng dẫn Quản lý Người dùng
 
-> **Version**: 1.0  
-> **Last Updated**: 2026-02-08
+> **Version**: 1.1  
+> **Last Updated**: 2026-02-27
 
 ---
 
@@ -82,34 +82,86 @@ Click vào user để xem:
 
 ---
 
-## 🔐 Phân quyền Staff
+## 🔐 Phân quyền Staff/Admin
 
 **Chỉ SUPER_ADMIN mới có quyền này**
 
 ### Truy cập
 **Admin Panel → Access Control** hoặc `/admin/access-control`
 
-### Các quyền có sẵn
+### Permission Format (View/Edit)
 
+Mỗi permission hỗ trợ 2 mức độ:
+
+| Mức độ | Format | Mô tả |
+|--------|--------|-------|
+| **View** 🔵 | `key:view` | Chỉ xem, không sửa |
+| **Edit** 🟠 | `key:edit` | Xem + Thêm/Sửa/Xóa |
+
+> **Lưu ý:** Tick Edit sẽ tự động tick View. Bỏ tick View sẽ tự động bỏ Edit.
+
+### Các nhóm quyền
+
+#### 📊 Dashboard & Analytics
 | Permission | Mô tả |
 |------------|-------|
-| `orders` | Xem/sửa đơn hàng |
+| `dashboard` | Xem tổng quan, thống kê doanh thu, đơn hàng |
+| `logs` | Xem log hoạt động của admin/staff |
+
+#### 🛍️ Products & Catalog
+| Permission | Mô tả |
+|------------|-------|
 | `products` | Quản lý sản phẩm |
-| `inventory` | Quản lý kho |
+| `inventory` | Quản lý kho & import accounts |
+| `domain_types` | Quản lý domain types |
+| `categories` | Quản lý danh mục |
+| `skins` | Quản lý CS2 skins |
+| `import` | Import game accounts |
+
+#### 💰 Orders & Finance
+| Permission | Mô tả |
+|------------|-------|
+| `orders` | Quản lý đơn hàng |
+| `topup_orders` | Quản lý đơn nạp game |
+| `withdrawals` | Quản lý rút tiền |
+| `deposit_promotions` | Quản lý khuyến mãi nạp tiền |
+
+#### 👥 Users & Content
+| Permission | Mô tả |
+|------------|-------|
 | `users` | Quản lý user |
-| `chat` | Chat support |
+| `blog` | Quản lý blog/news |
+| `comments` | Quản lý đánh giá |
+
+#### ⚙️ System
+| Permission | Mô tả |
+|------------|-------|
 | `settings` | Cài đặt hệ thống |
-| `blog` | Quản lý blog |
-| `services:game_topup` | Dịch vụ nạp game |
-| `services:social_media` | Dịch vụ social |
-| `services:boosting` | Dịch vụ boosting |
+
+#### 💬 Chat Support
+| Permission | Mô tả |
+|------------|-------|
+| `chat:general` | Chat chung |
+| `chat:order` | Chat đơn hàng |
+| `chat:service:*` | Chat theo dịch vụ (động) |
+| `chat:domain:*` | Chat theo domain type (động) |
 
 ### Tạo Staff mới
-1. Tạo user với role **STAFF**
-2. Vào **Access Control**
-3. Chọn user
-4. Tick các quyền cần cấp
-5. **Lưu**
+1. Tạo user với role **STAFF** hoặc **ADMIN**
+2. Vào **Access Control** (`/admin/access-control`)
+3. Tìm user trong danh sách
+4. Tick **View** và/hoặc **Edit** cho từng quyền cần cấp
+5. Hoặc nhấn **Grant Group** để cấp tất cả quyền trong nhóm
+6. Quyền được lưu tự động
+
+### Quick Actions
+- **Grant All**: Cấp tất cả quyền (view + edit) cho user
+- **Revoke All**: Thu hồi tất cả quyền
+- **Grant Group**: Cấp tất cả quyền trong 1 nhóm
+
+### Dashboard Access
+- Nếu ADMIN/STAFF không có quyền `dashboard`, họ sẽ được tự động chuyển đến trang đầu tiên họ có quyền
+- Nếu không có quyền nào, họ sẽ được chuyển về trang chủ
 
 ---
 

@@ -2416,4 +2416,71 @@ import { useRouteResolver } from '@/hooks/useRouteResolver';
 
 ---
 
-*Last updated: 2026-02-25*
+## 🛡️ Access Control Features
+
+### Permission System (View/Edit Granularity)
+
+Hệ thống phân quyền hỗ trợ 3 format permission:
+
+| Format | Ý nghĩa | Ví dụ |
+|--------|---------|-------|
+| `key:view` | Chỉ xem, không sửa | `blog:view` |
+| `key:edit` | Xem + Thêm/Sửa/Xóa | `blog:edit` |
+| `key` | Legacy full access (= view + edit) | `blog` |
+
+### Shared Permission Utility
+
+```typescript
+// lib/permissions.ts
+import { hasAccess, canView, canEdit, getFirstPermittedRoute } from '@/lib/permissions';
+
+// Kiểm tra user có quyền truy cập page không (view hoặc edit)
+hasAccess(permissions, 'blog');     // true nếu có blog, blog:view, hoặc blog:edit
+
+// Kiểm tra user có quyền chỉnh sửa không
+canEdit(permissions, 'blog');       // true nếu có blog hoặc blog:edit
+
+// Lấy trang đầu tiên user có quyền (dùng khi redirect)
+getFirstPermittedRoute(permissions); // '/admin/blog'
+```
+
+### Route Protection (Admin Layout)
+
+```
+/admin           → requires 'dashboard' permission
+/admin/orders    → requires 'orders' permission
+/admin/blog      → requires 'blog' permission
+/admin/access-control → SUPER_ADMIN only
+```
+
+- SUPER_ADMIN bypass tất cả permission checks
+- ADMIN/STAFF không có quyền dashboard → redirect đến trang đầu tiên được phép
+- ADMIN/STAFF không có quyền nào → redirect về trang chủ `/`
+
+### AdminSidebar Filtering
+
+Sidebar chỉ hiển thị các menu items mà user có quyền (view hoặc edit).
+Dashboard không còn luôn hiển thị — chỉ hiển thị khi có `dashboard:view` hoặc `dashboard:edit`.
+
+### Access Control Page (SUPER_ADMIN only)
+
+- Mỗi permission có 2 checkbox: **View** (xanh dương) và **Edit** (cam)
+- Tick Edit tự động tick View
+- Bỏ tick View sẽ bỏ cả Edit
+- Grant Group / Grant All cấp cả view + edit
+- Chat permissions vẫn dùng format đơn giản (không có view/edit)
+
+### Permission Groups
+
+| Group | Permissions |
+|-------|-------------|
+| Dashboard & Analytics | dashboard, logs |
+| Products & Catalog | products, inventory, domain_types, categories, skins, import |
+| Orders & Finance | orders, topup_orders, withdrawals, deposit_promotions |
+| Users & Content | users, blog, comments |
+| System | settings |
+| Chat Support | chat:general, chat:order, chat:service:*, chat:domain:* |
+
+---
+
+*Last updated: 2026-02-27*

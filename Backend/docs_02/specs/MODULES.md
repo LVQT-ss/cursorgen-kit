@@ -1074,7 +1074,44 @@ export class ExcelSyncService {
 // JwtAuthGuard - Verify JWT
 // RolesGuard - Check user role
 // ThrottlerGuard - Rate limiting
+// PermissionsGuard - Check granular view/edit permissions
 ```
+
+### PermissionsGuard (View/Edit Granularity)
+
+Hỗ trợ 3 format permission:
+
+| Decorator | Required Permission | Cho phép nếu user có |
+|-----------|-------------------|---------------------|
+| `@SetMetadata('permission', 'blog')` | Bất kỳ quyền blog | `blog`, `blog:view`, hoặc `blog:edit` |
+| `@SetMetadata('permission', 'blog:edit')` | Quyền chỉnh sửa | `blog:edit` hoặc `blog` (legacy) |
+| `@SetMetadata('permission', 'blog:view')` | Quyền xem | `blog:view`, `blog:edit`, hoặc `blog` |
+
+- SUPER_ADMIN bypass tất cả permission checks
+- User không có permission → trả về 403 Forbidden
+
+```typescript
+// Ví dụ sử dụng trong controller:
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@SetMetadata('permission', 'blog:edit')
+@Post()
+async createBlogPost(@Body() dto: CreateBlogDto) { ... }
+
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@SetMetadata('permission', 'blog')  // view hoặc edit đều được
+@Get()
+async getBlogPosts() { ... }
+```
+
+### Permission Storage
+
+Permissions được lưu trong `User.permissions` (String[] trong PostgreSQL):
+
+```
+["dashboard:view", "dashboard:edit", "blog:view", "blog:edit", "chat:general", "chat:order"]
+```
+
+Legacy format `"blog"` vẫn được hỗ trợ và tương đương `"blog:view" + "blog:edit"`.
 
 ### Interceptors
 
@@ -2719,4 +2756,4 @@ interface PricingOption {
 
 ---
 
-*Last updated: 2026-02-25*
+*Last updated: 2026-02-27*

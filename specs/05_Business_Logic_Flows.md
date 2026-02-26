@@ -1846,5 +1846,135 @@ export class WithdrawService {
 
 ---
 
-*Document version: 1.0*
-*Last updated: 2026-01-22*
+## 🛡️ FLOW 10: Access Control (Phân quyền Admin/Staff)
+
+### Mô tả
+Super Admin quản lý quyền của ADMIN/STAFF thông qua trang Access Control. Mỗi permission có 2 mức độ: **View** (chỉ xem) và **Edit** (xem + sửa).
+
+### Permission Format
+
+```
+"key:view"  — Read-only access
+"key:edit"  — Read + Write access
+"key"       — Legacy full access (tương đương view + edit)
+```
+
+### Permission Check Flow
+
+```
+┌─────────────┐     ┌──────────────┐     ┌──────────────────────┐
+│ User truy   │     │ Layout.tsx   │     │ PermissionsGuard     │
+│ cập /admin  │────>│ (Frontend)   │────>│ (Backend)            │
+│ /blog       │     │              │     │                      │
+└─────────────┘     └──────┬───────┘     └──────────┬───────────┘
+                           │                        │
+                    1. getRequiredPermission()  2. @SetMetadata('permission', 'blog')
+                    → returns 'blog'           → requiredPermission = 'blog'
+                           │                        │
+                    3. hasAccess(perms, 'blog')  4. Check: perms.includes('blog')
+                       checks:                      || perms.includes('blog:view')
+                       - 'blog' in perms?           || perms.includes('blog:edit')
+                       - 'blog:view' in perms?      │
+                       - 'blog:edit' in perms?      ▼
+                           │                   Allow or 403 Forbidden
+                           ▼
+                      Allow or Redirect
+```
+
+### Frontend Permission Check (Layout + Sidebar)
+
+```typescript
+// Frontend/src/lib/permissions.ts
+
+// Kiểm tra user có bất kỳ quyền nào với key
+hasAccess(permissions, key): boolean
+  → permissions.includes(key) || includes(key:view) || includes(key:edit)
+
+// Kiểm tra user có quyền chỉnh sửa
+canEdit(permissions, key): boolean
+  → permissions.includes(key) || includes(key:edit)
+
+// Kiểm tra user có quyền bắt đầu bằng prefix (cho chat, services)
+hasAnyPermissionStartingWith(permissions, prefix): boolean
+  → permissions.some(p => p === prefix || p.startsWith(prefix:) || p.startsWith(prefix/))
+
+// Lấy route đầu tiên user có quyền
+getFirstPermittedRoute(permissions): string
+  → Duyệt ROUTE_PERMISSION_ORDER, trả về href đầu tiên match
+
+// Map path segment → permission key
+getRequiredPermission(pathname): string | null
+  → '/admin' → 'dashboard'
+  → '/admin/blog' → 'blog'
+  → '/admin/access-control' → '__super_admin_only__'
+```
+
+### Backend Permission Check (PermissionsGuard)
+
+```typescript
+// Backend/src/common/guards/permissions.guard.ts
+
+// Khi @SetMetadata('permission', 'blog:edit'):
+//   → Cho phép nếu user có: 'blog:edit' hoặc 'blog' (legacy)
+
+// Khi @SetMetadata('permission', 'blog:view'):
+//   → Cho phép nếu user có: 'blog:view', 'blog:edit', hoặc 'blog' (legacy)
+
+// Khi @SetMetadata('permission', 'blog'):
+//   → Cho phép nếu user có: 'blog', 'blog:view', hoặc 'blog:edit'
+
+// SUPER_ADMIN luôn trả về true (bypass)
+```
+
+### Access Control UI (SUPER_ADMIN only)
+
+```
+┌───────────────────────────────────────────────────────────┐
+│  📊 Dashboard & Analytics                                  │
+│  ┌─────────────────────────────────────┬───────┬────────┐ │
+│  │ Permission                          │ View  │ Edit   │ │
+│  ├─────────────────────────────────────┼───────┼────────┤ │
+│  │ 📊 Dashboard                        │ [✓]🔵│ [✓]🟠 │ │
+│  │ 📄 Activity Logs                    │ [✓]🔵│ [ ]    │ │
+│  └─────────────────────────────────────┴───────┴────────┘ │
+│                                                            │
+│  🛍️ Products & Catalog                                     │
+│  ┌─────────────────────────────────────┬───────┬────────┐ │
+│  │ 📦 Products                         │ [✓]🔵│ [ ]    │ │
+│  │ 📋 Inventory                        │ [ ]   │ [ ]    │ │
+│  └─────────────────────────────────────┴───────┴────────┘ │
+│                                                            │
+│  [Grant All] [Revoke All]                                  │
+└───────────────────────────────────────────────────────────┘
+```
+
+- Tick Edit → tự động tick View
+- Bỏ tick View → tự động bỏ Edit
+- Grant Group → cấp cả view + edit cho tất cả permissions trong group
+- Legacy permission `"blog"` tự động migrate sang `"blog:view" + "blog:edit"`
+
+### Dashboard Access Fix
+
+**Bug trước đó:** ADMIN/STAFF luôn truy cập được `/admin` (dashboard) dù không có quyền.
+
+**Nguyên nhân:** `getRequiredPermission('/admin')` trả về `null` vì path không có sub-segment, khiến permission check bị skip.
+
+**Fix:**
+1. `getRequiredPermission` trả về `'dashboard'` khi pathname là `/admin`
+2. Layout kiểm tra `hasAccess(perms, 'dashboard')` — nếu false → redirect đến `getFirstPermittedRoute()`
+3. Sidebar không còn luôn hiển thị Dashboard — dùng `hasAccess()` kiểm tra
+
+### Files liên quan
+
+| File | Vai trò |
+|------|---------|
+| `Frontend/src/lib/permissions.ts` | Shared permission utility functions |
+| `Frontend/src/app/[locale]/(admin)/layout.tsx` | Route protection, redirect logic |
+| `Frontend/src/components/features/admin/AdminSidebar.tsx` | Menu filtering theo permission |
+| `Frontend/src/app/[locale]/(admin)/admin/access-control/page.tsx` | UI quản lý phân quyền |
+| `Backend/src/common/guards/permissions.guard.ts` | API permission guard |
+
+---
+
+*Document version: 1.1*
+*Last updated: 2026-02-27*

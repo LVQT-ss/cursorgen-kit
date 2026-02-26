@@ -7,7 +7,6 @@ export class LeaderboardController {
     constructor(private readonly leaderboardService: LeaderboardService) { }
 
     @Public()
-    @Public()
     @Get('wallet')
     async getWallet() {
         console.log('GET /leaderboard/wallet called');

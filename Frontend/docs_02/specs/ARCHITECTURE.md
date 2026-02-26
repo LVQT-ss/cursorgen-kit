@@ -426,17 +426,42 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
 ### Admin Routes
 
-| Path | Component |
-|------|-----------|
-| `/vi/admin` | Dashboard |
-| `/vi/admin/products` | Product Management |
-| `/vi/admin/orders` | Order Management |
-| `/vi/admin/topup-requests` | Topup Requests |
-| `/vi/admin/skin-requests` | Skin Requests |
-| `/vi/admin/withdraw-requests` | Withdraw Requests |
-| `/vi/admin/users` | User Management |
-| `/vi/admin/chat` | Chat Support |
-| `/vi/admin/blog` | Blog Management |
+| Path | Component | Permission Required |
+|------|-----------|-------------------|
+| `/vi/admin` | Dashboard | `dashboard` |
+| `/vi/admin/products` | Product Management | `products` |
+| `/vi/admin/orders` | Order Management | `orders` |
+| `/vi/admin/inventory` | Inventory | `inventory` |
+| `/vi/admin/domain-types` | Domain Types | `domain_types` |
+| `/vi/admin/categories` | Categories | `categories` |
+| `/vi/admin/services` | Services | `services:*` (any) |
+| `/vi/admin/skins` | CS2 Skins | `skins` |
+| `/vi/admin/topup` | Service Orders | `topup_orders` |
+| `/vi/admin/withdraw` | Withdrawals | `withdrawals` |
+| `/vi/admin/users` | User Management | `users` |
+| `/vi/admin/blog` | Blog Management | `blog` |
+| `/vi/admin/logs` | Activity Logs | `logs` |
+| `/vi/admin/chat` | Chat Support | `chat:*` (any) |
+| `/vi/admin/comments` | Reviews | `comments` |
+| `/vi/admin/settings` | Settings | `settings` |
+| `/vi/admin/deposit-promotions` | Deposit Promotions | `deposit_promotions` |
+| `/vi/admin/import` | Import Games | `import` |
+| `/vi/admin/access-control` | Access Control | SUPER_ADMIN only |
+
+#### Permission Format (View/Edit)
+
+Each permission supports granular access:
+- `key:view` — read-only access to the page
+- `key:edit` — read + write (create/update/delete)
+- `key` — legacy format, treated as full access (view + edit)
+
+Route protection uses `hasAccess()` from `@/lib/permissions` which accepts any of the 3 formats.
+
+#### Redirect Logic
+
+- SUPER_ADMIN bypasses all permission checks
+- ADMIN/STAFF without required permission → redirected to `getFirstPermittedRoute()` (first permitted page)
+- ADMIN/STAFF with no permissions at all → redirected to homepage `/`
 
 ---
 
@@ -1762,4 +1787,4 @@ useEffect(() => {
 
 ---
 
-*Last updated: 2026-01-23*
+*Last updated: 2026-02-27*

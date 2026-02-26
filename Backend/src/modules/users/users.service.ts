@@ -32,7 +32,8 @@ export class UsersService {
             ];
         }
         if (role) {
-            where.role = role;
+            const roles = role.split(',').map(r => r.trim());
+            where.role = roles.length === 1 ? roles[0] : { in: roles };
         }
 
         const [users, total] = await Promise.all([
@@ -48,6 +49,7 @@ export class UsersService {
                     role: true,
                     status: true,
                     walletBalance: true,
+                    permissions: true,
                     createdAt: true,
                 },
             }),
