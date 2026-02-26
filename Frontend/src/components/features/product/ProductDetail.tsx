@@ -57,11 +57,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
     }, [product.children, selectedPlanId]);
 
     const selectedPlan = product.children?.find(c => c.id === selectedPlanId);
-    const planImages = selectedPlan?.thumbnail
-        ? [selectedPlan.thumbnail, ...(selectedPlan.images || [])].filter(Boolean)
-        : null;
-    const parentImages = [product.thumbnail, ...(product.images || [])].filter(Boolean);
-    const images = planImages && planImages.length > 0 ? planImages : parentImages;
+    // Always use parent's screenshot images for gallery (plans share the same game screenshots)
+    const screenshotImages = (product.images || []).filter(Boolean);
+    // Fallback to thumbnail only if no screenshots exist at all
+    const images = screenshotImages.length > 0
+        ? screenshotImages
+        : [product.thumbnail].filter(Boolean);
 
     useEffect(() => { setSelectedImage(0); }, [selectedPlanId]);
 
@@ -159,164 +160,108 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         </div>
 
                         {/* Short Description */}
-                        <div className="p-4 space-y-4">
-                            <p className="text-sm text-muted-foreground leading-relaxed line-clamp-4">
-                                {product.description || product.descriptionVi || product.descriptionEn || 'No description available.'}
+                        <div className="p-3 space-y-3">
+                            <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
+                                {locale === 'vi'
+                                    ? (product.descriptionVi || product.descriptionEn || 'Chưa có mô tả.')
+                                    : (product.descriptionEn || product.descriptionVi || 'No description available.')
+                                }
                             </p>
 
-                            {/* Info Rows */}
-                            <div className="space-y-2.5 text-sm">
-                                {/* Reviews */}
-                                {totalReviews > 0 && (
-                                    <div className="flex justify-between items-start gap-2">
-                                        <span className="text-muted-foreground shrink-0">
-                                            {locale === 'vi' ? 'Đánh giá:' : 'Reviews:'}
-                                        </span>
-                                        <div className="text-right">
-                                            <span className={`font-medium ${reviewPercent >= 70 ? 'text-blue-400' : reviewPercent >= 40 ? 'text-yellow-400' : 'text-red-400'}`}>
-                                                {reviewLabel}
-                                            </span>
-                                            <p className="text-xs text-muted-foreground">({totalReviews.toLocaleString()})</p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Release Date */}
+                            {/* Compact Info Rows */}
+                            <div className="space-y-1.5 text-xs">
                                 {gi?.releaseDate && (
                                     <div className="flex justify-between gap-2">
-                                        <span className="text-muted-foreground">
-                                            {locale === 'vi' ? 'Ngày phát hành:' : 'Release Date:'}
-                                        </span>
+                                        <span className="text-muted-foreground">{locale === 'vi' ? 'Phát hành:' : 'Release:'}</span>
                                         <span className="font-medium text-right">{gi.releaseDate}</span>
                                     </div>
                                 )}
-
-                                {/* Developer */}
                                 {gi?.developers && gi.developers.length > 0 && (
                                     <div className="flex justify-between gap-2">
-                                        <span className="text-muted-foreground">
-                                            {locale === 'vi' ? 'Nhà phát triển:' : 'Developer:'}
-                                        </span>
-                                        <span className="font-medium text-primary text-right">
-                                            {gi.developers.join(', ')}
-                                        </span>
+                                        <span className="text-muted-foreground">{locale === 'vi' ? 'Nhà PT:' : 'Dev:'}</span>
+                                        <span className="font-medium text-primary text-right truncate max-w-[160px]">{gi.developers.join(', ')}</span>
                                     </div>
                                 )}
-
-                                {/* Publisher */}
                                 {gi?.publishers && gi.publishers.length > 0 && (
                                     <div className="flex justify-between gap-2">
-                                        <span className="text-muted-foreground">
-                                            {locale === 'vi' ? 'Nhà phát hành:' : 'Publisher:'}
-                                        </span>
-                                        <span className="font-medium text-primary text-right">
-                                            {gi.publishers.join(', ')}
-                                        </span>
+                                        <span className="text-muted-foreground">{locale === 'vi' ? 'Nhà PH:' : 'Pub:'}</span>
+                                        <span className="font-medium text-primary text-right truncate max-w-[160px]">{gi.publishers.join(', ')}</span>
                                     </div>
                                 )}
-
-                                {/* Genres */}
                                 {gi?.genres && gi.genres.length > 0 && (
-                                    <div className="space-y-1.5">
-                                        <span className="text-muted-foreground text-sm">
-                                            {locale === 'vi' ? 'Thể loại:' : 'Genres:'}
-                                        </span>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {gi.genres.map((g: string) => (
-                                                <span key={g} className="px-2 py-0.5 text-xs rounded bg-primary/10 text-primary border border-primary/20">
-                                                    {g}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Tags */}
-                                {gi?.tags && gi.tags.length > 0 && (
-                                    <div className="space-y-1.5">
-                                        <span className="text-muted-foreground text-sm">Tags:</span>
-                                        <div className="flex flex-wrap gap-1">
-                                            {gi.tags.slice(0, 8).map((tag: string) => (
-                                                <span key={tag} className="px-1.5 py-0.5 text-[10px] rounded bg-muted text-muted-foreground">
-                                                    {tag}
-                                                </span>
-                                            ))}
-                                        </div>
+                                    <div className="flex flex-wrap gap-1 pt-1">
+                                        {gi.genres.map((g: string) => (
+                                            <span key={g} className="px-1.5 py-0.5 text-[10px] rounded bg-primary/10 text-primary border border-primary/20">
+                                                {g}
+                                            </span>
+                                        ))}
                                     </div>
                                 )}
                             </div>
-                        </div>
-                    </div>
-                </div>
 
-                {/* ====== PURCHASE BOX ====== */}
-                <div className="mt-4 rounded-lg border border-border bg-gradient-to-r from-card to-muted/30 p-3 sm:p-5 overflow-hidden">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                        <div className="space-y-1 min-w-0">
-                            <p className="text-sm text-muted-foreground truncate">
-                                {locale === 'vi' ? 'Mua tài khoản' : 'Buy Account'} — {product.name}
-                            </p>
-                            <div className="flex items-baseline gap-2 sm:gap-3 flex-wrap">
-                                <span className="text-2xl sm:text-3xl font-bold text-primary">
-                                    {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
-                                </span>
-                                {product.originalPrice && product.originalPrice > displayPrice && displayPrice > 0 && (
-                                    <>
-                                        <span className="text-lg text-muted-foreground line-through">
-                                            {formatPrice(product.originalPrice)}
-                                        </span>
-                                        <Badge className="bg-green-600 hover:bg-green-700 text-white text-xs">
-                                            -{Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100)}%
-                                        </Badge>
-                                    </>
-                                )}
-                            </div>
-                        </div>
+                            {/* ====== PLAN SELECTOR (inside sidebar) ====== */}
+                            {product.children && product.children.length > 0 && (
+                                <div className="pt-2 border-t border-border/50">
+                                    <p className="text-xs font-semibold mb-1.5">
+                                        {locale === 'vi' ? 'Chọn phiên bản:' : 'Select Edition:'}
+                                    </p>
+                                    <div className="space-y-1.5">
+                                        {product.children.map((plan) => (
+                                            <div
+                                                key={plan.id}
+                                                onClick={() => setSelectedPlanId(plan.id)}
+                                                className={`cursor-pointer rounded-md border p-2 transition-all hover:bg-muted/50 ${selectedPlanId === plan.id
+                                                    ? 'border-primary ring-1 ring-primary bg-primary/5'
+                                                    : 'border-border'
+                                                    }`}
+                                            >
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-xs font-medium">{locale === 'vi' ? (plan.planNameVi || plan.name) : (plan.planNameEn || plan.name)}</span>
+                                                    <span className="font-bold text-primary text-xs">{formatPrice(plan.price)}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-                        <div className="flex gap-2 flex-shrink-0">
-                            <Button
-                                size="lg"
-                                className="gap-2 px-6"
-                                disabled={product.status === 'SOLD'}
-                                onClick={() => addItem(selectedPlan || product)}
-                            >
-                                <ShoppingCart className="w-4 h-4" />
-                                {locale === 'vi' ? 'Thêm vào giỏ' : 'Add to Cart'}
-                            </Button>
-                            <ProductLikeButton
-                                productId={product.id}
-                                initialLikeCount={likeInfo.likeCount}
-                                initialLiked={likeInfo.userHasLiked}
-                                size="md"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Plan Selector */}
-                    {product.children && product.children.length > 0 && (
-                        <div className="mt-4 pt-4 border-t border-border/50">
-                            <p className="text-sm font-semibold mb-2">
-                                {locale === 'vi' ? 'Chọn gói / phiên bản:' : 'Select Plan / Edition:'}
-                            </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                                {product.children.map((plan) => (
-                                    <div
-                                        key={plan.id}
-                                        onClick={() => setSelectedPlanId(plan.id)}
-                                        className={`cursor-pointer rounded-lg border p-3 transition-all hover:bg-muted/50 ${selectedPlanId === plan.id
-                                            ? 'border-primary ring-1 ring-primary bg-primary/5'
-                                            : 'border-border'
-                                            }`}
+                            {/* ====== PRICE + ADD TO CART (inside sidebar) ====== */}
+                            <div className="pt-2 border-t border-border/50 space-y-2">
+                                <div className="flex items-baseline gap-2 flex-wrap">
+                                    <span className="text-xl font-bold text-primary">
+                                        {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
+                                    </span>
+                                    {product.originalPrice && product.originalPrice > displayPrice && displayPrice > 0 && (
+                                        <>
+                                            <span className="text-sm text-muted-foreground line-through">
+                                                {formatPrice(product.originalPrice)}
+                                            </span>
+                                            <Badge className="bg-green-600 hover:bg-green-700 text-white text-[10px] px-1.5 py-0">
+                                                -{Math.round(((product.originalPrice - displayPrice) / product.originalPrice) * 100)}%
+                                            </Badge>
+                                        </>
+                                    )}
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button
+                                        size="sm"
+                                        className="gap-1.5 flex-1 text-xs"
+                                        disabled={product.status === 'SOLD'}
+                                        onClick={() => addItem(selectedPlan || product)}
                                     >
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-sm font-medium">{plan.planNameVi || plan.name}</span>
-                                            <span className="font-bold text-primary text-sm">{formatPrice(plan.price)}</span>
-                                        </div>
-                                    </div>
-                                ))}
+                                        <ShoppingCart className="w-3.5 h-3.5" />
+                                        {locale === 'vi' ? 'Thêm vào giỏ' : 'Add to Cart'}
+                                    </Button>
+                                    <ProductLikeButton
+                                        productId={product.id}
+                                        initialLikeCount={likeInfo.likeCount}
+                                        initialLiked={likeInfo.userHasLiked}
+                                        size="sm"
+                                    />
+                                </div>
                             </div>
                         </div>
-                    )}
+                    </div>
                 </div>
 
                 {/* ====== STATS BAR ====== */}
@@ -428,18 +373,21 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     </h2>
 
                     {/* Rich HTML content from Steam (sanitized at import time) */}
-                    {gi?.aboutGame ? (
+                    {(locale === 'vi' ? (gi?.aboutGameVi || gi?.aboutGame) : gi?.aboutGame) ? (
                         <div
                             className="prose dark:prose-invert max-w-none text-muted-foreground leading-relaxed text-sm sm:text-base
                                        prose-headings:text-foreground prose-headings:font-bold
                                        prose-strong:text-foreground
                                        prose-img:rounded-lg prose-img:my-4
                                        prose-a:text-primary prose-a:no-underline hover:prose-a:underline"
-                            dangerouslySetInnerHTML={{ __html: gi.aboutGame }}
+                            dangerouslySetInnerHTML={{ __html: (locale === 'vi' ? (gi?.aboutGameVi || gi?.aboutGame) : gi?.aboutGame) || '' }}
                         />
                     ) : (
                         <p className="text-sm sm:text-base text-muted-foreground whitespace-pre-line">
-                            {product.description || product.descriptionVi || product.descriptionEn || 'No description available.'}
+                            {locale === 'vi'
+                                ? (product.descriptionVi || product.descriptionEn || 'Chưa có mô tả.')
+                                : (product.descriptionEn || product.descriptionVi || 'No description available.')
+                            }
                         </p>
                     )}
                 </div>
@@ -505,6 +453,16 @@ export function ProductDetail({ product }: ProductDetailProps) {
                             )}
                         </div>
                     </div>
+                )}
+
+                {/* ====== SYSTEM REQUIREMENTS ====== */}
+                {(gi?.pcRequirements || gi?.macRequirements || gi?.linuxRequirements) && (
+                    <SystemRequirements
+                        pc={gi.pcRequirements}
+                        mac={gi.macRequirements}
+                        linux={gi.linuxRequirements}
+                        locale={locale}
+                    />
                 )}
 
                 {/* ====== ACCOUNT HIGHLIGHTS ====== */}
@@ -687,6 +645,82 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
             {/* Comments */}
             <ProductComments productId={product.id} />
+        </div>
+    );
+}
+
+// ========================================
+// System Requirements Component (Steam-style tabs)
+// ========================================
+interface SysReq { minimum?: string; recommended?: string }
+
+function SystemRequirements({ pc, mac, linux, locale }: {
+    pc?: SysReq; mac?: SysReq; linux?: SysReq; locale: string;
+}) {
+    const [activeTab, setActiveTab] = useState<'windows' | 'mac' | 'linux'>(
+        pc ? 'windows' : mac ? 'mac' : 'linux'
+    );
+
+    const tabs = [
+        ...(pc ? [{ key: 'windows' as const, label: 'Windows', icon: <Monitor className="w-4 h-4" />, data: pc }] : []),
+        ...(mac ? [{ key: 'mac' as const, label: 'macOS', icon: <Apple className="w-4 h-4" />, data: mac }] : []),
+        ...(linux ? [{ key: 'linux' as const, label: 'Linux', icon: <Terminal className="w-4 h-4" />, data: linux }] : []),
+    ];
+
+    const current = tabs.find(t => t.key === activeTab)?.data;
+
+    if (tabs.length === 0) return null;
+
+    return (
+        <div className="mt-6">
+            <h2 className="text-xl font-bold mb-4 pb-2 border-b border-border">
+                {locale === 'vi' ? 'Cấu hình yêu cầu' : 'System Requirements'}
+            </h2>
+
+            {/* Platform Tabs */}
+            {tabs.length > 1 && (
+                <div className="flex gap-1 mb-4">
+                    {tabs.map(tab => (
+                        <button
+                            key={tab.key}
+                            onClick={() => setActiveTab(tab.key)}
+                            className={`flex items-center gap-2 px-4 py-2 text-sm rounded-t-lg transition-colors ${activeTab === tab.key
+                                ? 'bg-primary/10 text-primary border border-border border-b-0 font-medium'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                                }`}
+                        >
+                            {tab.icon}
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {/* Requirements Content */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {current?.minimum && (
+                    <div className="rounded-lg border border-border bg-card p-4">
+                        <h3 className="text-sm font-bold mb-3 text-muted-foreground uppercase tracking-wider">
+                            {locale === 'vi' ? 'Tối thiểu' : 'Minimum'}
+                        </h3>
+                        <div
+                            className="text-sm text-muted-foreground space-y-1 [&_strong]:text-foreground [&_br]:hidden [&_ul]:list-none [&_ul]:p-0 [&_li]:py-0.5"
+                            dangerouslySetInnerHTML={{ __html: current.minimum }}
+                        />
+                    </div>
+                )}
+                {current?.recommended && (
+                    <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
+                        <h3 className="text-sm font-bold mb-3 text-primary uppercase tracking-wider">
+                            {locale === 'vi' ? 'Khuyến nghị' : 'Recommended'}
+                        </h3>
+                        <div
+                            className="text-sm text-muted-foreground space-y-1 [&_strong]:text-foreground [&_br]:hidden [&_ul]:list-none [&_ul]:p-0 [&_li]:py-0.5"
+                            dangerouslySetInnerHTML={{ __html: current.recommended }}
+                        />
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

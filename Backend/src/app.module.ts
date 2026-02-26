@@ -37,6 +37,7 @@ import { DepositPromotionsModule } from './modules/deposit-promotions/deposit-pr
 import { MailModule } from './modules/mail/mail.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ImportModule } from './modules/import/import.module';
+import { TranslationModule } from './modules/translation/translation.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -186,6 +187,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Import (Steam Games + Gacha Games)
     ImportModule,
+
+    // Translation (Google Translate)
+    TranslationModule,
   ],
   controllers: [AppController],
   providers: [

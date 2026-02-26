@@ -130,4 +130,4 @@ if (typeof window !== 'undefined') {
 export const db = dbInstance as DailyAccDB;
 
 // --- Configuration ---
-export const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 Hours
+export const CACHE_TTL = 5 * 60 * 1000; // 5 minutes (small server, avoid stale data)

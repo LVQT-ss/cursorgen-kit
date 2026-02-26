@@ -63,10 +63,28 @@ export class SyncService {
                 include: { domainType: true }
             }),
             this.prisma.product.findMany({
-                where: { status: ProductStatus.ACTIVE },
+                where: {
+                    status: ProductStatus.ACTIVE,
+                    parentProductId: null, // Only parent products, not plan children
+                },
                 include: {
                     category: {
                         include: { domainType: true } // Needed for frontend URL building
+                    },
+                    children: { // Include plan children for detail page edition selector
+                        where: { status: ProductStatus.ACTIVE },
+                        select: {
+                            id: true,
+                            nameVi: true,
+                            nameEn: true,
+                            price: true,
+                            planType: true,
+                            planNameVi: true,
+                            planNameEn: true,
+                            status: true,
+                            thumbnail: true,
+                        },
+                        orderBy: { price: 'asc' },
                     },
                     _count: { select: { accounts: true } } // needed for stock display
                 }

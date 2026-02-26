@@ -9,6 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { useChat } from '@/hooks/useChat';
 import { useAuthStore } from '@/stores/auth.store';
+import { useCartStore } from '@/stores/cart.store';
 import { ordersApi } from '@/lib/api/orders.api';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
@@ -68,6 +69,7 @@ export function ChatWidget() {
     const scrollAreaRef = useRef<HTMLDivElement>(null);
 
     const { user, isAuthenticated } = useAuthStore();
+    const isCartOpen = useCartStore((state) => state.isCartOpen);
     const {
         isConnected,
         isLoading,
@@ -201,6 +203,9 @@ export function ChatWidget() {
     };
 
     // Not authenticated - show login prompt
+    // Hide chat widget when cart sidebar is open
+    if (isCartOpen) return null;
+
     if (!isAuthenticated) {
         return (
             <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-[9999] flex flex-col items-end max-w-[calc(100vw-2rem)]">

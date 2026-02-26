@@ -171,6 +171,15 @@ export class ProductsService {
       where.categoryId = { in: categoryIds };
     }
 
+    // Filter by domain type code (via category's domainType relation)
+    if (filters.domainTypeCode) {
+      where.category = {
+        domainType: {
+          code: filters.domainTypeCode,
+        },
+      };
+    }
+
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
       where.price = {};
       if (filters.minPrice !== undefined) {
@@ -313,13 +322,12 @@ export class ProductsService {
 
   async findBySlug(slug: string) {
     const cacheKey = `products:slug:v2:${slug}`;
-    const cachedProduct = await this.cacheManager.get(cacheKey);
-    // Note: If we return cached product, we might miss view count increment if we don't do it here.
+    const cachedProduct = await this.cacheManager.get(cacheKey) as any;
 
     if (cachedProduct) {
-      // TODO: Implement Redis INCR for view count
-      // this.incrementViewCount(product.id);
-      return cachedProduct as any;
+      // Increment view count via Redis (non-blocking, no DB write per view)
+      this.incrementViewCount(cachedProduct.id).catch(() => { });
+      return cachedProduct;
     }
 
     const product = await this.prisma.product.findFirst({
@@ -332,7 +340,12 @@ export class ProductsService {
       },
       include: {
         category: {
-          include: {
+          select: {
+            id: true,
+            slugVi: true,
+            slugEn: true,
+            nameVi: true,
+            nameEn: true,
             domainType: {
               select: {
                 id: true,
@@ -388,21 +401,34 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
-    // Optimization: Disable direct DB write for every view to prevent locking
-    // TODO: Implement Redis INCR + Cron Sync for high traffic
-    // this.prisma.product.update({ ... });
+    // Increment view count via Redis (non-blocking)
+    this.incrementViewCount(product.id).catch(() => { });
 
-    // Fetch related products (same category)
+    // Fetch related products (same category) - only in non-cached path
     const relatedProducts = await this.prisma.product.findMany({
       where: {
         categoryId: product.categoryId,
         id: { not: product.id },
+        parentProductId: null,
         status: ProductStatus.ACTIVE,
       },
       take: 4,
       orderBy: { createdAt: 'desc' },
-      include: {
-        category: true,
+      select: {
+        id: true,
+        slugVi: true,
+        slugEn: true,
+        nameVi: true,
+        nameEn: true,
+        price: true,
+        originalPrice: true,
+        thumbnail: true,
+        status: true,
+        viewCount: true,
+        soldCount: true,
+        category: {
+          select: { id: true, nameVi: true, nameEn: true, slugVi: true, slugEn: true },
+        },
       },
     });
 
@@ -493,8 +519,12 @@ export class ProductsService {
       },
     });
 
-    // Invalidate cache
-    await this.cacheManager.del(`products:one:${id}`);
+    // Invalidate ALL related caches (id + both slug keys)
+    await Promise.all([
+      this.cacheManager.del(`products:one:${id}`),
+      this.cacheManager.del(`products:slug:v2:${product.slugVi}`),
+      this.cacheManager.del(`products:slug:v2:${product.slugEn}`),
+    ]);
 
     return updatedProduct;
   }
@@ -559,10 +589,34 @@ export class ProductsService {
       where: { id },
     });
 
-    // Invalidate cache
-    await this.cacheManager.del(`products:one:${id}`);
+    // Invalidate ALL related caches
+    await Promise.all([
+      this.cacheManager.del(`products:one:${id}`),
+      this.cacheManager.del(`products:slug:v2:${product.slugVi}`),
+      this.cacheManager.del(`products:slug:v2:${product.slugEn}`),
+    ]);
 
     return { success: true };
+  }
+
+  /**
+   * Increment view count via Redis INCR (non-blocking, no DB write per view)
+   * Syncs to DB periodically when count reaches threshold
+   */
+  private async incrementViewCount(productId: string) {
+    const key = `viewcount:${productId}`;
+    const currentStr = await this.cacheManager.get<string>(key);
+    const current = currentStr ? parseInt(currentStr as string, 10) : 0;
+    const newCount = current + 1;
+    await this.cacheManager.set(key, newCount.toString(), 3600 * 1000); // 1hr TTL
+
+    // Sync to DB every 10 views to avoid frequent writes
+    if (newCount % 10 === 0) {
+      this.prisma.product.update({
+        where: { id: productId },
+        data: { viewCount: { increment: 10 } },
+      }).catch(() => { }); // Fire and forget
+    }
   }
 
   private generateSlug(name: string): string {

@@ -91,6 +91,11 @@ export const adminSkinsApi = {
         return res.data || res;
     },
 
+    async assignEstimatedPrices() {
+        const res = await apiClient.post<any>('/skins/admin/assign-estimated-prices');
+        return res.data || res;
+    },
+
     async getSettings() {
         const res = await apiClient.get<any>('/settings', {
             params: { category: 'SKINS' },

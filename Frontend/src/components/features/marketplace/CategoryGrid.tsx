@@ -4,19 +4,21 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Package, Wrench, Palette, ChevronRight } from 'lucide-react';
+import { Package, Wrench, Palette, Globe, ChevronRight } from 'lucide-react';
 import { useDomainTypes } from '@/hooks/useCachedCategories';
 
 const domainIcons: Record<string, typeof Package> = {
     ACCOUNT: Package,
     SERVICE: Wrench,
     SKIN: Palette,
+    WEBAPP: Globe,
 };
 
 const domainColors: Record<string, { color: string; bgColor: string }> = {
     ACCOUNT: { color: '#6366F1', bgColor: '#EEF2FF' },
     SERVICE: { color: '#F59E0B', bgColor: '#FFFBEB' },
     SKIN: { color: '#10B981', bgColor: '#ECFDF5' },
+    WEBAPP: { color: '#06B6D4', bgColor: '#ECFEFF' },
 };
 
 export default function CategoryGrid() {

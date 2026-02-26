@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useCartStore } from '@/stores/cart.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
@@ -125,9 +126,18 @@ export function CheckoutForm() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {items.map((item) => (
-                            <div key={item.product.id} className="flex justify-between text-sm">
-                                <span>{item.product.name}</span>
-                                <span className="font-medium">{formatPrice(item.product.price)}</span>
+                            <div key={item.product.id} className="flex items-center gap-3 text-sm">
+                                <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border border-border/50 bg-muted">
+                                    <Image
+                                        src={item.product.thumbnail || '/images/product-placeholder.png'}
+                                        alt={item.product.name || 'Product'}
+                                        fill
+                                        className="object-cover"
+                                        sizes="48px"
+                                    />
+                                </div>
+                                <span className="flex-1 line-clamp-2">{item.product.name}</span>
+                                <span className="font-medium flex-shrink-0">{formatPrice(item.product.price)}</span>
                             </div>
                         ))}
                         <Separator />

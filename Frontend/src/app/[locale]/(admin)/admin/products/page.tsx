@@ -24,6 +24,7 @@ import {
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { productsApi } from '@/lib/api/products.api';
+import { categoriesApi } from '@/lib/api/categories.api';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { AccountImportModal } from '@/components/features/admin/products/AccountImportModal';
@@ -40,6 +41,21 @@ export default function AdminProductsPage() {
     const [isPlansOpen, setIsPlansOpen] = React.useState(false);
     const [expandedRows, setExpandedRows] = React.useState<Set<string>>(new Set());
     const [search, setSearch] = React.useState('');
+    const [selectedCategoryId, setSelectedCategoryId] = React.useState<string>('');
+
+    // Fetch ACCOUNT domain categories dynamically for filter tabs
+    const { data: categoryTabs } = useQuery({
+        queryKey: ['admin-product-categories'],
+        queryFn: async () => {
+            const res = await categoriesApi.getAll({ domainTypeCode: 'ACCOUNT' });
+            const cats = (res as any)?.data || [];
+            // Only show top-level categories (no parentId) as tabs
+            return Array.isArray(cats)
+                ? cats.filter((c: any) => !c.parentId)
+                : [];
+        },
+        staleTime: 5 * 60 * 1000,
+    });
 
     const toggleRow = (productId: string) => {
         const newSet = new Set(expandedRows);
@@ -52,8 +68,11 @@ export default function AdminProductsPage() {
     };
 
     const { data, isLoading } = useQuery({
-        queryKey: ['admin-products'],
-        queryFn: () => productsApi.getAdminProducts({ limit: 500 }),
+        queryKey: ['admin-products', selectedCategoryId],
+        queryFn: () => productsApi.getAdminProducts({
+            limit: 500,
+            ...(selectedCategoryId ? { categoryId: selectedCategoryId } : {}),
+        }),
     });
 
     const deleteMutation = useMutation({
@@ -143,6 +162,29 @@ export default function AdminProductsPage() {
                     <div className="text-2xl font-bold text-purple-600">{stats.totalPlans}</div>
                     <div className="text-xs text-purple-600">Total Plans</div>
                 </div>
+            </div>
+
+            {/* Category Filter Tabs */}
+            <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                    variant={selectedCategoryId === '' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setSelectedCategoryId('')}
+                    className="text-xs"
+                >
+                    Tất cả
+                </Button>
+                {(categoryTabs || []).map((cat: any) => (
+                    <Button
+                        key={cat.id}
+                        variant={selectedCategoryId === cat.id ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setSelectedCategoryId(cat.id)}
+                        className="text-xs"
+                    >
+                        {cat.nameVi || cat.nameEn || cat.name}
+                    </Button>
+                ))}
             </div>
 
             {/* Search */}

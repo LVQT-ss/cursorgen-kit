@@ -2649,4 +2649,74 @@ export class NotificationService {
 
 ---
 
-*Last updated: 2026-01-23*
+## 🌐 WEBAPP Domain - Seed Data (Web & App Development)
+
+### Domain Type
+
+```typescript
+// prisma/seed.ts
+{
+  code: 'WEBAPP',
+  nameVi: 'Web & App Development',
+  nameEn: 'Web & App Development',
+  slugVi: 'lam-web',
+  slugEn: 'web-app-dev',
+  descriptionVi: 'Dịch vụ thiết kế và phát triển Website, App Mobile chuyên nghiệp',
+  descriptionEn: 'Professional Web & Mobile App development services',
+  icon: 'Globe',
+}
+```
+
+### Categories (3)
+
+| Slug VI | Slug EN | Name VI | Name EN |
+|---------|---------|---------|---------|
+| `lam-website` | `web-dev-service` | Làm Website | Web Development |
+| `fix-code-ai` | `ai-code-fix` | Fix Code / AI | AI Code Fix |
+| `lam-app-mobile` | `mobile-app-dev` | Làm App Mobile | Mobile App Development |
+
+### Services & Pricing Tiers
+
+Mỗi service có 3 tier pricing trong `pricingOptions` (JSON array):
+
+#### 🌐 Website Development (`WEB_DEV`)
+
+| Tier | Price VND | Price USD | Key Features |
+|------|-----------|-----------|-------------|
+| ⭐ Basic | 3,000,000 | $99 | Landing page 1-3 trang, Responsive, SEO cơ bản, 3-5 ngày |
+| 🚀 Standard | 10,000,000 | $349 | Website 5-10 trang, CMS, Admin panel, SEO nâng cao, 7-14 ngày |
+| 👑 Premium | 30,000,000 | $999 | Web app custom, Database, Auth, Payment, CI/CD, 14-30 ngày |
+
+#### 🤖 AI Code Fix (`CODE_FIX`)
+
+| Tier | Price VND | Price USD | Key Features |
+|------|-----------|-----------|-------------|
+| ⭐ Basic | 500,000 | $19 | Fix 1-3 bugs, Review code, hotfix 24h |
+| 🚀 Standard | 2,000,000 | $79 | Refactor module, Optimize performance, 2-3 ngày |
+| 👑 Premium | 5,000,000 | $199 | Audit toàn bộ, AI optimization, CI/CD setup, 3-7 ngày |
+
+#### 📱 Mobile App (`MOBILE_APP`)
+
+| Tier | Price VND | Price USD | Key Features |
+|------|-----------|-----------|-------------|
+| ⭐ Basic | 10,000,000 | $349 | App đơn giản 3-5 màn, 1 platform, 14-21 ngày |
+| 🚀 Standard | 30,000,000 | $999 | App 10+ màn, Auth + API, Push notif, 30-45 ngày |
+| 👑 Premium | 80,000,000 | $2999 | App phức tạp, cả 2 platform, Admin panel, 60-90 ngày |
+
+### PricingOption Object Structure
+
+```typescript
+interface PricingOption {
+  id: string;           // e.g. 'web-basic'
+  name: string;         // English name: '⭐ Basic'
+  nameVi: string;       // Vietnamese name: '⭐ Gói Cơ Bản'
+  price: number;        // VND price
+  priceUsd: number;     // USD price
+  features: string[];   // Vietnamese feature list
+  featuresEn: string[]; // English feature list
+}
+```
+
+---
+
+*Last updated: 2026-02-25*

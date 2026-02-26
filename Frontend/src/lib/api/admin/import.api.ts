@@ -36,4 +36,22 @@ export const adminImportApi = {
         const res = await apiClient.get<any>('/import/stats');
         return res.data || res;
     },
+
+    // Generate default plans (Standard/Deluxe) for existing Steam games
+    generateDefaultPlans: async () => {
+        const res = await apiClient.post<any>('/import/generate-default-plans');
+        return res.data || res;
+    },
+
+    // Refresh ALL game info from Steam (re-fetch TIER 2+3 data: aboutGame, categories, system requirements, etc.)
+    refreshGameInfo: async () => {
+        const res = await apiClient.post<any>('/import/refresh-game-info');
+        return res.data || res;
+    },
+
+    // Import Taobao game reroll accounts (parent products only, no plans)
+    importTaobaoReroll: async () => {
+        const res = await apiClient.post<any>('/import/taobao-reroll');
+        return res.data || res;
+    },
 };

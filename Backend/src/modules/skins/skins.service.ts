@@ -17,7 +17,7 @@ export class SkinsService {
     private prisma: PrismaService,
     private cryptoService: CryptoService,
     private settingsService: SettingsService,
-  ) {}
+  ) { }
 
   // --- Admin ---
   async createSkin(dto: CreateSkinDto) {
@@ -254,7 +254,7 @@ export class SkinsService {
     const offset = (page - 1) * limit;
 
     // Build WHERE conditions for raw SQL
-    const conditions: string[] = ["COALESCE(NULLIF(s.market_price_vnd, 0), NULLIF(s.price, 0)) > 0"];
+    const conditions: string[] = [];
     const values: any[] = [];
     let paramIndex = 1;
 
@@ -274,7 +274,7 @@ export class SkinsService {
       paramIndex++;
     }
 
-    const whereClause = conditions.join(" AND ");
+    const whereClause = conditions.length > 0 ? conditions.join(" AND ") : "1=1";
 
     // Count total groups
     const countQuery = `
@@ -982,7 +982,7 @@ export class SkinsService {
          AND sub.image IS NOT NULL 
          LIMIT 1) as image
       FROM cs2_skins s
-      WHERE COALESCE(NULLIF(s.market_price_vnd, 0), NULLIF(s.price, 0)) > 0
+      WHERE 1=1
       GROUP BY s.weapon, s.skin_type
       ORDER BY MAX(COALESCE(NULLIF(s.market_price_vnd, 0), NULLIF(s.price, 0))) DESC NULLS LAST
     `);
@@ -992,6 +992,124 @@ export class SkinsService {
       minPrice: Math.round(Number(item.minPrice) * markupMultiplier),
       maxPrice: Math.round(Number(item.maxPrice) * markupMultiplier),
     }));
+  }
+
+  /**
+   * Assign estimated market prices to all CS2 skins based on rarity.
+   * This is a fallback when Skinport API is geo-blocked.
+   * Ported from scripts/assign-estimated-prices.ts
+   */
+  async assignEstimatedPrices() {
+    const RARITY_PRICE_USD: Record<string, { min: number; max: number }> = {
+      'Contraband': { min: 10000, max: 200000 },
+      'Covert': { min: 500, max: 15000 },
+      'Classified': { min: 200, max: 5000 },
+      'Restricted': { min: 50, max: 1500 },
+      'Mil-Spec': { min: 10, max: 500 },
+      'Industrial Grade': { min: 5, max: 100 },
+      'Consumer Grade': { min: 3, max: 50 },
+    };
+
+    const EXTERIOR_MULT: Record<string, number> = {
+      'Factory New': 2.0,
+      'Minimal Wear': 1.3,
+      'Field-Tested': 1.0,
+      'Well-Worn': 0.7,
+      'Battle-Scarred': 0.5,
+    };
+
+    const STATTRAK_MULT = 1.5;
+    const USD_TO_VND = 25500;
+
+    const simpleHash = (str: string): number => {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return Math.abs(hash);
+    };
+
+    // Find skins without market prices
+    const skins = await this.prisma.cs2Skin.findMany({
+      where: {
+        OR: [
+          { marketPriceVnd: null },
+          { marketPriceVnd: 0 },
+        ],
+      },
+      select: {
+        id: true,
+        rarity: true,
+        exterior: true,
+        statTrak: true,
+        name: true,
+      },
+    });
+
+    if (skins.length === 0) {
+      return { updated: 0, recalculated: 0, message: 'All skins already have market prices' };
+    }
+
+    let updated = 0;
+    const batchSize = 500;
+
+    for (let i = 0; i < skins.length; i += batchSize) {
+      const batch = skins.slice(i, i + batchSize);
+
+      const updates = batch.map((skin) => {
+        const rarityRange = RARITY_PRICE_USD[skin.rarity || ''] || RARITY_PRICE_USD['Mil-Spec'];
+        const extMult = EXTERIOR_MULT[skin.exterior || ''] || 1.0;
+        const stMult = skin.statTrak ? STATTRAK_MULT : 1.0;
+
+        const hash = simpleHash(skin.name || skin.id);
+        const fraction = (hash % 100) / 100;
+
+        const basePriceUsd = rarityRange.min + fraction * (rarityRange.max - rarityRange.min);
+        const adjustedUsd = basePriceUsd * extMult * stMult;
+        const priceVnd = Math.round(adjustedUsd * USD_TO_VND / 100);
+        const priceUsd = Math.round(adjustedUsd) / 100;
+
+        return this.prisma.cs2Skin.update({
+          where: { id: skin.id },
+          data: {
+            marketPriceVnd: priceVnd,
+            marketPriceUsd: priceUsd,
+          },
+        });
+      });
+
+      await this.prisma.$transaction(updates);
+      updated += batch.length;
+    }
+
+    // Recalculate selling prices
+    const markupResult = await this.prisma.systemSetting.findUnique({
+      where: { key: 'skins.markup' },
+    });
+    const markup = markupResult ? Number(markupResult.value) : 15;
+    const multiplier = (100 + markup) / 100;
+
+    const recalculated = await this.prisma.$executeRaw`
+      UPDATE cs2_skins 
+      SET 
+        price = ROUND(market_price_vnd * ${multiplier}, 2),
+        updated_at = NOW()
+      WHERE 
+        price_overridden = false 
+        AND market_price_vnd IS NOT NULL 
+        AND market_price_vnd > 0
+    `;
+
+    await this.incrementDataVersion();
+
+    return {
+      updated,
+      recalculated,
+      markupPercent: markup,
+      message: `Assigned estimated prices to ${updated} skins, recalculated selling prices for ${recalculated} skins (${markup}% markup)`,
+    };
   }
 
   /**

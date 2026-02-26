@@ -2,7 +2,7 @@
 
 > **Hướng dẫn**: Chọn 1 task, nói "làm task X", sau đó hoàn thành sẽ được đánh dấu ✅
 >
-> **Last Updated**: 2026-02-13
+> **Last Updated**: 2026-02-25
 
 ---
 
@@ -25,6 +25,10 @@
 | **T13** | **Inventory Management Flow**      | 🔴 HIGH   | 1 day    | ✅ DONE |
 | **T14** | **Deposit Promotions**             | 🔴 HIGH   | 1 day    | ✅ DONE |
 | **T15** | **CS2 Skins Marketplace Redesign** | 🔴 HIGH   | 2 days   | ✅ DONE |
+| **T16** | **WEBAPP Service Detail Page**     | 🔴 HIGH   | 1 day    | ✅ DONE |
+| **T17** | **Steam Import Data Fixes**        | 🟡 MEDIUM | 0.5 day  | ✅ DONE |
+| **T18** | **Admin Product Category Filter** | 🔴 HIGH   | 0.5 day  | ✅ DONE |
+| **T20** | **SEO Reroll Accounts**           | 🔴 HIGH   | 0.5 day  | ✅ DONE |
 
 ---
 
@@ -339,6 +343,8 @@ GEMINI_API_KEY=your-key
 | T13     | Inventory Management Flow      | 2026-02-05     | Auto-delivery, notifications, admin dashboard |
 | T14     | Deposit Promotions             | 2026-02-06     | Admin page, user deposit bonus display        |
 | T15     | CS2 Skins Marketplace Redesign | 2026-02-13     | Full frontend + backend redesign              |
+| T16     | WEBAPP Service Detail Page     | 2026-02-25     | Premium service detail page with pricing      |
+| T20     | SEO Reroll Accounts            | 2026-02-25     | Sitemap, schemas, category metadata, rich descriptions |
 
 ---
 
@@ -499,12 +505,118 @@ GEMINI_API_KEY=your-key
 
 ---
 
+### T16: WEBAPP Service Detail Page
+
+**Date: 2026-02-25**
+
+**Mô tả**: Thêm trang chi tiết dịch vụ premium cho WEBAPP domain type. Khi user truy cập category của web/app services, thay vì hiển thị grid sản phẩm, sẽ hiển thị landing-page style với pricing cards, features, và CTA.
+
+✅ **Frontend đã làm:**
+
+- Refactor `[domainSlug]/[categorySlug]/page.tsx` — thêm WEBAPP domain handling
+- Hero Section với gradient background (cyan/blue/indigo) + service name + feature badges
+- Instructions panel ("Quy trình đặt dịch vụ") hiển thị `instructionsVi`/`instructionsEn` từ service data
+- Pricing Cards (3-column grid): Basic / Standard / Premium
+  - Mỗi card: tên gói, giá VND + USD, features với checkmarks, CTA button
+  - Middle tier có badge "🔥 PHỔ BIẾ̂N NHẤT" + scale highlight
+- "Why Choose Us" section — 4 cards: Fast Delivery, Premium Quality, Free Warranty, 24/7 Support
+- Bottom CTA — "Cần tư vấn thêm?" với Chat + Contact buttons
+- Framer Motion animations cho từng section
+- Full bilingual support (VI/EN) dựa vào locale
+- Order button navigates to `/topup/{serviceSlug}`
+
+**Files thay đổi:**
+
+- `app/[locale]/(main)/[domainSlug]/[categorySlug]/page.tsx` (REWRITTEN) — Thêm WEBAPP branch
+
+**UI Components sử dụng:**
+
+- Icons từ `lucide-react`: `Check`, `Star`, `Zap`, `Clock`, `Shield`, `MessageCircle`, `ArrowRight`, `ChevronRight`
+- `Button` từ `@/components/ui/button`
+- `framer-motion` cho animations
+- `@tanstack/react-query` cho data fetching
+
+**Data Flow:**
+
+```
+CategoryPage (domainCode === 'WEBAPP')
+  └── Fetch services: GET /topup/services?categoryId=...
+  └── service = services[0]  (mỗi category có 1 main service)
+  └── pricingOptions = service.pricingOptions  (3 tiers)
+  └── features = locale === 'vi' ? pkg.features : pkg.featuresEn
+  └── CTA onClick → router.push('/topup/{serviceSlug}')
+```
+
+**Routing:**
+
+| Path | Việt | English |
+|------|-------|----------|
+| `/vi/lam-web/lam-website` | Làm Website | Web Development |
+| `/vi/lam-web/fix-code-ai` | Fix Code / AI | AI Code Fix |
+| `/vi/lam-web/lam-app-mobile` | Làm App Mobile | Mobile App Dev |
+
+---
+
 ## 📌 HOW TO USE
 
 1. **Chọn task**: Nói "làm task T1" hoặc "làm task Product Like"
 2. **Làm từng bước**: AI sẽ hướng dẫn từng bước
 3. **Test**: Verify trên browser
 4. **Đánh dấu xong**: AI sẽ update status sang ✅
+
+---
+
+## ✅ T17: Steam Import Data Fixes (2026-02-25)
+
+*Backend-only task.* See Backend `docs_02/TASK_LIST.md` for details.
+
+---
+
+## ✅ T18: Admin Product Category Filter (2026-02-25)
+
+**Vấn đề**: Admin products page hiển thị tất cả products không phân biệt loại. Products chỉ nằm trong domain ACCOUNT, cần filter theo parent category.
+
+**Giải pháp**: Tự động load categories thuộc ACCOUNT domain, hiển thị dạng tab buttons, filter theo `categoryId`.
+
+**Files Changed:**
+- `src/types/index.ts` — Added `domainTypeCode` to `ProductFilters` interface
+- `src/app/[locale]/(admin)/admin/products/page.tsx` — Dynamic category tabs (fetch from API), filter by `categoryId`
+
+---
+
+## ✅ T20: SEO Reroll Accounts (2026-02-25)
+
+**Mục tiêu**: Cải thiện SEO cho sản phẩm reroll account để cạnh tranh với wibugem.com trong kết quả tìm kiếm Google.
+
+✅ **Frontend đã làm:**
+
+1. **Sitemap locale fix** (`src/app/sitemap.ts`)
+   - Product URLs giờ có locale prefix: `/vi/domain/category/slug` + `/en/domain/category/slug`
+   - Tăng limit từ 100 → 500 products
+   - Dùng `slugVi`/`slugEn`, `domainType` và `category` slugs đúng cấu trúc
+
+2. **BreadcrumbList + Enhanced Product Schema** (`src/app/[locale]/(main)/[domainSlug]/[categorySlug]/[productSlug]/page.tsx`)
+   - JSON-LD dùng `@graph` array chứa cả 2 schemas
+   - **BreadcrumbList**: Trang chủ → Category → Product (locale-aware)
+   - **Product schema**: Thêm `brand` (DailyAcc247), `category`, `seller` fields
+
+3. **Category page SEO metadata** (`src/app/[locale]/(main)/[domainSlug]/[categorySlug]/layout.tsx`) [NEW]
+   - `generateMetadata` server-side: title, description, Open Graph, Twitter cards
+   - Canonical URL + hreflang alternates (vi/en)
+   - ISR revalidate mỗi 10 phút
+
+**Files thay đổi:**
+
+- `src/app/sitemap.ts` (UPDATED) — Locale-prefixed product URLs
+- `src/app/[locale]/(main)/[domainSlug]/[categorySlug]/[productSlug]/page.tsx` (UPDATED) — `@graph` schema
+- `src/app/[locale]/(main)/[domainSlug]/[categorySlug]/layout.tsx` (NEW) — Category SEO metadata
+
+**Deploy notes:**
+
+- Sau khi deploy, submit sitemap mới qua Google Search Console
+- Kiểm tra rich results: https://search.google.com/test/rich-results
+- Thay ảnh placeholder của reroll accounts bằng ảnh thật cho từng game
+- Nếu muốn cập nhật descriptions cho products đã tồn tại → re-import từ admin
 
 ---
 

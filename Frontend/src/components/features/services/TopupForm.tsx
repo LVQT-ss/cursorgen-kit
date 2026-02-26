@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card } from '@/components/ui/card';
 // import { useCartStore } from '@/stores/cart.store'; // Removed Cart for direct API
@@ -128,7 +129,7 @@ export function TopupForm({ service }: Props) {
             <div className="space-y-8">
                 {/* 1. Input Info */}
                 <Card className="p-6">
-                    <h3 className="font-semibold mb-4 text-lg">1. Enter Information</h3>
+                    <h3 className="font-semibold mb-4 text-lg">1. {locale === 'vi' ? 'Nhập thông tin' : 'Enter Information'}</h3>
                     <Form {...form}>
                         <form className="grid gap-4 sm:grid-cols-2">
                             {/* Render Fields based on InputType */}
@@ -224,32 +225,92 @@ export function TopupForm({ service }: Props) {
                                     />
                                 </>
                             )}
+
+                            {inputType === 'OTHER' && (
+                                <FormField
+                                    control={form.control}
+                                    name="input"
+                                    render={({ field }) => (
+                                        <FormItem className="sm:col-span-2">
+                                            <FormLabel>{locale === 'vi' ? 'Mô tả yêu cầu của bạn' : 'Describe your requirements'}</FormLabel>
+                                            <FormControl>
+                                                <Textarea
+                                                    placeholder={locale === 'vi' ? 'Mô tả chi tiết dự án, tính năng mong muốn, deadline...' : 'Describe your project, features needed, deadline...'}
+                                                    rows={5}
+                                                    {...field}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            )}
                         </form>
                     </Form>
                 </Card>
 
                 {/* 2. Select Package */}
                 <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">2. Select Package</h3>
-                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                        {service.pricingOptions.map((pkg) => (
-                            <div
-                                key={pkg.id}
-                                onClick={() => setSelectedPackage(pkg)}
-                                className={`relative cursor-pointer rounded-lg border p-4 transition-all hover:border-primary ${selectedPackage?.id === pkg.id
-                                    ? 'border-2 border-primary bg-primary/5 ring-2 ring-primary/20'
-                                    : 'bg-card'
-                                    }`}
-                            >
-                                <div className="font-medium">{pkg.name}</div>
-                                <div className="text-primary font-bold mt-2">{formatPrice(pkg.price)}</div>
-                                {pkg.bonus && (
-                                    <div className="absolute top-2 right-2 text-xs bg-yellow-500 text-black px-1.5 py-0.5 rounded font-bold">
-                                        {pkg.bonus}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
+                    <h3 className="font-semibold text-lg">2. {locale === 'vi' ? 'Chọn gói dịch vụ' : 'Select Package'}</h3>
+
+                    {/* Show instructions for OTHER type */}
+                    {inputType === 'OTHER' && (service as any).instructionsVi && (
+                        <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-sm whitespace-pre-line">
+                            <p className="font-medium text-blue-700 dark:text-blue-300 mb-1">📋 {locale === 'vi' ? 'Hướng dẫn' : 'Instructions'}:</p>
+                            <p className="text-blue-600 dark:text-blue-400">
+                                {locale === 'vi' ? (service as any).instructionsVi : (service as any).instructionsEn}
+                            </p>
+                        </div>
+                    )}
+
+                    <div className={`grid gap-4 ${inputType === 'OTHER' ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
+                        {service.pricingOptions.map((pkg) => {
+                            const pkgName = locale === 'vi' ? ((pkg as any).nameVi || pkg.name) : pkg.name;
+                            const features: string[] = locale === 'vi'
+                                ? ((pkg as any).features || [])
+                                : ((pkg as any).featuresEn || (pkg as any).features || []);
+
+                            return (
+                                <div
+                                    key={pkg.id}
+                                    onClick={() => setSelectedPackage(pkg)}
+                                    className={`relative cursor-pointer rounded-xl border p-5 transition-all hover:border-primary hover:shadow-lg ${selectedPackage?.id === pkg.id
+                                        ? 'border-2 border-primary bg-primary/5 ring-2 ring-primary/20 shadow-lg'
+                                        : 'bg-card'
+                                        }`}
+                                >
+                                    <div className="font-bold text-base">{pkgName}</div>
+                                    <div className="text-primary font-bold text-xl mt-2">{formatPrice(pkg.price)}</div>
+                                    {(pkg as any).priceUsd && (
+                                        <div className="text-muted-foreground text-xs mt-0.5">~${(pkg as any).priceUsd} USD</div>
+                                    )}
+
+                                    {/* Features list */}
+                                    {features.length > 0 && (
+                                        <ul className="mt-3 space-y-1.5">
+                                            {features.map((f: string, i: number) => (
+                                                <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                                                    <span className="text-green-500 mt-0.5 shrink-0">✓</span>
+                                                    <span>{f}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+
+                                    {pkg.bonus && (
+                                        <div className="absolute top-2 right-2 text-xs bg-yellow-500 text-black px-1.5 py-0.5 rounded font-bold">
+                                            {pkg.bonus}
+                                        </div>
+                                    )}
+
+                                    {selectedPackage?.id === pkg.id && (
+                                        <div className="absolute top-2 right-2 text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full font-bold">
+                                            ✓ Selected
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
                 </div>
             </div>

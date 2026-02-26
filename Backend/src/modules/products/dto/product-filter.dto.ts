@@ -34,6 +34,10 @@ export class ProductFilterDto extends PaginationDto {
 
   @IsOptional()
   @IsString()
+  domainTypeCode?: string;
+
+  @IsOptional()
+  @IsString()
   sortBy?: string = 'createdAt';
 
   @IsOptional()

@@ -133,6 +133,21 @@ async function main() {
     },
   });
 
+  const webappDomain = await prisma.domainType.upsert({
+    where: { code: 'WEBAPP' },
+    update: {},
+    create: {
+      code: 'WEBAPP',
+      slugVi: 'lam-web',
+      slugEn: 'web-development',
+      nameVi: 'Làm Website',
+      nameEn: 'Web Development',
+      description: 'Professional web development services - Landing page, eCommerce, Web App, SEO',
+      icon: '🌐',
+      sortOrder: 4,
+    },
+  });
+
   console.log('✅ Domain types created');
 
   // Create sample categories (linked to domains)
@@ -244,6 +259,53 @@ async function main() {
   });
 
   console.log('✅ Categories created');
+
+  // ─── Cleanup old web dev categories & services ───
+  const oldWebServiceSlugs = [
+    'landing-page-design', 'business-website-design', 'ecommerce-website-design',
+    'custom-web-app-development', 'blog-news-website-design', 'portfolio-cv-design',
+    'monthly-website-maintenance', 'seo-marketing-service', 'professional-ui-ux-design',
+    'website-rebuild-upgrade',
+  ];
+  await prisma.gameTopupService.deleteMany({
+    where: { slugEn: { in: oldWebServiceSlugs } },
+  });
+
+  const oldWebCategorySlugs = [
+    'landing-page', 'website-doanh-nghiep', 'website-ban-hang',
+    'web-app-custom', 'blog-tin-tuc', 'portfolio-cv',
+    'bao-tri-nang-cap', 'seo-marketing', 'thiet-ke-ui-ux',
+  ];
+  await prisma.category.deleteMany({
+    where: { slugVi: { in: oldWebCategorySlugs } },
+  });
+  console.log('🗑️  Old web dev categories & services cleaned up');
+
+  // ─── Web/App Development Categories (3 main services) ───
+  const webCategoryDefs = [
+    { slugVi: 'lam-website', slugEn: 'web-dev-service', nameVi: 'Làm Website', nameEn: 'Web Development', descVi: 'Dịch vụ thiết kế & phát triển website chuyên nghiệp từ A-Z', descEn: 'Professional website design & development from A to Z', sortOrder: 1 },
+    { slugVi: 'fix-code-ai', slugEn: 'ai-code-fix', nameVi: 'Fix Code / AI', nameEn: 'AI Code Fix', descVi: 'Sửa lỗi code, debug, tối ưu hoá bằng AI chuyên nghiệp', descEn: 'Code debugging, fixing, and AI-powered optimization', sortOrder: 2 },
+    { slugVi: 'lam-app-mobile', slugEn: 'mobile-app-dev', nameVi: 'Làm App Mobile', nameEn: 'Mobile App Development', descVi: 'Phát triển ứng dụng iOS (App Store) & Android (Google Play)', descEn: 'iOS (App Store) & Android (Google Play) app development', sortOrder: 3 },
+  ];
+
+  const webCategories: Record<string, any> = {};
+  for (const cat of webCategoryDefs) {
+    webCategories[cat.slugEn] = await prisma.category.upsert({
+      where: { slugVi: cat.slugVi },
+      update: { domainTypeId: webappDomain.id },
+      create: {
+        slugVi: cat.slugVi,
+        slugEn: cat.slugEn,
+        nameVi: cat.nameVi,
+        nameEn: cat.nameEn,
+        descriptionVi: cat.descVi,
+        descriptionEn: cat.descEn,
+        sortOrder: cat.sortOrder,
+        domainTypeId: webappDomain.id,
+      },
+    });
+  }
+  console.log('✅ Web/App development categories created');
 
   // ─── Sample CS2 Skins ───
   const sampleSkins = [
@@ -714,6 +776,295 @@ async function main() {
   }
 
   console.log('✅ Game topup services created');
+
+  // ─── Web/App Development Services (3 core services × 3 tiers) ───
+  const webDevServices = [
+    {
+      slugVi: 'dich-vu-lam-website',
+      slugEn: 'website-development-service',
+      nameVi: '🌐 Làm Website Trọn Gói',
+      nameEn: '🌐 Website Development',
+      gameCode: 'WEB_DEV',
+      image: '/images/web-dev.png',
+      inputType: 'OTHER',
+      categoryId: webCategories['web-dev-service']?.id,
+      pricingOptions: [
+        {
+          id: 'web-basic', name: '⭐ Basic', nameVi: '⭐ Gói Cơ Bản',
+          price: 3000000, priceUsd: 99,
+          features: [
+            'Landing page hoặc website 1-3 trang',
+            'Responsive (PC + Mobile)',
+            'Contact form',
+            'SEO cơ bản',
+            'Hosting hướng dẫn miễn phí',
+            'Bàn giao trong 3-5 ngày',
+          ],
+          featuresEn: [
+            'Landing page or 1-3 page website',
+            'Responsive (PC + Mobile)',
+            'Contact form',
+            'Basic SEO',
+            'Free hosting guidance',
+            'Delivery in 3-5 days',
+          ],
+        },
+        {
+          id: 'web-standard', name: '🔥 Standard', nameVi: '🔥 Gói Tiêu Chuẩn',
+          price: 10000000, priceUsd: 399,
+          features: [
+            'Website 5-10 trang đầy đủ',
+            'CMS quản lý nội dung (WordPress/Next.js)',
+            'Blog / Tin tức',
+            'SEO tối ưu + Google Analytics',
+            'Email doanh nghiệp setup',
+            'Responsive + Dark mode',
+            'Bàn giao trong 7-14 ngày',
+            'Hỗ trợ kỹ thuật 30 ngày',
+          ],
+          featuresEn: [
+            'Full 5-10 page website',
+            'CMS (WordPress/Next.js)',
+            'Blog / News section',
+            'SEO optimized + Google Analytics',
+            'Business email setup',
+            'Responsive + Dark mode',
+            'Delivery in 7-14 days',
+            '30-day technical support',
+          ],
+        },
+        {
+          id: 'web-premium', name: '💎 Premium', nameVi: '💎 Gói Thượng Hạng',
+          price: 30000000, priceUsd: 999,
+          features: [
+            'Website/eCommerce không giới hạn trang',
+            'Full-stack custom (React/Next.js + API)',
+            'Thanh toán online (Stripe/PayOS/PayPal)',
+            'Admin dashboard quản lý',
+            'Multi-language (Đa ngôn ngữ)',
+            'Tốc độ tải < 2 giây',
+            'SSL + Security audit',
+            'Bàn giao trong 14-30 ngày',
+            'Hỗ trợ kỹ thuật 90 ngày',
+            'Source code 100% thuộc về bạn',
+          ],
+          featuresEn: [
+            'Unlimited pages Website/eCommerce',
+            'Full-stack custom (React/Next.js + API)',
+            'Online payment (Stripe/PayOS/PayPal)',
+            'Admin dashboard',
+            'Multi-language support',
+            'Load time < 2 seconds',
+            'SSL + Security audit',
+            'Delivery in 14-30 days',
+            '90-day technical support',
+            '100% source code ownership',
+          ],
+        },
+      ],
+      instructionsVi: 'Vui lòng mô tả yêu cầu của bạn:\n1. Loại website (giới thiệu, bán hàng, blog, web app...)\n2. Số trang dự kiến\n3. Tính năng đặc biệt cần có\n4. Website tham khảo (nếu có)\n5. Deadline mong muốn\n6. Bạn đã có domain + hosting chưa?\n\n📞 Chúng tôi sẽ liên hệ tư vấn MIỄN PHÍ trong vòng 2 giờ.',
+      instructionsEn: 'Please describe your requirements:\n1. Website type (business, eCommerce, blog, web app...)\n2. Estimated number of pages\n3. Special features needed\n4. Reference websites (if any)\n5. Desired deadline\n6. Do you have domain + hosting?\n\n📞 We will contact you for FREE consultation within 2 hours.',
+      sortOrder: 20,
+    },
+    {
+      slugVi: 'fix-code-ai-service',
+      slugEn: 'ai-code-fix-service',
+      nameVi: '🤖 Fix Code & AI Optimization',
+      nameEn: '🤖 AI Code Fix & Debug',
+      gameCode: 'CODE_FIX',
+      image: '/images/code-fix.png',
+      inputType: 'OTHER',
+      categoryId: webCategories['ai-code-fix']?.id,
+      pricingOptions: [
+        {
+          id: 'fix-basic', name: '⭐ Basic Fix', nameVi: '⭐ Sửa Lỗi Cơ Bản',
+          price: 500000, priceUsd: 19,
+          features: [
+            'Fix 1-3 bugs đơn giản',
+            'Debug lỗi hiển thị / CSS',
+            'Fix responsive issues',
+            'Thời gian xử lý: 1-2 ngày',
+            'Hỗ trợ: HTML/CSS/JS/React/Next.js',
+          ],
+          featuresEn: [
+            'Fix 1-3 simple bugs',
+            'Debug display / CSS issues',
+            'Fix responsive issues',
+            'Processing: 1-2 days',
+            'Support: HTML/CSS/JS/React/Next.js',
+          ],
+        },
+        {
+          id: 'fix-standard', name: '🔥 Standard Fix', nameVi: '🔥 Sửa Lỗi Nâng Cao',
+          price: 2000000, priceUsd: 79,
+          features: [
+            'Fix bugs phức tạp (logic, API, database)',
+            'Code review & optimization',
+            'Performance improvement',
+            'Refactor code structure',
+            'Thời gian xử lý: 2-5 ngày',
+            'Hỗ trợ: Full-stack (FE + BE)',
+          ],
+          featuresEn: [
+            'Fix complex bugs (logic, API, database)',
+            'Code review & optimization',
+            'Performance improvement',
+            'Refactor code structure',
+            'Processing: 2-5 days',
+            'Support: Full-stack (FE + BE)',
+          ],
+        },
+        {
+          id: 'fix-premium', name: '💎 Premium Fix', nameVi: '💎 Sửa Lỗi & Nâng Cấp Toàn Diện',
+          price: 5000000, priceUsd: 199,
+          features: [
+            'Fix bugs không giới hạn số lượng',
+            'AI-powered code analysis',
+            'Security vulnerability fix',
+            'Database optimization',
+            'CI/CD setup',
+            'Deployment & DevOps support',
+            'Thời gian xử lý: 3-7 ngày',
+            'Hỗ trợ kỹ thuật 14 ngày sau fix',
+          ],
+          featuresEn: [
+            'Unlimited bug fixes',
+            'AI-powered code analysis',
+            'Security vulnerability fix',
+            'Database optimization',
+            'CI/CD setup',
+            'Deployment & DevOps support',
+            'Processing: 3-7 days',
+            '14-day post-fix support',
+          ],
+        },
+      ],
+      instructionsVi: 'Mô tả vấn đề cần fix:\n1. URL repo hoặc gửi source code (qua Google Drive/GitHub)\n2. Mô tả lỗi chi tiết (screenshot, error log)\n3. Ngôn ngữ / framework đang dùng\n4. Deadline cần hoàn thành\n\n⚡ Chúng tôi sẽ đánh giá và báo giá chính xác trong vòng 1 giờ.',
+      instructionsEn: 'Describe the issue:\n1. Repo URL or send source code (via Google Drive/GitHub)\n2. Detailed bug description (screenshots, error logs)\n3. Language / framework being used\n4. Completion deadline\n\n⚡ We will assess and provide accurate quote within 1 hour.',
+      sortOrder: 21,
+    },
+    {
+      slugVi: 'lam-app-mobile-ios-android',
+      slugEn: 'mobile-app-ios-android',
+      nameVi: '📱 Làm App Mobile (iOS & Android)',
+      nameEn: '📱 Mobile App (iOS & Android)',
+      gameCode: 'MOBILE_APP',
+      image: '/images/mobile-app.png',
+      inputType: 'OTHER',
+      categoryId: webCategories['mobile-app-dev']?.id,
+      pricingOptions: [
+        {
+          id: 'app-basic', name: '⭐ Basic App', nameVi: '⭐ App Cơ Bản',
+          price: 15000000, priceUsd: 599,
+          features: [
+            'App 3-5 màn hình cơ bản',
+            'React Native (iOS + Android cùng lúc)',
+            'UI/UX design đi kèm',
+            'API kết nối backend',
+            'Push notifications',
+            'Đưa lên App Store + Google Play',
+            'Bàn giao trong 14-21 ngày',
+          ],
+          featuresEn: [
+            'Basic 3-5 screen app',
+            'React Native (iOS + Android at once)',
+            'UI/UX design included',
+            'API backend integration',
+            'Push notifications',
+            'Published on App Store + Google Play',
+            'Delivery in 14-21 days',
+          ],
+        },
+        {
+          id: 'app-standard', name: '🔥 Standard App', nameVi: '🔥 App Tiêu Chuẩn',
+          price: 35000000, priceUsd: 1499,
+          features: [
+            'App 8-15 màn hình',
+            'React Native hoặc Flutter',
+            'Login (Google, Facebook, Apple)',
+            'Payment integration',
+            'Real-time chat / notifications',
+            'Admin panel quản lý',
+            'Đưa lên App Store + Google Play',
+            'Bàn giao trong 30-45 ngày',
+            'Hỗ trợ kỹ thuật 60 ngày',
+          ],
+          featuresEn: [
+            '8-15 screen app',
+            'React Native or Flutter',
+            'Login (Google, Facebook, Apple)',
+            'Payment integration',
+            'Real-time chat / notifications',
+            'Admin management panel',
+            'Published on App Store + Google Play',
+            'Delivery in 30-45 days',
+            '60-day technical support',
+          ],
+        },
+        {
+          id: 'app-premium', name: '💎 Premium App', nameVi: '💎 App Thượng Hạng',
+          price: 80000000, priceUsd: 3499,
+          features: [
+            'App không giới hạn tính năng',
+            'Native hoặc Cross-platform',
+            'Backend + API + Database riêng',
+            'Offline mode support',
+            'Analytics & crash reporting',
+            'In-app purchase / Subscription',
+            'Multi-language',
+            'Đưa lên App Store + Google Play',
+            'Bàn giao trong 45-90 ngày',
+            'Hỗ trợ kỹ thuật 6 tháng',
+            'Source code 100% thuộc về bạn',
+          ],
+          featuresEn: [
+            'Unlimited feature app',
+            'Native or Cross-platform',
+            'Backend + API + Database included',
+            'Offline mode support',
+            'Analytics & crash reporting',
+            'In-app purchase / Subscription',
+            'Multi-language',
+            'Published on App Store + Google Play',
+            'Delivery in 45-90 days',
+            '6-month technical support',
+            '100% source code ownership',
+          ],
+        },
+      ],
+      instructionsVi: 'Mô tả app bạn muốn làm:\n1. Mục đích app (bán hàng, social, game, booking...)\n2. Đối tượng người dùng\n3. Danh sách tính năng chính\n4. Có cần backend/API không?\n5. App tham khảo (nếu có)\n6. Deadline / timeline mong muốn\n7. Cần đưa lên App Store, Google Play hay cả hai?\n\n📞 Chúng tôi sẽ gửi proposal chi tiết trong 24 giờ.',
+      instructionsEn: 'Describe the app you want:\n1. App purpose (eCommerce, social, game, booking...)\n2. Target users\n3. Key feature list\n4. Need backend/API?\n5. Reference apps (if any)\n6. Desired timeline / deadline\n7. App Store, Google Play, or both?\n\n📞 We will send a detailed proposal within 24 hours.',
+      sortOrder: 22,
+    },
+  ];
+
+  for (const service of webDevServices) {
+    await prisma.gameTopupService.upsert({
+      where: { slugEn: service.slugEn },
+      update: {
+        pricingOptions: service.pricingOptions,
+        image: service.image,
+        categoryId: service.categoryId,
+      },
+      create: {
+        slugVi: service.slugVi,
+        slugEn: service.slugEn,
+        nameVi: service.nameVi,
+        nameEn: service.nameEn,
+        gameCode: service.gameCode,
+        image: service.image,
+        categoryId: service.categoryId,
+        inputType: (service.inputType || 'OTHER') as any,
+        pricingOptions: service.pricingOptions,
+        instructionsVi: service.instructionsVi,
+        instructionsEn: service.instructionsEn,
+        isActive: true,
+        sortOrder: service.sortOrder,
+      }
+    });
+  }
+
+  console.log('✅ Web/App development services created');
 
   // Create sample CS2 skin
   // Create sample CS2 skin
@@ -1188,7 +1539,7 @@ async function main() {
   // Delete old posts with old slugs to avoid conflicts
   await prisma.blogPost.deleteMany({
     where: { slugEn: { in: ['how-to-topup'] } }
-  }).catch(() => {});
+  }).catch(() => { });
 
   console.log('✅ SEO-optimized blog posts created (5 posts)');
 

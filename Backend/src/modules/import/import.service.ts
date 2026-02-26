@@ -1,12 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../database/prisma.service';
-import { POPULAR_STEAM_GAMES, GACHA_GAMES_WITH_TOPUP } from './import.data';
+import { POPULAR_STEAM_GAMES, GACHA_GAMES_WITH_TOPUP, DEFAULT_GAME_PLANS, REROLL_ACCOUNTS } from './import.data';
 
 @Injectable()
 export class ImportService {
     private readonly logger = new Logger(ImportService.name);
+    private readonly steamApiKey: string;
 
-    constructor(private prisma: PrismaService) { }
+    constructor(
+        private prisma: PrismaService,
+        private configService: ConfigService,
+    ) {
+        this.steamApiKey = this.configService.get<string>('STEAM_API_KEY', '');
+        if (!this.steamApiKey || this.steamApiKey === 'your-steam-api-key-here') {
+            this.logger.warn('⚠️ STEAM_API_KEY not configured. Steam full-scan import will be limited.');
+        }
+    }
 
     // ============================================
     // HELPER: Ensure DomainType exists
@@ -124,17 +134,39 @@ export class ImportService {
             'https://store.steampowered.com/favicon.ico',
         );
 
-        // 3. Fetch Steam app list (free API, no key needed)
-        const response = await fetch(
-            'https://api.steampowered.com/ISteamApps/GetAppList/v2/',
-        );
+        // 3. Fetch Steam app list
+        // Use IStoreService/GetAppList (requires API key) or fallback to deprecated v2
+        let allApps: { appid: number; name: string }[] = [];
 
-        if (!response.ok) {
-            throw new Error(`Steam API failed: ${response.status}`);
+        if (this.steamApiKey && this.steamApiKey !== 'your-steam-api-key-here') {
+            // New API: IStoreService/GetAppList (recommended)
+            this.logger.log('🔑 Using IStoreService/GetAppList with API key...');
+            const url = `https://api.steampowered.com/IStoreService/GetAppList/v1/?key=${this.steamApiKey}&include_games=true&include_dlc=false&include_software=false&include_videos=false&include_hardware=false&max_results=${limit}`;
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`Steam IStoreService API failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            allApps = (data.response?.apps || []).map((app: any) => ({
+                appid: app.appid,
+                name: app.name || '',
+            }));
+        } else {
+            // Fallback to deprecated v2 API (no key needed)
+            this.logger.warn('⚠️ Using deprecated ISteamApps/GetAppList/v2 (no API key configured)');
+            const response = await fetch(
+                'https://api.steampowered.com/ISteamApps/GetAppList/v2/',
+            );
+
+            if (!response.ok) {
+                throw new Error(`Steam API failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            allApps = data.applist.apps as { appid: number; name: string }[];
         }
-
-        const data = await response.json();
-        const allApps = data.applist.apps as { appid: number; name: string }[];
 
         // Filter: only apps with names (skip empty/DLC/test entries)
         const validApps = allApps
@@ -217,7 +249,7 @@ export class ImportService {
                         status: 'ACTIVE',
                         thumbnail: details.header_image || null,
                         images: details.screenshots
-                            ? details.screenshots.slice(0, 5).map((s: any) => s.path_full)
+                            ? details.screenshots.map((s: any) => s.path_full)
                             : [],
                         gameInfo: this.buildGameInfo(app.appid, details),
                         stockCount: 0,
@@ -289,6 +321,39 @@ export class ImportService {
                 });
 
                 if (existingProduct) {
+                    // Always refresh images, thumbnail, description & gameInfo from Steam
+                    const details = await this.fetchSteamAppDetails(game.appId);
+                    if (details) {
+                        const steamPriceVnd = details?.price_overview?.final
+                            ? Math.round((details.price_overview.final / 100) * 25300)
+                            : null;
+
+                        const updateData: any = {
+                            thumbnail: details.header_image || existingProduct.thumbnail,
+                            images: details.screenshots
+                                ? details.screenshots.map((s: any) => s.path_full)
+                                : existingProduct.images,
+                            descriptionVi: details.short_description || existingProduct.descriptionVi,
+                            descriptionEn: details.short_description || existingProduct.descriptionEn,
+                            gameInfo: this.buildGameInfo(game.appId, details, game.genre),
+                        };
+
+                        // Only update price if it's 0 or null (avoid overwriting manual prices)
+                        if (Number(existingProduct.price) === 0 || existingProduct.price === null) {
+                            const sellingPrice = this.calculateSellingPrice(steamPriceVnd, details?.is_free);
+                            if (sellingPrice > 0) {
+                                updateData.price = sellingPrice;
+                                updateData.originalPrice = steamPriceVnd || existingProduct.originalPrice;
+                            }
+                        }
+
+                        await this.prisma.product.update({
+                            where: { id: existingProduct.id },
+                            data: updateData,
+                        });
+                        this.logger.log(`🔄 Refreshed: ${game.name}`);
+                        await this.sleep(1500);
+                    }
                     skipped++;
                     continue;
                 }
@@ -311,7 +376,16 @@ export class ImportService {
                 const slug = this.generateSlug(game.name);
                 const sku = this.generateSku(game.name);
 
-                await this.prisma.product.create({
+                // Calculate price from Steam data
+                const steamPriceVnd = details?.price_overview?.final
+                    ? Math.round((details.price_overview.final / 100) * 25300)
+                    : null;
+
+                // Set selling price: use a percentage of Steam VND price
+                // Free games get a default account price
+                const sellingPrice = this.calculateSellingPrice(steamPriceVnd, details?.is_free);
+
+                const parentProduct = await this.prisma.product.create({
                     data: {
                         sku,
                         slugVi: slug,
@@ -320,25 +394,55 @@ export class ImportService {
                         nameEn: game.name,
                         descriptionVi: details?.short_description || game.description || null,
                         descriptionEn: details?.short_description || game.description || null,
-                        price: 0,
-                        originalPrice: details?.price_overview?.final
-                            ? Math.round((details.price_overview.final / 100) * 25300)
-                            : null,
+                        price: 0, // Parent price = 0, price lives on plans
+                        originalPrice: steamPriceVnd,
                         currency: 'VND',
                         type: 'GAME_ACCOUNT',
                         categoryId: genreCategory.id,
                         status: 'ACTIVE',
                         thumbnail: details?.header_image || null,
                         images: details?.screenshots
-                            ? details.screenshots.slice(0, 5).map((s: any) => s.path_full)
+                            ? details.screenshots.map((s: any) => s.path_full)
                             : [],
                         gameInfo: this.buildGameInfo(game.appId, details, game.genre),
                         stockCount: 0,
                     },
                 });
 
+                // Create default plans (Standard / Deluxe)
+                for (const plan of DEFAULT_GAME_PLANS) {
+                    const planPrice = sellingPrice + plan.priceOffset;
+                    const planSlugSuffix = plan.type.toLowerCase();
+
+                    await this.prisma.product.create({
+                        data: {
+                            sku: `${sku}-${planSlugSuffix}`,
+                            slugVi: `${slug}-${planSlugSuffix}`,
+                            slugEn: `${slug}-en-${planSlugSuffix}`,
+                            nameVi: `${game.name} - ${plan.nameVi}`,
+                            nameEn: `${game.name} - ${plan.nameEn}`,
+                            price: planPrice,
+                            originalPrice: steamPriceVnd,
+                            currency: 'VND',
+                            type: 'GAME_ACCOUNT',
+                            categoryId: genreCategory.id,
+                            status: 'ACTIVE',
+                            thumbnail: details?.header_image || null,
+                            images: details?.screenshots
+                                ? details.screenshots.map((s: any) => s.path_full)
+                                : [],
+                            gameInfo: parentProduct.gameInfo as any,
+                            planType: plan.type,
+                            planNameVi: plan.nameVi,
+                            planNameEn: plan.nameEn,
+                            planPrice: planPrice,
+                            parentProductId: parentProduct.id,
+                        },
+                    });
+                }
+
                 imported++;
-                this.logger.log(`✅ [${imported}] Imported: ${game.name}`);
+                this.logger.log(`✅ [${imported}] Imported: ${game.name} (+ ${DEFAULT_GAME_PLANS.length} plans)`);
 
                 // Rate limiting
                 await this.sleep(1500);
@@ -463,15 +567,19 @@ export class ImportService {
     async syncSteamPrices() {
         this.logger.log('🔄 Starting Steam price sync for existing products...');
 
-        // Get all game account products that have steamAppId in gameInfo
+        // Only sync PARENT products to avoid duplicate API calls for plans
         const products = await this.prisma.product.findMany({
-            where: { type: 'GAME_ACCOUNT' },
+            where: {
+                type: 'GAME_ACCOUNT',
+                parentProductId: null,
+            },
             select: { id: true, nameVi: true, gameInfo: true },
         });
 
         let updated = 0;
         let failed = 0;
         let skipped = 0;
+        let childrenSynced = 0;
 
         for (const product of products) {
             try {
@@ -502,12 +610,12 @@ export class ImportService {
                     updateData.thumbnail = details.header_image;
                 }
                 if (details.screenshots?.length > 0) {
-                    updateData.images = details.screenshots.slice(0, 5).map((s: any) => s.path_full);
+                    updateData.images = details.screenshots.map((s: any) => s.path_full);
                 }
 
-                // Update description
+                // Update description — only update descriptionEn from Steam
+                // Don't overwrite descriptionVi if it already has a translation
                 if (details.short_description) {
-                    updateData.descriptionVi = details.short_description;
                     updateData.descriptionEn = details.short_description;
                 }
 
@@ -523,8 +631,22 @@ export class ImportService {
                         where: { id: product.id },
                         data: updateData,
                     });
+
+                    // Sync to children (plans) — images, thumbnail, description, gameInfo
+                    const childUpdateData: any = { gameInfo: updateData.gameInfo };
+                    if (updateData.thumbnail) childUpdateData.thumbnail = updateData.thumbnail;
+                    if (updateData.images) childUpdateData.images = updateData.images;
+                    if (updateData.descriptionEn) childUpdateData.descriptionEn = updateData.descriptionEn;
+                    if (updateData.originalPrice) childUpdateData.originalPrice = updateData.originalPrice;
+
+                    const syncResult = await this.prisma.product.updateMany({
+                        where: { parentProductId: product.id },
+                        data: childUpdateData,
+                    });
+                    childrenSynced += syncResult.count;
+
                     updated++;
-                    this.logger.log(`✅ [${updated}] Synced: ${product.nameVi}`);
+                    this.logger.log(`✅ [${updated}] Synced: ${product.nameVi} (+ ${syncResult.count} plans)`);
                 }
 
                 // Rate limiting
@@ -535,11 +657,12 @@ export class ImportService {
             }
         }
 
-        this.logger.log(`🔄 Steam sync complete: ${updated} updated, ${skipped} skipped, ${failed} failed`);
+        this.logger.log(`🔄 Steam sync complete: ${updated} parents updated, ${childrenSynced} plans synced, ${skipped} skipped, ${failed} failed`);
 
         return {
-            message: 'Steam price sync completed',
+            message: `Steam price sync completed. ${childrenSynced} plan variants auto-synced.`,
             updated,
+            childrenSynced,
             skipped,
             failed,
             total: products.length,
@@ -591,14 +714,19 @@ export class ImportService {
     async refreshAllGameInfo() {
         this.logger.log('🔄 Starting full gameInfo refresh for all Steam games...');
 
+        // Only refresh PARENT products (not children/plans) to avoid 3x duplicate API calls
         const products = await this.prisma.product.findMany({
-            where: { type: 'GAME_ACCOUNT' },
+            where: {
+                type: 'GAME_ACCOUNT',
+                parentProductId: null, // Only parent products
+            },
             select: { id: true, nameVi: true, gameInfo: true },
         });
 
         let updated = 0;
         let failed = 0;
         let skipped = 0;
+        let childrenSynced = 0;
 
         for (const product of products) {
             try {
@@ -628,29 +756,45 @@ export class ImportService {
                     updateData.thumbnail = details.header_image;
                 }
                 if (details.screenshots?.length > 0) {
-                    updateData.images = details.screenshots.slice(0, 5).map((s: any) => s.path_full);
+                    updateData.images = details.screenshots.map((s: any) => s.path_full);
                 }
 
-                // Update description (prefer about_the_game for richer content)
+                // Update description — only update descriptionEn from Steam
+                // Don't overwrite descriptionVi if it already has a translation
                 if (details.short_description) {
-                    updateData.descriptionVi = details.short_description;
                     updateData.descriptionEn = details.short_description;
                 }
 
-                // Update gameInfo with ALL fields including new TIER 2 data
+                // Update gameInfo with ALL fields including TIER 2+3 data
                 updateData.gameInfo = {
                     ...gameInfo,
                     ...this.buildGameInfo(steamAppId, details),
                     lastSynced: new Date().toISOString(),
                 };
 
+                // Update parent product
                 await this.prisma.product.update({
                     where: { id: product.id },
                     data: updateData,
                 });
 
+                // Sync gameInfo, images, thumbnail, description to ALL children (plans)
+                const childUpdateData: any = {
+                    gameInfo: updateData.gameInfo,
+                };
+                if (updateData.thumbnail) childUpdateData.thumbnail = updateData.thumbnail;
+                if (updateData.images) childUpdateData.images = updateData.images;
+                if (updateData.descriptionVi) childUpdateData.descriptionVi = updateData.descriptionVi;
+                if (updateData.descriptionEn) childUpdateData.descriptionEn = updateData.descriptionEn;
+
+                const syncResult = await this.prisma.product.updateMany({
+                    where: { parentProductId: product.id },
+                    data: childUpdateData,
+                });
+                childrenSynced += syncResult.count;
+
                 updated++;
-                this.logger.log(`✅ [${updated}/${products.length}] Refreshed: ${product.nameVi}`);
+                this.logger.log(`✅ [${updated}/${products.length}] Refreshed: ${product.nameVi} (+ ${syncResult.count} plans synced)`);
 
                 // Rate limiting: Steam API 200 req/5min
                 await this.sleep(1500);
@@ -660,11 +804,12 @@ export class ImportService {
             }
         }
 
-        this.logger.log(`🔄 GameInfo refresh complete: ${updated} updated, ${skipped} skipped, ${failed} failed`);
+        this.logger.log(`🔄 GameInfo refresh complete: ${updated} parents updated, ${childrenSynced} plans synced, ${skipped} skipped, ${failed} failed`);
 
         return {
-            message: 'GameInfo refresh completed with TIER 2 data (aboutGame, categories, languages, recommendations, requiredAge)',
+            message: `GameInfo refresh completed (parents only → synced to plans). ${childrenSynced} plan variants auto-synced.`,
             updated,
+            childrenSynced,
             skipped,
             failed,
             total: products.length,
@@ -708,6 +853,38 @@ export class ImportService {
             requiredAge: typeof details?.required_age === 'number'
                 ? details.required_age
                 : (parseInt(details?.required_age) || 0),
+
+            // TIER 3: System Requirements
+            pcRequirements: details?.pc_requirements && typeof details.pc_requirements === 'object' && Object.keys(details.pc_requirements).length > 0
+                ? {
+                    minimum: details.pc_requirements.minimum
+                        ? this.sanitizeHtml(details.pc_requirements.minimum)
+                        : null,
+                    recommended: details.pc_requirements.recommended
+                        ? this.sanitizeHtml(details.pc_requirements.recommended)
+                        : null,
+                }
+                : null,
+            macRequirements: details?.mac_requirements && typeof details.mac_requirements === 'object' && Object.keys(details.mac_requirements).length > 0
+                ? {
+                    minimum: details.mac_requirements.minimum
+                        ? this.sanitizeHtml(details.mac_requirements.minimum)
+                        : null,
+                    recommended: details.mac_requirements.recommended
+                        ? this.sanitizeHtml(details.mac_requirements.recommended)
+                        : null,
+                }
+                : null,
+            linuxRequirements: details?.linux_requirements && typeof details.linux_requirements === 'object' && Object.keys(details.linux_requirements).length > 0
+                ? {
+                    minimum: details.linux_requirements.minimum
+                        ? this.sanitizeHtml(details.linux_requirements.minimum)
+                        : null,
+                    recommended: details.linux_requirements.recommended
+                        ? this.sanitizeHtml(details.linux_requirements.recommended)
+                        : null,
+                }
+                : null,
         };
     }
 
@@ -735,13 +912,67 @@ export class ImportService {
             .trim();
     }
 
+    /**
+     * Calculate selling price based on Steam's original VND price
+     * Pricing tiers (% of Steam price):
+     * - Game miễn phí: 29,000đ (giá tài khoản)
+     * - Game < 300k VND: 20% (games rẻ)
+     * - Game 300k-800k: 18%
+     * - Game 800k-1.5M: 15% (games AAA)
+     * - Game > 1.5M: 12% (games premium)
+     * Min price: 19,000đ
+     */
+    private calculateSellingPrice(steamPriceVnd: number | null, isFree?: boolean): number {
+        if (isFree || !steamPriceVnd || steamPriceVnd <= 0) {
+            return 29000; // Default price for free-to-play account
+        }
+
+        let ratio: number;
+        if (steamPriceVnd < 300000) {
+            ratio = 0.20; // 20% for cheap games
+        } else if (steamPriceVnd < 800000) {
+            ratio = 0.18; // 18% for mid-range
+        } else if (steamPriceVnd < 1500000) {
+            ratio = 0.15; // 15% for AAA
+        } else {
+            ratio = 0.12; // 12% for premium
+        }
+
+        const rawPrice = Math.round(steamPriceVnd * ratio);
+
+        // Round to nearest 1000 VND
+        const roundedPrice = Math.round(rawPrice / 1000) * 1000;
+
+        // Minimum price: 19,000đ
+        return Math.max(roundedPrice, 19000);
+    }
+
+    /**
+     * Fetch game details from Steam Store API
+     * Note: store.steampowered.com/api/appdetails does NOT use API keys
+     * It's a public endpoint with rate limiting (~200 req/5min)
+     * The Steam Web API key is used for IStoreService endpoints instead
+     */
     private async fetchSteamAppDetails(appId: number): Promise<any | null> {
         try {
             const response = await fetch(
                 `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us&l=english`,
+                {
+                    headers: {
+                        'Accept': 'application/json',
+                        'Accept-Language': 'en-US,en;q=0.9',
+                    },
+                },
             );
 
-            if (!response.ok) return null;
+            if (!response.ok) {
+                if (response.status === 429) {
+                    this.logger.warn(`🚫 Rate limited by Steam for appId ${appId}, waiting 30s...`);
+                    await this.sleep(30000);
+                    return this.fetchSteamAppDetails(appId); // Retry once
+                }
+                return null;
+            }
 
             const data = await response.json();
             const appData = data[String(appId)];
@@ -753,6 +984,216 @@ export class ImportService {
             this.logger.warn(`Failed to fetch Steam details for appId ${appId}`);
             return null;
         }
+    }
+
+    // ============================================
+    // GENERATE DEFAULT PLANS (Standard/Deluxe)
+    // ============================================
+
+    async generateDefaultPlans() {
+        this.logger.log('📦 Starting default plans generation for existing Steam games...');
+
+        // Find Steam games category
+        const steamCategory = await this.prisma.category.findFirst({
+            where: { slugVi: 'game-steam' },
+        });
+
+        if (!steamCategory) {
+            this.logger.warn('❌ Steam category not found. Run import first.');
+            return { processed: 0, skipped: 0, message: 'Steam category not found' };
+        }
+
+        // Get all steam categories (parent + children genres)
+        const steamCategories = await this.prisma.category.findMany({
+            where: {
+                OR: [
+                    { id: steamCategory.id },
+                    { parentId: steamCategory.id },
+                ],
+            },
+            select: { id: true },
+        });
+        const steamCategoryIds = steamCategories.map(c => c.id);
+
+        // Find all parent products (no parentProductId) in steam categories that don't have children
+        const products = await this.prisma.product.findMany({
+            where: {
+                categoryId: { in: steamCategoryIds },
+                parentProductId: null, // Only parent products
+            },
+            include: {
+                _count: { select: { children: true } },
+            },
+        });
+
+        let processed = 0;
+        let skipped = 0;
+        const processedGames: string[] = [];
+
+        for (const product of products) {
+            // Skip if already has plans
+            if (product._count.children > 0) {
+                skipped++;
+                continue;
+            }
+
+            const basePrice = Number(product.price);
+
+            try {
+                // Create plans in a transaction
+                await this.prisma.$transaction(async (tx) => {
+                    // Set parent product price to 0 (price is on plans now)
+                    await tx.product.update({
+                        where: { id: product.id },
+                        data: { price: 0 },
+                    });
+
+                    // Create plan children
+                    for (const plan of DEFAULT_GAME_PLANS) {
+                        const planPrice = basePrice + plan.priceOffset;
+                        const planSlugSuffix = plan.type.toLowerCase();
+
+                        await tx.product.create({
+                            data: {
+                                sku: `${product.sku}-${planSlugSuffix}`,
+                                slugVi: `${product.slugVi}-${planSlugSuffix}`,
+                                slugEn: `${product.slugEn}-${planSlugSuffix}`,
+                                nameVi: `${product.nameVi} - ${plan.nameVi}`,
+                                nameEn: `${product.nameEn} - ${plan.nameEn}`,
+                                price: planPrice,
+                                originalPrice: product.originalPrice,
+                                currency: product.currency,
+                                type: product.type,
+                                categoryId: product.categoryId,
+                                status: product.status,
+                                thumbnail: product.thumbnail,
+                                images: product.images as any,
+                                gameInfo: product.gameInfo as any,
+                                planType: plan.type,
+                                planNameVi: plan.nameVi,
+                                planNameEn: plan.nameEn,
+                                planPrice: planPrice,
+                                parentProductId: product.id,
+                            },
+                        });
+                    }
+                });
+
+                processed++;
+                processedGames.push(product.nameVi);
+                this.logger.log(`✅ [${processed}] Created plans for: ${product.nameVi} (base: ${basePrice.toLocaleString()}đ)`);
+            } catch (error) {
+                this.logger.error(`❌ Failed to create plans for: ${product.nameVi}`, error);
+            }
+        }
+
+        const result = {
+            processed,
+            skipped,
+            total: products.length,
+            message: `Created plans for ${processed}/${products.length} products (${skipped} already had plans)`,
+            games: processedGames,
+        };
+
+        this.logger.log(`📦 Plan generation complete: ${result.message}`);
+        return result;
+    }
+
+    /**
+     * Import Taobao game reroll accounts (parent products only, no plans)
+     * Plans/SKU variants will be added later via admin or separate import
+     */
+    async importTaobaoRerollAccounts() {
+        this.logger.log('🎮 Starting Taobao reroll accounts import...');
+
+        // 1. Ensure ACCOUNT domain type exists
+        const accountDomain = await this.ensureDomainType(
+            'ACCOUNT',
+            'Tài Khoản Game',
+            'Game Accounts',
+            'tai-khoan-game',
+            'game-accounts',
+        );
+
+        // 2. Ensure "Game Reroll Account" category exists
+        const rerollCategory = await this.ensureCategory(
+            'tai-khoan-reroll',
+            'reroll-accounts',
+            'Tài Khoản Reroll',
+            'Reroll Accounts',
+            accountDomain.id,
+            'https://gw.alicdn.com/imgextra/O1CN01gncOzI1vooeVvwdli_!!750876220.jpg_q95.jpg_.webp',
+        );
+
+        let imported = 0;
+        let skipped = 0;
+        let failed = 0;
+
+        for (const game of REROLL_ACCOUNTS) {
+            try {
+                const slug = this.generateSlug(game.nameEn);
+
+                // Check if already exists
+                const existing = await this.prisma.product.findFirst({
+                    where: {
+                        OR: [
+                            { slugVi: slug },
+                            { slugEn: slug },
+                            { slugEn: `${slug}-en` },
+                        ],
+                    },
+                });
+
+                if (existing) {
+                    skipped++;
+                    this.logger.log(`⏭️ Skipped (exists): ${game.nameEn}`);
+                    continue;
+                }
+
+                const sku = this.generateSku(game.nameEn);
+
+                await this.prisma.product.create({
+                    data: {
+                        sku,
+                        slugVi: slug,
+                        slugEn: `${slug}-en`,
+                        nameVi: game.nameVi,
+                        nameEn: game.nameEn,
+                        descriptionVi: game.descriptionVi || `Tài khoản reroll ${game.nameVi.replace('Tài Khoản Reroll ', '')} - Tự chọn server, nhận hàng tự động`,
+                        descriptionEn: game.descriptionEn || `${game.nameEn} - Auto delivery, choose your server`,
+                        metaTitleVi: `${game.nameVi} giá rẻ | DailyAcc247`,
+                        metaTitleEn: `Buy ${game.nameEn} | DailyAcc247`,
+                        metaDescVi: (game.descriptionVi || '').substring(0, 160),
+                        metaDescEn: (game.descriptionEn || '').substring(0, 160),
+                        price: 0, // Parent price = 0, plans will have actual prices
+                        currency: 'VND',
+                        type: 'GAME_ACCOUNT',
+                        categoryId: rerollCategory.id,
+                        status: 'ACTIVE',
+                        thumbnail: game.image,
+                        images: [game.image],
+                        stockCount: 0,
+                    },
+                });
+
+                imported++;
+                this.logger.log(`✅ [${imported}] Imported: ${game.nameEn}`);
+            } catch (error: any) {
+                failed++;
+                this.logger.warn(`⚠️ Failed: ${game.nameEn}: ${error.message}`);
+            }
+        }
+
+        const result = {
+            message: `Taobao reroll import: ${imported} imported, ${skipped} skipped, ${failed} failed`,
+            imported,
+            skipped,
+            failed,
+            total: REROLL_ACCOUNTS.length,
+        };
+
+        this.logger.log(`🎮 ${result.message}`);
+        return result;
     }
 
     private sleep(ms: number): Promise<void> {

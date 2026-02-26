@@ -5,10 +5,10 @@ import { blogApi } from '@/lib/api/blog.api';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = 'https://dailyacc247.com'; // Replace with actual domain
 
-    // Get dynamic products
+    // Get dynamic products (include both Vi and En slugs)
     let products: any[] = [];
     try {
-        const response = await productsApi.getProducts({ limit: 100 });
+        const response = await productsApi.getProducts({ limit: 500 });
         products = response?.data || [];
         if (!Array.isArray(products)) {
             console.error('Sitemap: getProducts returned non-array data:', products);
@@ -30,12 +30,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         blogPosts = [];
     }
 
-    const productUrls = products.map((product) => ({
-        url: `${baseUrl}/accounts/${product.slug}`,
-        lastModified: new Date(product.createdAt),
-        changeFrequency: 'weekly' as const,
-        priority: 0.8,
-    }));
+    // Product URLs - both locales with proper slug
+    const productUrls = products.flatMap((product) => {
+        const slugVi = product.slugVi || product.slug;
+        const slugEn = product.slugEn || product.slug;
+        const domainSlugVi = product.category?.domainType?.slugVi || 'tai-khoan-game';
+        const domainSlugEn = product.category?.domainType?.slugEn || 'game-accounts';
+        const catSlugVi = product.category?.slugVi || 'game-steam';
+        const catSlugEn = product.category?.slugEn || 'steam-games';
+        const lastMod = new Date(product.updatedAt || product.createdAt);
+
+        return [
+            {
+                url: `${baseUrl}/vi/${domainSlugVi}/${catSlugVi}/${slugVi}`,
+                lastModified: lastMod,
+                changeFrequency: 'weekly' as const,
+                priority: 0.8,
+            },
+            {
+                url: `${baseUrl}/en/${domainSlugEn}/${catSlugEn}/${slugEn}`,
+                lastModified: lastMod,
+                changeFrequency: 'weekly' as const,
+                priority: 0.8,
+            },
+        ];
+    });
 
     // Blog post URLs (both vi and en for each post)
     const blogUrls = blogPosts.flatMap((post) => [

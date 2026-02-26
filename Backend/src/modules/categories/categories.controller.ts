@@ -32,9 +32,13 @@ export class CategoriesController {
   @Get()
   @ApiOperation({ summary: 'Get all categories' })
   @ApiQuery({ name: 'domainTypeId', required: false, description: 'Filter by domain type ID' })
+  @ApiQuery({ name: 'domainTypeCode', required: false, description: 'Filter by domain type code (e.g. ACCOUNT, SERVICE, SKIN)' })
   @ApiResponse({ status: 200, description: 'List of categories' })
-  findAll(@Query('domainTypeId') domainTypeId?: string) {
-    return this.categoriesService.findAll(domainTypeId);
+  findAll(
+    @Query('domainTypeId') domainTypeId?: string,
+    @Query('domainTypeCode') domainTypeCode?: string,
+  ) {
+    return this.categoriesService.findAll(domainTypeId, domainTypeCode);
   }
 
   @Get('tree')

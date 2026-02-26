@@ -221,10 +221,12 @@ export function Header() {
                     {/* Theme Toggle - Always visible */}
                     <ThemeToggle />
 
-                    {/* Notifications - Hidden on small mobile */}
-                    <div className="hidden sm:block">
-                        <NotificationDropdown />
-                    </div>
+                    {/* Notifications - Only shown when authenticated */}
+                    {isAuthenticated && (
+                        <div className="hidden sm:block">
+                            <NotificationDropdown />
+                        </div>
+                    )}
 
                     {/* Cart - Now controlled via store, desktop only trigger */}
                     <CartDrawer />

@@ -291,7 +291,11 @@ function SkinGroupCard({ skin, index, locale }: { skin: GroupedSkin; index: numb
 
                         {/* Price */}
                         <div className="mt-2">
-                            {skin.minPrice === skin.maxPrice ? (
+                            {skin.minPrice === 0 && skin.maxPrice === 0 ? (
+                                <span className="text-sm font-bold text-orange-500 dark:text-orange-400">
+                                    Liên hệ
+                                </span>
+                            ) : skin.minPrice === skin.maxPrice ? (
                                 <span className="text-sm font-bold text-gray-900 dark:text-white">
                                     {formatPrice(skin.minPrice)}
                                 </span>
@@ -299,7 +303,7 @@ function SkinGroupCard({ skin, index, locale }: { skin: GroupedSkin; index: numb
                                 <div className="flex flex-col">
                                     <span className="text-[11px] text-gray-400 dark:text-gray-400">from</span>
                                     <span className="text-sm font-bold text-gray-900 dark:text-white">
-                                        {formatPrice(skin.minPrice)}
+                                        {formatPrice(skin.minPrice || skin.maxPrice)}
                                     </span>
                                 </div>
                             )}

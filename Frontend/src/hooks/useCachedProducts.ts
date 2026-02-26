@@ -59,6 +59,9 @@ export function useCachedProducts(filters: ProductFilters) {
             results = await db.products.toCollection().toArray();
         }
 
+        // Filter out child products (plans) - only show parent products in listing
+        results = results.filter(p => !p.parentProductId);
+
         // 2. Price Filter
         if (filters.minPrice !== undefined && filters.minPrice > 0) {
             results = results.filter(p => {

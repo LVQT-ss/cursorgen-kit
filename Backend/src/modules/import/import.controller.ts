@@ -102,4 +102,30 @@ export class ImportController {
     async getImportStats() {
         return this.importService.getImportStats();
     }
+
+    // ============================================
+    // PLAN GENERATION
+    // ============================================
+
+    /**
+     * Generate default plans (Standard/Deluxe) for all existing Steam games
+     * that don't already have plans. Standard = current price, Deluxe = +20,000đ.
+     */
+    @Post('generate-default-plans')
+    async generateDefaultPlans() {
+        return this.importService.generateDefaultPlans();
+    }
+
+    // ============================================
+    // TAOBAO REROLL ACCOUNTS
+    // ============================================
+
+    /**
+     * Import Taobao game reroll accounts (parent products only)
+     * Plans/SKU variants to be added later
+     */
+    @Post('taobao-reroll')
+    async importTaobaoReroll() {
+        return this.importService.importTaobaoRerollAccounts();
+    }
 }

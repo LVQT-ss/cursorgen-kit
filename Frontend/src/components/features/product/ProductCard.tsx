@@ -1,11 +1,12 @@
 'use client';
 
-import { memo, useState, useMemo } from 'react';
+import { memo, useState, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Product } from '@/types';
 import { useLocale } from 'next-intl';
-import { Star, Eye, Heart } from 'lucide-react';
+import { Eye, Heart, ShoppingCart } from 'lucide-react';
+import { useCartStore } from '@/stores/cart.store';
 
 // i18n text
 const texts = {
@@ -16,6 +17,8 @@ const texts = {
         favorite: 'Yêu thích',
         hot: 'Hot',
         views: 'lượt xem',
+        addToCart: 'Thêm giỏ hàng',
+        outOfStock: 'Hết hàng',
     },
     en: {
         from: 'From',
@@ -24,6 +27,8 @@ const texts = {
         favorite: 'Favorite',
         hot: 'Hot',
         views: 'views',
+        addToCart: 'Add to Cart',
+        outOfStock: 'Out of Stock',
     }
 };
 
@@ -35,6 +40,7 @@ interface ProductCardProps {
 export const ProductCard = memo(function ProductCard({ product }: ProductCardProps) {
     const locale = useLocale() as 'vi' | 'en';
     const t = texts[locale] || texts.en;
+    const addItem = useCartStore((state) => state.addItem);
 
     if (!product) return null;
 
@@ -51,16 +57,21 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                 return Math.min(...prices);
             }
         }
+        // If price is 0 but originalPrice exists, use originalPrice as display
+        if ((!product.price || product.price === 0) && product.originalPrice) {
+            return product.originalPrice;
+        }
         return product.price;
-    }, [hasPlans, product.children, product.price]);
+    }, [hasPlans, product.children, product.price, product.originalPrice]);
 
-    // Calculate discount percentage
+    // Calculate discount percentage - use displayPrice vs originalPrice
     const discountPercent = useMemo(() => {
-        if (product.originalPrice && product.originalPrice > displayPrice) {
+        if (product.originalPrice && displayPrice && product.originalPrice > displayPrice && displayPrice > 0) {
             return Math.round((1 - displayPrice / product.originalPrice) * 100);
         }
         return 0;
     }, [product.originalPrice, displayPrice]);
+
 
     // Show "Yêu thích" badge if likeCount > 50
     const isFavorite = (product.likeCount || 0) > 50;
@@ -102,6 +113,34 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
         // Fallback for products without full category data
         return `/accounts/${product.slug}`;
     }, [product.category, product.slug, locale]);
+
+    // Default to Standard plan for Add to Cart - enrich with parent data for cart display
+    const cartProduct = useMemo(() => {
+        if (hasPlans && product.children) {
+            const plan = product.children.find((p: any) => p.planType === 'STANDARD') || product.children[0];
+            if (plan) {
+                const planName = locale === 'vi'
+                    ? (plan.planNameVi || plan.planNameEn || plan.nameVi || plan.nameEn || '')
+                    : (plan.planNameEn || plan.planNameVi || plan.nameEn || plan.nameVi || '');
+                return {
+                    ...plan,
+                    name: planName ? `${product.name} - ${planName}` : product.name,
+                    thumbnail: product.thumbnail,
+                    category: product.category,
+                    slug: product.slug,
+                };
+            }
+        }
+        return product;
+    }, [hasPlans, product, locale]);
+
+    const handleAddToCart = useCallback((e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isOutOfStock) {
+            addItem(cartProduct as Product);
+        }
+    }, [isOutOfStock, addItem, cartProduct]);
 
     return (
         <Link href={productUrl} className="block">
@@ -168,41 +207,37 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                         {product.name}
                     </h3>
 
-                    {/* Price Row */}
-                    <div className="flex items-baseline gap-1.5 flex-wrap">
-                        <span className="text-[#ee4d2d] font-bold text-sm sm:text-base">
-                            {hasPlans ? `${t.from} ` : ''}{formatPrice(displayPrice)}
-                        </span>
-                        {product.originalPrice && product.originalPrice > displayPrice && !hasPlans && (
-                            <span className="text-muted-foreground text-[10px] sm:text-xs line-through">
-                                {formatPrice(product.originalPrice)}
+                    {/* Price Row + Add to Cart */}
+                    <div className="flex items-center justify-between gap-1">
+                        <div className="flex items-baseline gap-1 flex-wrap min-w-0">
+                            <span className="text-[#ee4d2d] font-bold text-sm sm:text-base">
+                                {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
                             </span>
-                        )}
-                    </div>
-
-                    {/* Stats Row */}
-                    <div className="flex items-center justify-between mt-1.5 text-[10px] sm:text-xs text-muted-foreground">
-                        {/* Left: Views and Likes */}
-                        <div className="flex items-center gap-2">
-                            {viewCount > 0 && (
-                                <span className="flex items-center gap-0.5">
-                                    <Eye className="h-3 w-3" />
-                                    {formatSoldCount(viewCount)}
-                                </span>
-                            )}
-                            {likeCount > 0 && (
-                                <span className="flex items-center gap-0.5">
-                                    <Heart className="h-3 w-3" />
-                                    {formatSoldCount(likeCount)}
+                            {product.originalPrice && displayPrice > 0 && product.originalPrice > displayPrice && (
+                                <span className="text-muted-foreground text-[10px] sm:text-xs line-through">
+                                    {formatPrice(product.originalPrice)}
                                 </span>
                             )}
                         </div>
-
-                        {/* Right: Sold Count */}
-                        {soldCount > 0 && (
-                            <span>{t.sold} {formatSoldCount(soldCount)}</span>
-                        )}
+                        <button
+                            onClick={handleAddToCart}
+                            disabled={isOutOfStock}
+                            className={`flex-shrink-0 p-1.5 rounded transition-all ${isOutOfStock
+                                ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                                : 'bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.95]'
+                                }`}
+                            title={isOutOfStock ? t.outOfStock : t.addToCart}
+                        >
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                        </button>
                     </div>
+
+                    {/* Sold Count */}
+                    {soldCount > 0 && (
+                        <div className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
+                            {t.sold} {formatSoldCount(soldCount)}
+                        </div>
+                    )}
                 </div>
             </div>
         </Link>

@@ -56,12 +56,17 @@ export class CategoriesService {
     });
   }
 
-  async findAll(domainTypeId?: string) {
+  async findAll(domainTypeId?: string, domainTypeCode?: string) {
+    const where: any = { isActive: true };
+
+    if (domainTypeId) {
+      where.domainTypeId = domainTypeId;
+    } else if (domainTypeCode) {
+      where.domainType = { code: domainTypeCode };
+    }
+
     return this.prisma.category.findMany({
-      where: {
-        isActive: true,
-        ...(domainTypeId && { domainTypeId }),
-      },
+      where,
       orderBy: [
         { sortOrder: 'asc' },
         { createdAt: 'desc' },

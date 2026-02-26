@@ -335,4 +335,23 @@ export class SkinsController {
 
         return result;
     }
+
+    /**
+     * Admin: Assign estimated market prices to skins that don't have one.
+     * Equivalent to running: npx tsx scripts/assign-estimated-prices.ts
+     */
+    @Post('admin/assign-estimated-prices')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    async assignEstimatedPrices() {
+        const result = await this.skinsService.assignEstimatedPrices();
+
+        // Invalidate skins cache
+        try {
+            const stores = (this.cacheManager as any).stores || (this.cacheManager as any).store;
+            if (stores?.reset) await stores.reset();
+        } catch { /* Cache reset is best-effort */ }
+
+        return result;
+    }
 }

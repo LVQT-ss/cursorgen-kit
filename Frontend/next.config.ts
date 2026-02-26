@@ -46,6 +46,14 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'store.steampowered.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'gw.alicdn.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'wibugem.com',
+      },
     ],
   },
   async rewrites() {

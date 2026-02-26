@@ -2300,4 +2300,120 @@ export function ProductFilter({ locale }: Props) {
 
 ---
 
-*Last updated: 2026-01-23*
+## 🌐 WEBAPP Service Detail Page
+
+### CategoryPage — WEBAPP Branch
+
+> **File**: `app/[locale]/(main)/[domainSlug]/[categorySlug]/page.tsx`
+
+Khi `domainCode === 'WEBAPP'`, trang CategoryPage render một dạng landing page premium cho dịch vụ web/app development, thay vì grid sản phẩm thông thường.
+
+### Architecture
+
+```
+CategoryPage
+  ├── domainCode === 'WEBAPP'
+  │   ├── Hero Section (gradient background + service name + feature badges)
+  │   ├── Instructions Panel (service.instructionsVi / instructionsEn)
+  │   ├── Pricing Cards (3 tiers from service.pricingOptions)
+  │   ├── Why Choose Us (4 benefit cards)
+  │   └── Bottom CTA (Chat + Contact buttons)
+  │
+  ├── domainCode === 'ACCOUNT'  → ProductGrid
+  ├── domainCode === 'SERVICE'  → Service cards grid
+  └── domainCode === 'SKIN'     → Skin cards grid
+```
+
+### Data Fetching
+
+```typescript
+// Fetch services for WEBAPP domain
+const { data: services } = useQuery({
+  queryKey: ['services', 'category', category?.id],
+  queryFn: async () => {
+    const res = await apiClient.get('/topup/services', {
+      params: { categoryId: category?.id },
+    });
+    return Array.isArray(data) ? data : (data?.data || []);
+  },
+  enabled: !!category?.id && (domainCode === 'SERVICE' || domainCode === 'WEBAPP'),
+});
+
+// WEBAPP uses first service as primary
+const service = (services || [])[0];
+const pricingOptions = service?.pricingOptions || [];
+```
+
+### Hero Section
+
+```tsx
+<motion.div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 p-8 sm:p-12">
+  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+    {getName(service || category)}
+  </h1>
+  <p className="text-cyan-100 text-base sm:text-lg max-w-2xl">
+    {getDescription(category)}
+  </p>
+  {/* Feature badges with icons: Zap, Shield, Clock, Star */}
+  <div className="flex flex-wrap gap-3">
+    {badges.map(...)}
+  </div>
+</motion.div>
+```
+
+### Pricing Cards
+
+```tsx
+// 3-column responsive grid
+<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+  {pricingOptions.map((pkg, index) => {
+    const pkgName = locale === 'vi' ? (pkg.nameVi || pkg.name) : pkg.name;
+    const features = locale === 'vi' ? pkg.features : (pkg.featuresEn || pkg.features);
+    const isPopular = index === 1; // Middle tier is "popular"
+
+    return (
+      <motion.div className={`rounded-2xl border-2 p-6 sm:p-8 ${
+        isPopular ? 'border-primary scale-[1.02]' : 'border-border'
+      }`}>
+        {isPopular && <div className="badge">🔥 MOST POPULAR</div>}
+        <h3>{pkgName}</h3>
+        <div className="text-3xl font-extrabold text-primary">{formatPrice(pkg.price)}</div>
+        {pkg.priceUsd && <p>≈ ${pkg.priceUsd} USD</p>}
+        <ul>{features.map(f => <li><Check /> {f}</li>)}</ul>
+        <Button onClick={() => router.push(`/topup/${serviceSlug}`)}>
+          Order Now <ArrowRight />
+        </Button>
+      </motion.div>
+    );
+  })}
+</div>
+```
+
+### Why Choose Us Section
+
+4 benefit cards bao gồm:
+- 🚀 Giao hàng nhanh / Fast Delivery
+- 💎 Chất lượng cao / Premium Quality
+- 🔒 Bảo hành miễn phí / Free Warranty
+- 💬 Hỗ trợ 24/7 / 24/7 Support
+
+### Imports Used
+
+```typescript
+import { Check, Star, Zap, Clock, Shield, MessageCircle, ArrowRight, ChevronRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { useRouteResolver } from '@/hooks/useRouteResolver';
+```
+
+### Routes
+
+| URL | Category | Service |
+|-----|----------|---------|
+| `/vi/lam-web/lam-website` | Làm Website | 🌐 Làm Website Trọn Gói |
+| `/vi/lam-web/fix-code-ai` | Fix Code / AI | 🤖 Fix Code & AI Optimization |
+| `/vi/lam-web/lam-app-mobile` | Làm App Mobile | 📱 Làm App Mobile (iOS & Android) |
+
+---
+
+*Last updated: 2026-02-25*

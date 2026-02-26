@@ -1,8 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Trash2 } from 'lucide-react';
 import { useCartStore, CartItem as CartItemType } from '@/stores/cart.store';
 
 interface Props {
@@ -13,38 +12,42 @@ export function CartItem({ item }: Props) {
     const removeItem = useCartStore((state) => state.removeItem);
 
     const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+        new Intl.NumberFormat('vi-VN').format(price) + 'đ';
 
     return (
-        <div className="flex gap-4 py-3">
-            <div className="relative h-16 w-16 overflow-hidden rounded-md border bg-muted">
+        <div className="flex gap-3 py-3 group">
+            {/* Product Image */}
+            <div className="relative h-[60px] w-[60px] flex-shrink-0 overflow-hidden rounded-lg border border-border/50 bg-muted">
                 <Image
                     src={item.product.thumbnail || '/images/product-placeholder.png'}
-                    alt={item.product.name}
+                    alt={item.product.name || 'Product'}
                     fill
                     className="object-cover"
+                    sizes="60px"
                 />
             </div>
-            <div className="flex flex-1 flex-col justify-between">
-                <div className="grid gap-1">
-                    <h4 className="text-sm font-medium line-clamp-1">{item.product.name}</h4>
-                    <p className="text-sm text-muted-foreground line-clamp-1">
-                        {item.product.category?.name || 'Game Account'}
+
+            {/* Info */}
+            <div className="flex flex-1 flex-col justify-between min-w-0">
+                <div>
+                    <h4 className="text-sm font-medium line-clamp-1 leading-tight">
+                        {item.product.name || 'Unnamed Product'}
+                    </h4>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
+                        {item.product.category?.name || item.product.category?.nameEn || 'Game Account'}
                     </p>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between mt-1">
                     <span className="text-sm font-bold text-primary">
                         {formatPrice(item.product.price)}
                     </span>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                    <button
                         onClick={() => removeItem(item.product.id)}
+                        className="text-muted-foreground/50 hover:text-destructive transition-colors p-0.5"
+                        aria-label="Remove item"
                     >
-                        <X className="h-4 w-4" />
-                        <span className="sr-only">Remove</span>
-                    </Button>
+                        <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                 </div>
             </div>
         </div>

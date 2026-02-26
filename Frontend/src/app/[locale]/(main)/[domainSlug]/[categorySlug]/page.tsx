@@ -1,24 +1,26 @@
 'use client';
 
 import { Suspense, useState, useMemo } from 'react';
-import { usePathname, notFound } from 'next/navigation';
+import { usePathname, notFound, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Check, Star, Zap, Clock, Shield, MessageCircle, ArrowRight } from 'lucide-react';
 import { categoriesApi } from '@/lib/api/categories.api';
 import { domainTypesApi } from '@/lib/api/domain-types.api';
 import { useCachedProducts } from '@/hooks/useCachedProducts';
 import { ProductGrid } from '@/components/features/product/ProductGrid';
 import { FilterDrawer } from '@/components/features/product/FilterDrawer';
 import { useRouteResolver } from '@/hooks/useRouteResolver';
+import { Button } from '@/components/ui/button';
 
 export default function CategoryPage() {
       const pathname = usePathname();
+      const router = useRouter();
       const segments = pathname?.split('/').filter(Boolean) || [];
       const domainSlug = segments[1] || '';
       const categorySlug = segments[2] || '';
-      const { locale, getName, getSlug } = useRouteResolver();
+      const { locale, getName, getSlug, getDescription } = useRouteResolver();
 
       // ---- Filter State ----
       const [selectedGenreIds, setSelectedGenreIds] = useState<string[]>([]);
@@ -56,7 +58,8 @@ export default function CategoryPage() {
             page: 1,
       });
 
-      // Fetch services for this category (SERVICE domain)
+      // Fetch services for this category (SERVICE or WEBAPP domain)
+      const domainCode = domainType?.code || category?.domainType?.code;
       const { data: services, isLoading: servicesLoading } = useQuery({
             queryKey: ['services', 'category', category?.id],
             queryFn: async () => {
@@ -67,7 +70,7 @@ export default function CategoryPage() {
                   const data = (res as any)?.data || res;
                   return Array.isArray(data) ? data : (data?.data || []);
             },
-            enabled: !!category?.id && domainType?.code === 'SERVICE',
+            enabled: !!category?.id && (domainCode === 'SERVICE' || domainCode === 'WEBAPP'),
       });
 
       // Fetch skins for this category (SKIN domain)
@@ -81,7 +84,7 @@ export default function CategoryPage() {
                   const data = (res as any)?.data || res;
                   return Array.isArray(data) ? data : (data?.data || []);
             },
-            enabled: !!category?.id && domainType?.code === 'SKIN',
+            enabled: !!category?.id && domainCode === 'SKIN',
       });
 
       if (categoryLoading) {
@@ -104,7 +107,6 @@ export default function CategoryPage() {
             return null;
       }
 
-      const domainCode = domainType?.code || category?.domainType?.code;
       const subCategories: any[] = category.children || [];
 
       // Normalize product data
@@ -126,6 +128,271 @@ export default function CategoryPage() {
             setPriceRange([0, 10000000]);
       };
 
+      const formatPrice = (price: number) =>
+            new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+
+      // ─── WEBAPP DOMAIN: Beautiful Service Detail Page ───
+      if (domainCode === 'WEBAPP') {
+            const service = (services || [])[0]; // Each category has 1 main service
+            const pricingOptions = service?.pricingOptions || [];
+
+            return (
+                  <div className="container py-4 sm:py-8">
+                        {/* Breadcrumb */}
+                        <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-6 flex-wrap">
+                              <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+                              <ChevronRight className="w-4 h-4" />
+                              <Link href={`/${domainSlug}`} className="hover:text-foreground transition-colors">
+                                    {getName(domainType)}
+                              </Link>
+                              <ChevronRight className="w-4 h-4" />
+                              <span className="text-foreground font-medium">{getName(category)}</span>
+                        </nav>
+
+                        {/* Hero Section */}
+                        <motion.div
+                              initial={{ opacity: 0, y: -20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.5 }}
+                              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 p-8 sm:p-12 mb-10"
+                        >
+                              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyem0wLTMwVjBoLTEydjRoMTJ6TTI0IDI0aDEydi0ySDI0djJ6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-50" />
+                              <div className="relative z-10">
+                                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
+                                          {getName(service || category)}
+                                    </h1>
+                                    <p className="text-cyan-100 text-base sm:text-lg max-w-2xl mb-6">
+                                          {getDescription(category)}
+                                    </p>
+                                    <div className="flex flex-wrap gap-3">
+                                          {[
+                                                { icon: Zap, text: locale === 'vi' ? 'Giao hàng nhanh' : 'Fast Delivery' },
+                                                { icon: Shield, text: locale === 'vi' ? 'Bảo hành code' : 'Code Warranty' },
+                                                { icon: Clock, text: locale === 'vi' ? 'Hỗ trợ 24/7' : '24/7 Support' },
+                                                { icon: Star, text: locale === 'vi' ? 'Đội ngũ chuyên nghiệp' : 'Professional Team' },
+                                          ].map((item, i) => (
+                                                <div key={i} className="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-2 text-white text-sm">
+                                                      <item.icon className="w-4 h-4" />
+                                                      <span>{item.text}</span>
+                                                </div>
+                                          ))}
+                                    </div>
+                              </div>
+                        </motion.div>
+
+                        {/* Instructions / How it works */}
+                        {service && (service.instructionsVi || service.instructionsEn) && (
+                              <motion.div
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.15 }}
+                                    className="mb-10 p-6 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800"
+                              >
+                                    <h2 className="text-lg font-bold text-blue-800 dark:text-blue-200 mb-3 flex items-center gap-2">
+                                          <MessageCircle className="w-5 h-5" />
+                                          {locale === 'vi' ? '📋 Quy trình đặt dịch vụ' : '📋 How to Order'}
+                                    </h2>
+                                    <p className="text-blue-700 dark:text-blue-300 text-sm whitespace-pre-line leading-relaxed">
+                                          {locale === 'vi' ? service.instructionsVi : service.instructionsEn}
+                                    </p>
+                              </motion.div>
+                        )}
+
+                        {/* Pricing Section */}
+                        <motion.div
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 0.2 }}
+                              className="mb-10"
+                        >
+                              <h2 className="text-2xl sm:text-3xl font-bold text-center mb-2">
+                                    {locale === 'vi' ? '💰 Bảng Giá Dịch Vụ' : '💰 Service Pricing'}
+                              </h2>
+                              <p className="text-center text-muted-foreground mb-8">
+                                    {locale === 'vi'
+                                          ? 'Chọn gói phù hợp với nhu cầu của bạn'
+                                          : 'Choose the package that fits your needs'}
+                              </p>
+
+                              {servicesLoading ? (
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                          {[...Array(3)].map((_, i) => (
+                                                <div key={i} className="h-96 bg-gray-200 dark:bg-gray-700 rounded-2xl animate-pulse" />
+                                          ))}
+                                    </div>
+                              ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                          {pricingOptions.map((pkg: any, index: number) => {
+                                                const pkgName = locale === 'vi' ? (pkg.nameVi || pkg.name) : pkg.name;
+                                                const features: string[] = locale === 'vi'
+                                                      ? (pkg.features || [])
+                                                      : (pkg.featuresEn || pkg.features || []);
+                                                const isPopular = index === 1; // Middle tier is "popular"
+
+                                                return (
+                                                      <motion.div
+                                                            key={pkg.id}
+                                                            initial={{ opacity: 0, y: 30 }}
+                                                            animate={{ opacity: 1, y: 0 }}
+                                                            transition={{ delay: 0.3 + index * 0.1 }}
+                                                            className={`relative rounded-2xl border-2 p-6 sm:p-8 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${isPopular
+                                                                        ? 'border-primary bg-primary/[0.02] shadow-lg scale-[1.02]'
+                                                                        : 'border-border bg-card hover:border-primary/50'
+                                                                  }`}
+                                                      >
+                                                            {/* Popular badge */}
+                                                            {isPopular && (
+                                                                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-primary text-primary-foreground text-xs font-bold rounded-full shadow-lg">
+                                                                        🔥 {locale === 'vi' ? 'PHỔ BIẾN NHẤT' : 'MOST POPULAR'}
+                                                                  </div>
+                                                            )}
+
+                                                            {/* Package name */}
+                                                            <h3 className="text-xl font-bold mb-4">{pkgName}</h3>
+
+                                                            {/* Price */}
+                                                            <div className="mb-6">
+                                                                  <div className="text-3xl sm:text-4xl font-extrabold text-primary">
+                                                                        {formatPrice(pkg.price)}
+                                                                  </div>
+                                                                  {pkg.priceUsd && (
+                                                                        <p className="text-sm text-muted-foreground mt-1">
+                                                                              ≈ ${pkg.priceUsd} USD
+                                                                        </p>
+                                                                  )}
+                                                                  {pkg.period && (
+                                                                        <p className="text-xs text-muted-foreground mt-1">
+                                                                              / {pkg.period === 'monthly'
+                                                                                    ? (locale === 'vi' ? 'tháng' : 'month')
+                                                                                    : pkg.period}
+                                                                        </p>
+                                                                  )}
+                                                            </div>
+
+                                                            {/* Features */}
+                                                            <ul className="space-y-3 mb-8">
+                                                                  {features.map((feature: string, i: number) => (
+                                                                        <li key={i} className="flex items-start gap-3 text-sm">
+                                                                              <div className="mt-0.5 w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center shrink-0">
+                                                                                    <Check className="w-3 h-3 text-green-600 dark:text-green-400" />
+                                                                              </div>
+                                                                              <span className="text-muted-foreground">{feature}</span>
+                                                                        </li>
+                                                                  ))}
+                                                            </ul>
+
+                                                            {/* CTA */}
+                                                            <Button
+                                                                  className="w-full group"
+                                                                  size="lg"
+                                                                  variant={isPopular ? 'default' : 'outline'}
+                                                                  onClick={() => {
+                                                                        if (service) {
+                                                                              const serviceSlug = locale === 'vi' ? service.slugVi : service.slugEn;
+                                                                              router.push(`/topup/${serviceSlug}`);
+                                                                        }
+                                                                  }}
+                                                            >
+                                                                  {locale === 'vi' ? 'Đặt dịch vụ ngay' : 'Order Now'}
+                                                                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                                                            </Button>
+                                                      </motion.div>
+                                                );
+                                          })}
+                                    </div>
+                              )}
+                        </motion.div>
+
+                        {/* Why Choose Us */}
+                        <motion.div
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 0.5 }}
+                              className="mb-10"
+                        >
+                              <h2 className="text-2xl font-bold text-center mb-8">
+                                    {locale === 'vi' ? '✨ Tại sao chọn chúng tôi?' : '✨ Why Choose Us?'}
+                              </h2>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    {[
+                                          {
+                                                emoji: '🚀',
+                                                titleVi: 'Giao hàng nhanh',
+                                                titleEn: 'Fast Delivery',
+                                                descVi: 'Bàn giao đúng deadline cam kết, không trễ hẹn',
+                                                descEn: 'On-time delivery as committed, never late',
+                                          },
+                                          {
+                                                emoji: '💎',
+                                                titleVi: 'Chất lượng cao',
+                                                titleEn: 'Premium Quality',
+                                                descVi: 'Code sạch, tối ưu, theo tiêu chuẩn quốc tế',
+                                                descEn: 'Clean, optimized code following international standards',
+                                          },
+                                          {
+                                                emoji: '🔒',
+                                                titleVi: 'Bảo hành miễn phí',
+                                                titleEn: 'Free Warranty',
+                                                descVi: 'Hỗ trợ sửa lỗi miễn phí trong thời gian bảo hành',
+                                                descEn: 'Free bug fixes during warranty period',
+                                          },
+                                          {
+                                                emoji: '💬',
+                                                titleVi: 'Hỗ trợ 24/7',
+                                                titleEn: '24/7 Support',
+                                                descVi: 'Đội ngũ hỗ trợ luôn sẵn sàng giúp đỡ bạn',
+                                                descEn: 'Support team always ready to help you',
+                                          },
+                                    ].map((item, index) => (
+                                          <motion.div
+                                                key={index}
+                                                initial={{ opacity: 0, y: 20 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{ delay: 0.6 + index * 0.05 }}
+                                                className="text-center p-6 rounded-xl border border-border bg-card hover:shadow-md transition-shadow"
+                                          >
+                                                <div className="text-4xl mb-3">{item.emoji}</div>
+                                                <h3 className="font-bold mb-1.5">
+                                                      {locale === 'vi' ? item.titleVi : item.titleEn}
+                                                </h3>
+                                                <p className="text-sm text-muted-foreground">
+                                                      {locale === 'vi' ? item.descVi : item.descEn}
+                                                </p>
+                                          </motion.div>
+                                    ))}
+                              </div>
+                        </motion.div>
+
+                        {/* CTA Bottom */}
+                        <motion.div
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 0.7 }}
+                              className="text-center py-8 px-6 rounded-2xl bg-gradient-to-r from-cyan-50 via-blue-50 to-indigo-50 dark:from-cyan-950/30 dark:via-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800"
+                        >
+                              <h2 className="text-xl sm:text-2xl font-bold mb-2">
+                                    {locale === 'vi' ? '🎯 Bạn cần tư vấn thêm?' : '🎯 Need More Consultation?'}
+                              </h2>
+                              <p className="text-muted-foreground mb-4">
+                                    {locale === 'vi'
+                                          ? 'Liên hệ để được tư vấn MIỄN PHÍ và nhận báo giá chi tiết'
+                                          : 'Contact us for FREE consultation and detailed quotation'}
+                              </p>
+                              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                    <Button size="lg" className="group" onClick={() => router.push('/support/chat')}>
+                                          <MessageCircle className="w-4 h-4 mr-2" />
+                                          {locale === 'vi' ? 'Chat với chúng tôi' : 'Chat with Us'}
+                                    </Button>
+                                    <Button size="lg" variant="outline" onClick={() => router.push('/contact')}>
+                                          {locale === 'vi' ? 'Liên hệ tư vấn' : 'Contact Us'}
+                                    </Button>
+                              </div>
+                        </motion.div>
+                  </div>
+            );
+      }
+
+      // ─── NON-WEBAPP DOMAINS (original logic) ───
       return (
             <div className="container py-4 sm:py-8">
                   {/* Breadcrumb */}

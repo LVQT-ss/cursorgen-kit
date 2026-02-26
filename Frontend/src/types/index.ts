@@ -80,10 +80,15 @@ export interface Product {
         source?: string;
         // TIER 2: SEO-boosting fields
         aboutGame?: string;
+        aboutGameVi?: string;
         languages?: string;
         isFree?: boolean;
         steamUrl?: string;
         lastSynced?: string;
+        // System Requirements (HTML strings from Steam API)
+        pcRequirements?: { minimum?: string; recommended?: string };
+        macRequirements?: { minimum?: string; recommended?: string };
+        linuxRequirements?: { minimum?: string; recommended?: string };
     };
     stockCount?: number;
     createdAt: string;
@@ -150,6 +155,7 @@ export interface ProductFilters {
     limit?: number;
     categoryId?: string;
     categoryIds?: string[]; // multi-select genres/sub-categories
+    domainTypeCode?: string;
     minPrice?: number;
     maxPrice?: number;
     search?: string;

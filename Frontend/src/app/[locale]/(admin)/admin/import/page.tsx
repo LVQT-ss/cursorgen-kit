@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminImportApi } from '@/lib/api/admin/import.api';
+import { adminTranslationApi } from '@/lib/api/admin/translation.api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +23,8 @@ import {
     Layers,
     Package,
     ShoppingCart,
+    Languages,
+    BookOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -99,7 +102,75 @@ export default function ImportAdminPage() {
         },
     });
 
-    const isAnyRunning = importPopularSteam.isPending || importGacha.isPending || importAll.isPending || syncSteam.isPending;
+    const generatePlans = useMutation({
+        mutationFn: adminImportApi.generateDefaultPlans,
+        onMutate: () => addLog('📦 Bắt đầu tạo plans (Standard/Deluxe) cho game Steam...'),
+        onSuccess: (data: any) => {
+            addLog(`✅ Tạo plans hoàn tất: ${data.message}`);
+            toast.success(`Created plans for ${data.processed} products`);
+            queryClient.invalidateQueries({ queryKey: ['admin-import-stats'] });
+        },
+        onError: (error: any) => {
+            addLog(`❌ Tạo plans thất bại: ${error.message}`);
+            toast.error('Generate plans failed');
+        },
+    });
+
+    const refreshGameInfo = useMutation({
+        mutationFn: adminImportApi.refreshGameInfo,
+        onMutate: () => addLog('🔄 Bắt đầu refresh toàn bộ Game Info từ Steam (bao gồm system requirements)...'),
+        onSuccess: (data: any) => {
+            addLog(`✅ Refresh hoàn tất: ${data.updated} updated, ${data.skipped} skipped, ${data.failed} failed`);
+            toast.success(`Refreshed game info for ${data.updated} products`);
+            queryClient.invalidateQueries({ queryKey: ['admin-import-stats'] });
+        },
+        onError: (error: any) => {
+            addLog(`❌ Refresh Game Info thất bại: ${error.message}`);
+            toast.error('Refresh game info failed');
+        },
+    });
+
+    const translateProducts = useMutation({
+        mutationFn: () => adminTranslationApi.translateProducts('en-to-vi', true),
+        onMutate: () => addLog('🌐 Bắt đầu dịch mô tả Products EN→VI...'),
+        onSuccess: (data: any) => {
+            addLog(`✅ Dịch hoàn tất: ${data.translated} translated, ${data.skipped} skipped, ${data.failed} failed`);
+            toast.success(`Translated ${data.translated} product descriptions`);
+        },
+        onError: (error: any) => {
+            addLog(`❌ Dịch Products thất bại: ${error.message}`);
+            toast.error('Translation failed');
+        },
+    });
+
+    const translateBlogPosts = useMutation({
+        mutationFn: () => adminTranslationApi.translateBlogPosts('en-to-vi'),
+        onMutate: () => addLog('🌐 Bắt đầu dịch Blog Posts EN→VI...'),
+        onSuccess: (data: any) => {
+            addLog(`✅ Dịch Blog hoàn tất: ${data.translated} translated, ${data.skipped} skipped, ${data.failed} failed`);
+            toast.success(`Translated ${data.translated} blog posts`);
+        },
+        onError: (error: any) => {
+            addLog(`❌ Dịch Blog thất bại: ${error.message}`);
+            toast.error('Blog translation failed');
+        },
+    });
+
+    const importTaobaoReroll = useMutation({
+        mutationFn: adminImportApi.importTaobaoReroll,
+        onMutate: () => addLog('🎮 Bắt đầu import tài khoản reroll Taobao...'),
+        onSuccess: (data: any) => {
+            addLog(`✅ Import Taobao hoàn tất: ${data.imported} imported, ${data.skipped} skipped, ${data.failed} failed`);
+            toast.success(`Imported ${data.imported} Taobao reroll accounts`);
+            queryClient.invalidateQueries({ queryKey: ['admin-import-stats'] });
+        },
+        onError: (error: any) => {
+            addLog(`❌ Import Taobao thất bại: ${error.message}`);
+            toast.error('Taobao reroll import failed');
+        },
+    });
+
+    const isAnyRunning = importPopularSteam.isPending || importGacha.isPending || importAll.isPending || syncSteam.isPending || generatePlans.isPending || refreshGameInfo.isPending || translateProducts.isPending || translateBlogPosts.isPending || importTaobaoReroll.isPending;
 
     return (
         <div className="space-y-6">
@@ -268,6 +339,84 @@ export default function ImportAdminPage() {
                     </CardContent>
                 </Card>
 
+                {/* Refresh Game Info (System Requirements, etc.) */}
+                <Card className="border-cyan-500/30 bg-cyan-500/5">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Database className="h-5 w-5 text-cyan-500" />
+                            Refresh Game Info
+                        </CardTitle>
+                        <CardDescription>
+                            Cập nhật lại toàn bộ thông tin game từ Steam API: mô tả, thể loại, cấu hình yêu cầu
+                            (PC/Mac/Linux), recommendations, ngôn ngữ hỗ trợ. Dùng khi cần cập nhật data mới nhất.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button
+                            onClick={() => {
+                                if (confirm('Refresh toàn bộ Game Info từ Steam API? Quá trình mất ~5 phút do rate limit.')) {
+                                    refreshGameInfo.mutate();
+                                }
+                            }}
+                            disabled={isAnyRunning}
+                            variant="outline"
+                            className="w-full border-cyan-500/50 text-cyan-600 hover:bg-cyan-500/10"
+                            size="lg"
+                        >
+                            {refreshGameInfo.isPending ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    Đang refresh... (có thể mất vài phút)
+                                </>
+                            ) : (
+                                <>
+                                    <RefreshCw className="h-4 w-4 mr-2" />
+                                    Refresh Game Info (System Requirements + SEO)
+                                </>
+                            )}
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                {/* Import Taobao Reroll Accounts */}
+                <Card className="border-pink-500/30 bg-pink-500/5">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <ShoppingCart className="h-5 w-5 text-pink-500" />
+                            Import Taobao Reroll
+                        </CardTitle>
+                        <CardDescription>
+                            Import 20 tài khoản reroll game từ Taobao (chỉ tạo parent product, plans sẽ thêm sau).
+                            Bao gồm: Blue Archive, NIKKE, Pokemon TCG Pocket, JoJo, Solo Leveling...
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button
+                            onClick={() => {
+                                if (confirm('Import 20 tài khoản reroll Taobao? (parent products only, no plans)')) {
+                                    importTaobaoReroll.mutate();
+                                }
+                            }}
+                            disabled={isAnyRunning}
+                            variant="outline"
+                            className="w-full border-pink-500/50 text-pink-600 hover:bg-pink-500/10"
+                            size="lg"
+                        >
+                            {importTaobaoReroll.isPending ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    Đang import Taobao...
+                                </>
+                            ) : (
+                                <>
+                                    <ShoppingCart className="h-4 w-4 mr-2" />
+                                    Import 20 Game Reroll (Taobao)
+                                </>
+                            )}
+                        </Button>
+                    </CardContent>
+                </Card>
+
                 {/* Import Steam Only */}
                 <Card>
                     <CardHeader>
@@ -299,7 +448,7 @@ export default function ImportAdminPage() {
                             ) : (
                                 <>
                                     <Gamepad2 className="h-4 w-4 mr-2" />
-                                    Import Game Steam (~75 games)
+                                    Import Game Steam (~218 games)
                                 </>
                             )}
                         </Button>
@@ -343,9 +492,135 @@ export default function ImportAdminPage() {
                         </Button>
                     </CardContent>
                 </Card>
+
+                {/* Generate Default Plans */}
+                <Card className="border-emerald-500/30 bg-emerald-500/5">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Layers className="h-5 w-5 text-emerald-500" />
+                            Tạo Plans (Standard/Deluxe)
+                        </CardTitle>
+                        <CardDescription>
+                            Tạo phiên bản Standard và Deluxe (+20,000đ) cho tất cả game Steam chưa có plans.
+                            Game đã có plans sẽ được bỏ qua.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button
+                            onClick={() => {
+                                if (confirm('Tạo plans Standard/Deluxe cho tất cả game Steam chưa có plans?')) {
+                                    generatePlans.mutate();
+                                }
+                            }}
+                            disabled={isAnyRunning}
+                            variant="outline"
+                            className="w-full border-emerald-500/50 text-emerald-600 hover:bg-emerald-500/10"
+                            size="lg"
+                        >
+                            {generatePlans.isPending ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    Đang tạo plans...
+                                </>
+                            ) : (
+                                <>
+                                    <Layers className="h-4 w-4 mr-2" />
+                                    Tạo Plans cho Game Steam
+                                </>
+                            )}
+                        </Button>
+                    </CardContent>
+                </Card>
             </div>
 
             <Separator />
+
+            {/* Translation Section */}
+            <div>
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <Languages className="h-5 w-5 text-violet-500" />
+                    Dịch tự động (Google Translate)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Translate Products */}
+                    <Card className="border-violet-500/30 bg-violet-500/5">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Languages className="h-5 w-5 text-violet-500" />
+                                Dịch Products EN→VI
+                            </CardTitle>
+                            <CardDescription>
+                                Dịch tự động mô tả sản phẩm từ tiếng Anh sang tiếng Việt.
+                                Chỉ dịch các sản phẩm chưa có mô tả tiếng Việt. Tăng SEO cho trang /vi/.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Button
+                                onClick={() => {
+                                    if (confirm('Dịch tự động mô tả tất cả Products sang tiếng Việt? Quá trình có thể mất vài phút.')) {
+                                        translateProducts.mutate();
+                                    }
+                                }}
+                                disabled={isAnyRunning}
+                                variant="outline"
+                                className="w-full border-violet-500/50 text-violet-600 hover:bg-violet-500/10"
+                                size="lg"
+                            >
+                                {translateProducts.isPending ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                        Đang dịch... (có thể mất vài phút)
+                                    </>
+                                ) : (
+                                    <>
+                                        <Languages className="h-4 w-4 mr-2" />
+                                        Dịch tất cả Products EN → VI
+                                    </>
+                                )}
+                            </Button>
+                        </CardContent>
+                    </Card>
+
+                    {/* Translate Blog Posts */}
+                    <Card className="border-violet-500/30 bg-violet-500/5">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <BookOpen className="h-5 w-5 text-violet-500" />
+                                Dịch Blog Posts EN→VI
+                            </CardTitle>
+                            <CardDescription>
+                                Dịch tự động tiêu đề, nội dung, và mô tả blog từ tiếng Anh sang tiếng Việt.
+                                Chỉ dịch các bài viết chưa có nội dung tiếng Việt.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Button
+                                onClick={() => {
+                                    if (confirm('Dịch tự động tất cả Blog Posts sang tiếng Việt?')) {
+                                        translateBlogPosts.mutate();
+                                    }
+                                }}
+                                disabled={isAnyRunning}
+                                variant="outline"
+                                className="w-full border-violet-500/50 text-violet-600 hover:bg-violet-500/10"
+                                size="lg"
+                            >
+                                {translateBlogPosts.isPending ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                        Đang dịch blog...
+                                    </>
+                                ) : (
+                                    <>
+                                        <BookOpen className="h-4 w-4 mr-2" />
+                                        Dịch tất cả Blog EN → VI
+                                    </>
+                                )}
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
 
             {/* Import Log */}
             <Card>

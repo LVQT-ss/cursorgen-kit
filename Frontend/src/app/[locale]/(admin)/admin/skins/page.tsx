@@ -637,6 +637,19 @@ function PricingSettings() {
         onError: () => toast.error('Failed to recalculate prices'),
     });
 
+    // Assign estimated prices
+    const assignPrices = useMutation({
+        mutationFn: () => adminSkinsApi.assignEstimatedPrices(),
+        onSuccess: (data: any) => {
+            const updated = data?.updated ?? data?.data?.updated ?? '?';
+            const msg = data?.message ?? data?.data?.message ?? `Assigned estimated prices to ${updated} skins`;
+            toast.success(msg);
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-catalog'] });
+            queryClient.invalidateQueries({ queryKey: ['admin-skins-inventory'] });
+        },
+        onError: () => toast.error('Failed to assign estimated prices'),
+    });
+
     if (isLoadingSettings) {
         return (
             <div className="flex items-center justify-center py-12">
@@ -774,7 +787,7 @@ function PricingSettings() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        Apply the current markup percentage to all skins that have NOT been manually price-overridden. 
+                        Apply the current markup percentage to all skins that have NOT been manually price-overridden.
                         This will update selling prices and set skins as available.
                     </p>
                     <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3 text-sm text-yellow-600 dark:text-yellow-300">
@@ -798,6 +811,47 @@ function PricingSettings() {
                             <>
                                 <RefreshCw className="h-4 w-4 mr-2" />
                                 Recalculate All Prices ({markup}% markup)
+                            </>
+                        )}
+                    </Button>
+                </CardContent>
+            </Card>
+
+            {/* Assign Estimated Prices */}
+            <Card className="border-blue-500/30">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <DollarSign className="h-5 w-5 text-blue-500" />
+                        Assign Estimated Prices
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                        Assign estimated market prices to all skins that currently have no price, based on rarity, exterior, and StatTrak status.
+                        This is a fallback when Skinport API is geo-blocked.
+                    </p>
+                    <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 text-sm text-blue-600 dark:text-blue-300">
+                        💡 This only affects skins with no market price (marketPriceVnd = 0 or null). Existing prices will NOT be overwritten.
+                        After assigning, selling prices will be auto-recalculated using the current markup.
+                    </div>
+                    <Button
+                        onClick={() => {
+                            if (confirm('Assign estimated prices to all skins without market price? This may take a moment.')) {
+                                assignPrices.mutate();
+                            }
+                        }}
+                        disabled={assignPrices.isPending}
+                        className="bg-blue-500 hover:bg-blue-600 text-white"
+                    >
+                        {assignPrices.isPending ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                Assigning prices...
+                            </>
+                        ) : (
+                            <>
+                                <DollarSign className="h-4 w-4 mr-2" />
+                                Assign Estimated Prices
                             </>
                         )}
                     </Button>
