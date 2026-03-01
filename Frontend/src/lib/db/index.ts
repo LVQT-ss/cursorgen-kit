@@ -20,12 +20,44 @@ export interface CachedProduct {
     name: string;
     nameVi?: string;
     nameEn?: string;
+    description?: string;
+    descriptionVi?: string;
+    descriptionEn?: string;
     price: number;
     originalPrice?: number;
     thumbnail?: string;
+    images?: string[];
+    image?: string;
+    status?: 'ACTIVE' | 'SOLD' | 'INACTIVE';
     categoryId: string;
     stockCount: number;
+    createdAt?: string;
     cachedAt: number;
+    parentProductId?: string;
+    // Stats fields (synced via spread operator from backend dump)
+    soldCount?: number;
+    viewCount?: number;
+    likeCount?: number;
+    averageRating?: number;
+    totalRatings?: number;
+    // Plan/children fields
+    children?: any[];
+    _count?: Record<string, number>;
+    // Embedded category with domain info (from backend include)
+    category?: {
+        id: string;
+        slugVi?: string;
+        slugEn?: string;
+        domainTypeId?: string;
+        domainType?: {
+            id: string;
+            code: string;
+            slugVi?: string;
+            slugEn?: string;
+            nameVi?: string;
+            nameEn?: string;
+        };
+    };
 }
 
 export interface CachedSkin {

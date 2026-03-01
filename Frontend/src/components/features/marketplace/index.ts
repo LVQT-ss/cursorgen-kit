@@ -7,3 +7,7 @@ export { InstantTopUpCard } from './InstantTopUpCard';
 export { SocialBoostCard } from './SocialBoostCard';
 export { SoftwareKeysCard } from './SoftwareKeysCard';
 export { TrustBadges } from './TrustBadges';
+export { PromoBanners } from './PromoBanners';
+export { FilterTags } from './FilterTags';
+export { default as CategoryGrid } from './CategoryGrid';
+export { WebDevCard } from './WebDevCard';

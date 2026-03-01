@@ -11,6 +11,8 @@ import { domainTypesApi } from '@/lib/api/domain-types.api';
 import { useCachedProducts } from '@/hooks/useCachedProducts';
 import { ProductGrid } from '@/components/features/product/ProductGrid';
 import { FilterDrawer } from '@/components/features/product/FilterDrawer';
+import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
+import { CrossDomainPromotion } from '@/components/features/product/CrossDomainPromotion';
 import { useRouteResolver } from '@/hooks/useRouteResolver';
 import { Button } from '@/components/ui/button';
 
@@ -518,6 +520,18 @@ export default function CategoryPage() {
                         )}
                   </motion.div>
 
+                  {/* Top Selling in this category - shown above product grid */}
+                  {domainCode && (
+                        <div className="mb-6">
+                              <TopSellingProducts
+                                    domainCode={domainCode}
+                                    categorySlug={categorySlug}
+                                    title={locale === 'vi' ? 'Bán chạy trong danh mục này' : 'Best Sellers in This Category'}
+                                    limit={10}
+                              />
+                        </div>
+                  )}
+
                   {/* Content based on domain type */}
                   <motion.div
                         initial={{ opacity: 0, y: 30 }}
@@ -611,6 +625,11 @@ export default function CategoryPage() {
                               </div>
                         )}
                   </motion.div>
+
+                  {/* Cross-domain promotion */}
+                  {domainCode && (
+                        <CrossDomainPromotion currentDomainCode={domainCode} limit={5} />
+                  )}
             </div>
       );
 }

@@ -1,6 +1,9 @@
 'use client';
 
+import { Suspense } from 'react';
 import { motion } from 'framer-motion';
+import { useLocale } from 'next-intl';
+import dynamic from 'next/dynamic';
 import {
     MarketplaceHeader,
     PremiumAccountsCard,
@@ -11,13 +14,43 @@ import {
     SoftwareKeysCard,
     SocialBoostCard,
     TrustBadges,
+    PromoBanners,
+    FilterTags,
+    WebDevCard,
 } from '@/components/features/marketplace';
+import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
+import { RecentlyViewedProducts } from '@/components/features/product/RecentlyViewedProducts';
+
+const HomeCategorySection = dynamic(
+    () => import('@/components/features/home/HomeCategorySection').then(mod => mod.HomeCategorySection),
+    { ssr: false }
+);
+
+const topSellingTexts = {
+    vi: {
+        topAccounts: 'Tài Khoản Bán Chạy',
+        topReroll: 'Acc Reroll Bán Chạy',
+        topAI: 'Tài Khoản AI Bán Chạy',
+        topServices: 'Dịch Vụ Bán Chạy',
+        topSkins: 'Skin Bán Chạy',
+    },
+    en: {
+        topAccounts: 'Top Selling Accounts',
+        topReroll: 'Top Selling Reroll Accounts',
+        topAI: 'Top Selling AI Accounts',
+        topServices: 'Top Selling Services',
+        topSkins: 'Top Selling Skins',
+    },
+};
 
 export function MarketplacePage() {
+    const locale = useLocale() as 'vi' | 'en';
+    const t = topSellingTexts[locale] || topSellingTexts.en;
+
     return (
         <div className="min-h-screen bg-background flex flex-col transition-colors">
-            {/* Marketplace Live Header */}
-            <MarketplaceHeader />
+            {/* Marketplace Live Header - hidden */}
+            {/* <MarketplaceHeader /> */}
 
             {/* Main Content */}
             <div className="container py-2 lg:py-4 flex-1">
@@ -63,12 +96,67 @@ export function MarketplacePage() {
                         <SocialBoostCard />
                     </div>
                     <div className="col-span-2 lg:col-span-1">
-                        {/* Placeholder for future card */}
-                        <div className="rounded-lg lg:rounded-2xl bg-card border border-border p-3 lg:p-4 h-full flex items-center justify-center">
-                            <span className="text-muted-foreground text-xs lg:text-sm">More coming soon...</span>
-                        </div>
+                        <WebDevCard />
                     </div>
                 </motion.section>
+
+                {/* Promo Banners - Spotify, Netflix, ChatGPT, Gift Card */}
+                <motion.section
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.3 }}
+                    className="mt-2 lg:mt-4"
+                >
+                    <PromoBanners />
+                </motion.section>
+
+                {/* Category Section - Sidebar + 3 Columns */}
+                <Suspense fallback={null}>
+                    <HomeCategorySection />
+                </Suspense>
+
+                {/* Filter Tags - Quick access filters */}
+                <motion.section
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: 0.4 }}
+                    className="mt-4 lg:mt-6"
+                >
+                    <FilterTags />
+                </motion.section>
+            </div>
+
+            {/* Top Selling Products by Domain & Category */}
+            <div className="container pb-4 lg:pb-8">
+                {/* Recently Viewed - shown first if user has history */}
+                <RecentlyViewedProducts limit={10} />
+                <TopSellingProducts
+                    domainCode="ACCOUNT"
+                    title={t.topAccounts}
+                    viewAllHref={`/${locale}/accounts`}
+                />
+                <TopSellingProducts
+                    domainCode="ACCOUNT"
+                    categorySlug="reroll-accounts"
+                    title={t.topReroll}
+                    viewAllHref={`/${locale}/accounts/reroll-accounts`}
+                />
+                <TopSellingProducts
+                    domainCode="ACCOUNT"
+                    categorySlug="ai-accounts"
+                    title={t.topAI}
+                    viewAllHref={`/${locale}/accounts/ai-accounts`}
+                />
+                <TopSellingProducts
+                    domainCode="SERVICE"
+                    title={t.topServices}
+                    viewAllHref={`/${locale}/services`}
+                />
+                <TopSellingProducts
+                    domainCode="SKIN"
+                    title={t.topSkins}
+                    viewAllHref={`/${locale}/skins`}
+                />
             </div>
 
             {/* Trust Badges Footer */}

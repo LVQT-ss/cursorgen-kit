@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePathname, notFound } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -10,8 +10,12 @@ import { categoriesApi } from '@/lib/api/categories.api';
 import { productsApi } from '@/lib/api/products.api';
 import { servicesApi } from '@/lib/api/services.api';
 import { useRouteResolver } from '@/hooks/useRouteResolver';
+import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { TopupForm } from '@/components/features/services/TopupForm';
 import { ProductDetail } from '@/components/features/product/ProductDetail';
+import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
+import { RecentlyViewedProducts } from '@/components/features/product/RecentlyViewedProducts';
+import { CrossDomainPromotion } from '@/components/features/product/CrossDomainPromotion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,6 +61,12 @@ export function ProductDetailClient({ productSlug, initialProduct }: ProductDeta
 
       const domainCode = domainType?.code || category?.domainType?.code;
 
+      const crossDomainTexts = {
+            vi: { topSelling: 'Sản phẩm bán chạy cùng danh mục' },
+            en: { topSelling: 'Best Sellers in This Category' },
+      };
+      const ct = crossDomainTexts[locale as 'vi' | 'en'] || crossDomainTexts.en;
+
       return (
             <>
                   {/* Breadcrumb - shown for all types */}
@@ -76,11 +86,34 @@ export function ProductDetailClient({ productSlug, initialProduct }: ProductDeta
                         </nav>
                   </div>
 
+                  {/* Top selling in same category - right after breadcrumb, before product detail */}
+                  {domainCode && (
+                        <div className="container">
+                              <TopSellingProducts
+                                    domainCode={domainCode}
+                                    categorySlug={categorySlug}
+                                    title={ct.topSelling}
+                                    limit={5}
+                              />
+                        </div>
+                  )}
+
                   {/* Render based on domain type */}
                   {domainCode === 'ACCOUNT' && <AccountDetailView slug={productSlug} initialProduct={initialProduct} />}
                   {domainCode === 'SERVICE' && <ServiceDetailView slug={productSlug} />}
                   {domainCode === 'SKIN' && <SkinDetailView slug={productSlug} />}
                   {!domainCode && <LoadingView />}
+
+                  {/* Bottom sections: Recently Viewed + Cross-domain */}
+                  {domainCode && (
+                        <div className="container">
+                              {/* Recently viewed products */}
+                              <RecentlyViewedProducts excludeId={productSlug} limit={10} />
+
+                              {/* Cross-domain promotion */}
+                              <CrossDomainPromotion currentDomainCode={domainCode} limit={5} />
+                        </div>
+                  )}
             </>
       );
 }
@@ -98,6 +131,8 @@ function LoadingView() {
 }
 
 function AccountDetailView({ slug, initialProduct }: { slug: string; initialProduct?: any }) {
+      const { trackView } = useRecentlyViewed();
+
       // Map raw SSR product data to include computed fields (name, slug, description)
       const mapProduct = (p: any) => {
             if (!p) return p;
@@ -139,6 +174,13 @@ function AccountDetailView({ slug, initialProduct }: { slug: string; initialProd
 
       // Handle potential double wrapping from API response or ISR initial data
       const product = data?.data?.data ? data.data.data : (data?.data || data);
+
+      // Track this product as recently viewed
+      useEffect(() => {
+            if (product?.id) {
+                  trackView(product.id);
+            }
+      }, [product?.id, trackView]);
 
       if (!product || (!product.name && !product.nameVi && !product.nameEn)) {
             return (

@@ -8,7 +8,13 @@ import Link from 'next/link';
 import { ChevronRight, Package, Wrench, Palette } from 'lucide-react';
 import { domainTypesApi } from '@/lib/api/domain-types.api';
 import { ServiceOrderForm } from '@/components/features/services/ServiceOrderForm';
+import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
 import { useRouteResolver } from '@/hooks/useRouteResolver';
+
+const topSellingTexts = {
+      vi: 'San pham ban chay',
+      en: 'Best Sellers',
+};
 
 export default function DomainPage() {
       const pathname = usePathname();
@@ -172,6 +178,12 @@ export default function DomainPage() {
                               <p className="text-sm text-muted-foreground/70 mt-1">Check back later for new items.</p>
                         </div>
                   )}
+
+                  {/* Top Selling Products for this domain */}
+                  <TopSellingProducts
+                        domainCode={domainType.code}
+                        title={topSellingTexts[locale as 'vi' | 'en'] || topSellingTexts.en}
+                  />
             </div>
       );
 }

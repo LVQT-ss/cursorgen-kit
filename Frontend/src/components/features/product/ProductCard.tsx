@@ -86,14 +86,6 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     // Show "Hot" badge if viewCount > 100
     const isHot = (product.viewCount || 0) > 100;
 
-    // Format sold count
-    const formatSoldCount = (count: number) => {
-        if (count >= 1000) {
-            return `${(count / 1000).toFixed(1)}k`;
-        }
-        return String(count);
-    };
-
     // Simple price formatter
     const formatPrice = (price: number) => {
         return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
@@ -104,7 +96,6 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
         product.thumbnail || product.image || product.images?.[0] || PLACEHOLDER_IMAGE
     );
 
-    const soldCount = product.soldCount || product._count?.orderItems || 0;
     const viewCount = product.viewCount || 0;
     const likeCount = product.likeCount || 0;
 
@@ -150,8 +141,8 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     }, [isOutOfStock, addItem, cartProduct]);
 
     return (
-        <Link href={productUrl} className="block">
-            <div className="group bg-white dark:bg-card rounded-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5 border border-border/50">
+        <Link href={productUrl} className="block h-full">
+            <div className="group h-full flex flex-col bg-white dark:bg-card rounded-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5 border border-border/50">
                 {/* Image Container */}
                 <div className={`relative aspect-video overflow-hidden ${isLogoProduct ? 'bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900' : 'bg-muted'}`}>
                     <Image
@@ -208,7 +199,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                 </div>
 
                 {/* Content */}
-                <div className="p-2">
+                <div className="p-2 flex flex-col flex-1">
                     {/* Product Name */}
                     <h3 className="text-xs sm:text-sm font-normal line-clamp-2 min-h-[2.5rem] leading-tight text-foreground mb-1">
                         {product.name}
@@ -238,7 +229,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
 
 
                     {/* Price Row + Add to Cart */}
-                    <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center justify-between gap-1 mt-auto">
                         <div className="flex items-baseline gap-1 flex-wrap min-w-0">
                             <span className="text-[#ee4d2d] font-bold text-sm sm:text-base">
                                 {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
@@ -261,13 +252,6 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                             <ShoppingCart className="w-3.5 h-3.5" />
                         </button>
                     </div>
-
-                    {/* Sold Count */}
-                    {soldCount > 0 && (
-                        <div className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
-                            {t.sold} {formatSoldCount(soldCount)}
-                        </div>
-                    )}
                 </div>
             </div>
         </Link>
