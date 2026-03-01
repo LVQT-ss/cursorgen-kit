@@ -11,32 +11,75 @@ export class ReactionsService {
     // ============================================
 
     /**
-     * Get all product IDs in the same family (parent + children)
-     * This allows purchase check to work across plans
+     * Get all product IDs in the same family (parent + children + sibling variants)
+     * This allows purchase check to work across plans AND sibling variants
      */
     private async getProductFamilyIds(productId: string): Promise<string[]> {
         const product = await this.prisma.product.findUnique({
             where: { id: productId },
-            select: { id: true, parentProductId: true },
+            select: { id: true, parentProductId: true, nameVi: true, nameEn: true, categoryId: true },
         });
 
         if (!product) return [productId];
 
+        const ids = new Set<string>([productId]);
+
         // If this is a child, get parent and all siblings
         if (product.parentProductId) {
+            ids.add(product.parentProductId);
             const siblings = await this.prisma.product.findMany({
                 where: { parentProductId: product.parentProductId },
                 select: { id: true },
             });
-            return [product.parentProductId, ...siblings.map(s => s.id)];
+            siblings.forEach(s => ids.add(s.id));
+        } else {
+            // If this is a parent, get all children
+            const children = await this.prisma.product.findMany({
+                where: { parentProductId: productId },
+                select: { id: true },
+            });
+            children.forEach(c => ids.add(c.id));
         }
 
-        // If this is a parent, get all children
-        const children = await this.prisma.product.findMany({
-            where: { parentProductId: productId },
-            select: { id: true },
-        });
-        return [productId, ...children.map(c => c.id)];
+        // Also include sibling variants (same base name, same category)
+        const baseName = this.extractBaseName(product.nameVi || product.nameEn || '');
+        if (baseName && baseName.length >= 3) {
+            const siblingVariants = await this.prisma.product.findMany({
+                where: {
+                    categoryId: product.categoryId,
+                    id: { not: productId },
+                    parentProductId: null,
+                    OR: [
+                        { nameVi: { contains: baseName, mode: 'insensitive' } },
+                        { nameEn: { contains: baseName, mode: 'insensitive' } },
+                    ],
+                },
+                select: { id: true, nameVi: true, nameEn: true },
+            });
+            siblingVariants
+                .filter(s => this.extractBaseName(s.nameVi || s.nameEn || '') === baseName)
+                .forEach(s => ids.add(s.id));
+        }
+
+        return Array.from(ids);
+    }
+
+    /**
+     * Extract base product name (shared with ProductsService logic)
+     */
+    private extractBaseName(name: string): string {
+        return name
+            .replace(/\s*\([^)]*\)\s*$/g, '')
+            .replace(/^(Nâng cấp|Tài khoản)\s+/i, '')
+            .replace(/^(Upgrade|Account)\s+/i, '')
+            .replace(/\s+\d+\s*(ngày|tháng|năm|thang|nam|ngay)\b.*$/i, '')
+            .replace(/\s+v[iĩ]nh vi[eễ]n\b.*$/i, '')
+            .replace(/\s+\d+\s*(days?|months?|years?|mo)\b.*$/i, '')
+            .replace(/\s+lifetime\b.*$/i, '')
+            .replace(/\s*-\s*(Dùng chung|Dùng riêng|Shared|Private)\s*$/i, '')
+            .replace(/\s+chính chủ\s*$/i, '')
+            .replace(/[\s-]+$/, '')
+            .trim();
     }
 
     /**

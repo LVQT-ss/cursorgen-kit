@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -27,6 +28,7 @@ const formatPrice = (price: number) =>
 
 export function ProductDetail({ product }: ProductDetailProps) {
     const locale = useLocale();
+    const router = useRouter();
     const [selectedImage, setSelectedImage] = useState(0);
     const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
     const [likeInfo, setLikeInfo] = useState({
@@ -571,6 +573,42 @@ export function ProductDetail({ product }: ProductDetailProps) {
                             size="sm"
                         />
                     </div>
+
+                    {/* ====== SIBLING VARIANT SELECTOR ====== */}
+                    {product.siblingVariants && product.siblingVariants.length > 0 && (
+                        <div className="space-y-2">
+                            <h3 className="font-semibold text-sm flex items-center gap-1.5">
+                                <Tag className="w-4 h-4" />
+                                {locale === 'vi' ? 'Chọn gói:' : 'Select Option:'}
+                            </h3>
+                            <div className="flex flex-wrap gap-2">
+                                {/* Current product (active) */}
+                                <button
+                                    className="px-3 py-2 rounded-lg border-2 border-primary bg-primary/10 text-primary font-medium text-sm transition-all"
+                                >
+                                    <div className="text-xs font-semibold">{locale === 'vi' ? (product.planNameVi || product.nameVi || product.name) : (product.planNameEn || product.nameEn || product.name)}</div>
+                                    <div className="text-xs font-bold mt-0.5">{formatPrice(product.price)}</div>
+                                </button>
+                                {/* Sibling variants */}
+                                {product.siblingVariants.map((variant: any) => {
+                                    const variantSlug = locale === 'vi' ? (variant.slugVi || variant.slug) : (variant.slugEn || variant.slug);
+                                    const categorySlug = product.category?.slugEn || product.category?.slugVi || '';
+                                    const domainSlug = product.category?.domainType?.slugEn || product.category?.domainType?.slugVi || 'accounts';
+                                    const href = `/${locale}/${domainSlug}/${categorySlug}/${variantSlug}`;
+                                    return (
+                                        <button
+                                            key={variant.id}
+                                            onClick={() => router.push(href)}
+                                            className="px-3 py-2 rounded-lg border-2 border-border hover:border-primary/50 hover:bg-muted/50 text-sm transition-all"
+                                        >
+                                            <div className="text-xs font-medium">{locale === 'vi' ? (variant.planNameVi || variant.nameVi || variant.name) : (variant.planNameEn || variant.nameEn || variant.name)}</div>
+                                            <div className="text-xs font-bold mt-0.5 text-primary">{formatPrice(variant.price)}</div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
 
                     {/* Plan Selector */}
                     {product.children && product.children.length > 0 && (

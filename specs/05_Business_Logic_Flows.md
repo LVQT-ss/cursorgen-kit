@@ -1976,5 +1976,127 @@ getRequiredPermission(pathname): string | null
 
 ---
 
-*Document version: 1.1*
+## FLOW 11: Service Project Lifecycle (WEBAPP: Fix Code / Web Dev / App)
+
+### Overview
+
+Flow quản lý dự án WEBAPP giá trị cao (3M-80M VND) với deposit payment, milestone tracking, revision policy, và in-app communication.
+
+### Full Flow Diagram
+
+```
+Customer                          System                           Admin
+   |                                |                                |
+   |-- 1. Submit Requirement ------>|                                |
+   |                                |-- Create PENDING project ----->|
+   |                                |-- Notification --------------->|
+   |                                |                                |
+   |                                |<-- 2. Review + Send Quote -----|
+   |<-- Quote notification ---------|                                |
+   |                                |   Status: QUOTED               |
+   |                                |                                |
+   |-- 3. Pay Deposit ------------->|                                |
+   |                                |-- Deduct wallet                |
+   |                                |-- Status: DEPOSIT_PAID ------->|
+   |                                |                                |
+   |                                |<-- 4. Start Work --------------|
+   |                                |   Status: IN_PROGRESS          |
+   |                                |                                |
+   |                                |<-- 5. Update Progress ---------|
+   |<-- Progress notification ------|   progressPercent: 0-100%      |
+   |                                |                                |
+   |                                |<-- 6. Send for Review ---------|
+   |<-- Review notification --------|   Status: REVIEW               |
+   |                                |                                |
+   |-- 7a. Approve delivery ------->|                                |
+   |                                |   Status: FINAL_PAYMENT        |
+   |-- 8. Pay final amount -------->|                                |
+   |                                |-- Deduct wallet                |
+   |                                |   Status: COMPLETED            |
+   |                                |                                |
+   |-- 7b. Request revision ------->|                                |
+   |                                |   Status: REVISION             |
+   |                                |   revisionCount++              |
+   |                                |<-- Fix + Resubmit -------------|
+   |                                |   Status: REVIEW (loop)        |
+```
+
+### Payment Tier Logic (Backend: calculatePaymentTier)
+
+| Tier | Price Range | Deposit | Milestone | Final |
+|------|------------|---------|-----------|-------|
+| BASIC | < 5M VND | 100% upfront | - | 0% |
+| STANDARD | 5M-30M VND | 30% | - | 70% |
+| PREMIUM | > 30M VND | 20% | 40% | 40% |
+
+### Status Transitions (Backend: ALLOWED_TRANSITIONS)
+
+```
+PENDING       -> QUOTED, CANCELLED
+QUOTED        -> DEPOSIT_PAID, CANCELLED
+DEPOSIT_PAID  -> IN_PROGRESS
+IN_PROGRESS   -> MILESTONE_REVIEW, REVIEW, CANCELLED
+MILESTONE_REVIEW -> IN_PROGRESS
+REVIEW        -> REVISION, FINAL_PAYMENT
+REVISION      -> REVIEW
+FINAL_PAYMENT -> COMPLETED
+COMPLETED     -> (terminal)
+CANCELLED     -> (terminal)
+```
+
+### Revision Policy
+
+- 3 free revisions per project (configurable per project)
+- Each revision must include specific change description
+- Minor changes only; major changes require new quotation
+- Admin has 48h to address each revision
+
+### Auto System Messages
+
+System automatically creates messages in project chat for:
+- Project submission
+- Quote sent (with price breakdown)
+- Deposit paid
+- Status changes
+- Revision requests (with revision count)
+- Final payment completion
+
+### Cancellation & Refund
+
+- Before work starts: Full deposit refund possible
+- After work starts: No refund (admin discretion on partial refund)
+- Customer no-response 14 days: Auto-cancel eligible
+- Admin can specify custom refund amount
+
+### Data Model
+
+ServiceProject lưu `serviceType` (String: `CODE_FIX` / `WEB_DEV` / `MOBILE_APP`) trực tiếp trong model, **KHÔNG** dùng `serviceId` hay relation tới `GameTopupService`. Hai hệ thống Topup và WEBAPP Service hoàn toàn tách biệt.
+
+### Entry Point cho khách đặt hàng
+
+Trang domain WEBAPP (ví dụ `/lam-web`) hiện mục "Đặt dịch vụ ngay" với 3 nút:
+- Đặt làm Website → `/service-projects/new?type=WEB_DEV`
+- Đặt sửa Code / AI → `/service-projects/new?type=CODE_FIX`
+- Đặt làm App → `/service-projects/new?type=MOBILE_APP`
+
+URL param `?type=` tự động chọn dịch vụ và nhảy thẳng tới bước 2 (điền requirement).
+
+### Files liên quan
+
+| File | Vai trò |
+|------|---------|
+| `Backend/src/modules/service-projects/service-projects.service.ts` | Business logic, payment tier, status transitions |
+| `Backend/src/modules/service-projects/service-projects.controller.ts` | REST API endpoints (customer + admin) |
+| `Backend/prisma/schema.prisma` | ServiceProject model (field `serviceType` String) |
+| `Frontend/src/lib/api/service-projects.api.ts` | API client |
+| `Frontend/src/app/[locale]/(admin)/admin/service-projects/page.tsx` | Admin list page |
+| `Frontend/src/app/[locale]/(admin)/admin/service-projects/[id]/page.tsx` | Admin detail page |
+| `Frontend/src/app/[locale]/(main)/(dashboard)/service-projects/page.tsx` | Customer project list ("Đơn dịch vụ WEBAPP") |
+| `Frontend/src/app/[locale]/(main)/(dashboard)/service-projects/[id]/page.tsx` | Customer project detail |
+| `Frontend/src/app/[locale]/(main)/(dashboard)/service-projects/new/page.tsx` | Form đặt dịch vụ mới (thay thế ServiceProjectForm.tsx cũ) |
+| `Frontend/src/app/[locale]/(main)/[domainSlug]/page.tsx` | Trang domain hiện CTA đặt dịch vụ WEBAPP |
+
+---
+
+*Document version: 1.3*
 *Last updated: 2026-02-27*

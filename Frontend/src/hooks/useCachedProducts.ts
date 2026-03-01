@@ -100,9 +100,9 @@ export function useCachedProducts(filters: ProductFilters) {
                 break;
             case 'rating':
                 results.sort((a, b) => {
-                    const aScore = a.gameInfo?.metacriticScore || a.gameInfo?.metacritic || 0;
-                    const bScore = b.gameInfo?.metacriticScore || b.gameInfo?.metacritic || 0;
-                    return bScore - aScore;
+                    const aRating = a.averageRating || 0;
+                    const bRating = b.averageRating || 0;
+                    return bRating - aRating;
                 });
                 break;
             case 'newest':

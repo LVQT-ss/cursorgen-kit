@@ -44,6 +44,7 @@ export class ReactionsController {
      * GET /products/:productId/likes
      */
     @Get('likes')
+    @UseGuards(JwtAuthGuard)
     @Public()
     async getLikeInfo(
         @Param('productId') productId: string,
@@ -76,6 +77,7 @@ export class ReactionsController {
      * GET /products/:productId/comments
      */
     @Get('comments')
+    @UseGuards(JwtAuthGuard)
     @Public()
     async getComments(
         @Param('productId') productId: string,

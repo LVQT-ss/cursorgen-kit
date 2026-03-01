@@ -96,6 +96,26 @@ enum WithdrawStatus {
   REJECTED
 }
 
+enum ServiceProjectStatus {
+  PENDING
+  QUOTED
+  DEPOSIT_PAID
+  IN_PROGRESS
+  MILESTONE_REVIEW
+  REVIEW
+  REVISION
+  FINAL_PAYMENT
+  COMPLETED
+  CANCELLED
+}
+
+enum ServiceProjectTier {
+  BASIC
+  STANDARD
+  PREMIUM
+  CUSTOM
+}
+
 enum Language {
   VI
   EN
@@ -137,6 +157,7 @@ enum ResourceType {
   REFUND_REPORT
   TOPUP_REQUEST
   SKIN_TRADE_REQUEST
+  SERVICE_PROJECT
 }
 
 // ============================================
@@ -208,6 +229,7 @@ model User {
   productLikes       ProductLike[]
   productComments    ProductComment[]
   settingUpdates     SystemSetting[]     @relation("SettingUpdates")
+  serviceProjects    ServiceProject[]
 
   @@index([email])
   @@index([status])
@@ -491,8 +513,12 @@ model Payment {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
+  // Service Project payment
+  serviceProjectId String? @map("service_project_id")
+
   order              Order?              @relation(fields: [orderId], references: [id])
   user               User                @relation(fields: [userId], references: [id])
+  serviceProject     ServiceProject?     @relation("ServiceProjectPayments", fields: [serviceProjectId], references: [id])
   refundReports      RefundReport[]
   walletTransactions WalletTransaction[]
 
@@ -501,6 +527,7 @@ model Payment {
   @@index([status])
   @@index([payosOrderCode])
   @@index([paypalOrderId])
+  @@index([serviceProjectId])
   @@map("payments")
 }
 
@@ -1131,6 +1158,116 @@ model SystemSetting {
   @@index([category])
   @@index([isPublic])
   @@map("system_settings")
+}
+
+// ============================================
+// SERVICE PROJECTS (Web Dev / Fix Code / App)
+// ============================================
+
+model ServiceProject {
+  id            String @id @default(cuid())
+  projectNumber String @unique @map("project_number") // "WP-20260227-001"
+  userId        String @map("user_id")
+  serviceType   String @map("service_type") // CODE_FIX, WEB_DEV, MOBILE_APP
+
+  // Tier & Pricing
+  tier            ServiceProjectTier @default(BASIC)
+  tierLabel       String?            @map("tier_label") // "Basic", "Standard", "Premium"
+  quotedPrice     Decimal            @map("quoted_price") @db.Decimal(15, 2)
+  currency        String             @default("VND")
+  depositPercent  Int                @map("deposit_percent") // 20, 30, or 100
+  depositAmount   Decimal            @map("deposit_amount") @db.Decimal(15, 2)
+  milestoneAmount Decimal?           @map("milestone_amount") @db.Decimal(15, 2)
+  finalAmount     Decimal            @map("final_amount") @db.Decimal(15, 2)
+
+  // Payment tracking
+  depositPaidAt   DateTime? @map("deposit_paid_at")
+  milestonePaidAt DateTime? @map("milestone_paid_at")
+  finalPaidAt     DateTime? @map("final_paid_at")
+
+  // Requirement (flexible JSON per service type)
+  requirements Json // Stores the full requirement form data
+
+  // Status
+  status ServiceProjectStatus @default(PENDING)
+
+  // Progress
+  progressPercent Int     @default(0) @map("progress_percent") // 0-100
+  progressNote    String? @map("progress_note") @db.Text
+
+  // Timeline
+  estimatedDays     Int?      @map("estimated_days")
+  estimatedDelivery DateTime? @map("estimated_delivery")
+  startedAt         DateTime? @map("started_at")
+  actualDelivery    DateTime? @map("actual_delivery")
+
+  // Revision tracking
+  revisionCount    Int @default(0) @map("revision_count")
+  maxFreeRevisions Int @default(3) @map("max_free_revisions")
+
+  // Delivery
+  deliveryUrl   String? @map("delivery_url") @db.Text
+  deliveryFiles Json?   @map("delivery_files") // [{name, url, size, uploadedAt}]
+  deliveryNote  String? @map("delivery_note") @db.Text
+
+  // Admin management
+  assignedTo String? @map("assigned_to")
+  adminNote  String? @map("admin_note") @db.Text
+
+  // Customer feedback
+  customerRating  Int?    @map("customer_rating") // 1-5 stars
+  customerReview  String? @map("customer_review") @db.Text
+
+  // Cancellation
+  cancelledAt  DateTime? @map("cancelled_at")
+  cancelReason String?   @map("cancel_reason") @db.Text
+  refundAmount Decimal?  @map("refund_amount") @db.Decimal(15, 2)
+
+  // Slot management
+  priority Int @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user     User @relation(fields: [userId], references: [id])
+  messages ServiceProjectMessage[]
+  payments Payment[]        @relation("ServiceProjectPayments")
+
+  @@index([projectNumber])
+  @@index([userId])
+  @@index([serviceType])
+  @@index([status])
+  @@index([assignedTo])
+  @@index([createdAt])
+  @@map("service_projects")
+}
+
+model ServiceProjectMessage {
+  id        String @id @default(cuid())
+  projectId String @map("project_id")
+  senderId  String @map("sender_id")
+  senderType String @map("sender_type") // "CUSTOMER", "ADMIN", "SYSTEM"
+
+  content     String  @db.Text
+  contentType String  @default("TEXT") @map("content_type") // TEXT, FILE, IMAGE, STATUS_UPDATE
+  attachments Json?   // [{name, url, size, type}]
+
+  // For status update messages
+  statusFrom String? @map("status_from")
+  statusTo   String? @map("status_to")
+
+  isRead Boolean   @default(false) @map("is_read")
+  readAt DateTime? @map("read_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project ServiceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@map("service_project_messages")
 }
 
 // ============================================

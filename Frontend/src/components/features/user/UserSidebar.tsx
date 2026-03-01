@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, CreditCard, ShoppingBag, Heart, LayoutDashboard, Zap, Gamepad2, Bell } from 'lucide-react';
+import { User, CreditCard, ShoppingBag, Heart, LayoutDashboard, Zap, Gamepad2, Bell, Briefcase } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +41,12 @@ const navItems = [
         titleEn: 'Orders',
         href: '/orders',
         icon: ShoppingBag,
+    },
+    {
+        titleVi: 'Đơn dịch vụ WEBAPP',
+        titleEn: 'WEBAPP Orders',
+        href: '/service-projects',
+        icon: Briefcase,
     },
     {
         titleVi: 'Nạp tiền',

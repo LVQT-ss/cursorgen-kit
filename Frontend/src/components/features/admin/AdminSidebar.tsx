@@ -22,7 +22,8 @@ import {
     MessageCircle,
     Shield,
     Gift,
-    Download
+    Download,
+    Briefcase
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -141,6 +142,12 @@ const allNavItems: NavItem[] = [
                 icon: Zap,
             },
         ],
+    },
+    {
+        title: 'Service Projects',
+        href: '/admin/service-projects',
+        icon: Briefcase,
+        key: 'service_projects'
     },
     {
         title: 'Withdrawals',

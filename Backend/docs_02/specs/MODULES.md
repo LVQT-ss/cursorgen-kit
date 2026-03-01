@@ -2756,4 +2756,82 @@ interface PricingOption {
 
 ---
 
+## ServiceProjects Module (`service-projects/`)
+
+Module quản lý dự án WEBAPP (Fix Code, Web Development, Mobile App) với flow đặt hàng, báo giá, thanh toán cọc, thực hiện, review, và giao hàng.
+
+### Files
+
+| File | Vai trò |
+|------|---------|
+| `service-projects.controller.ts` | REST endpoints cho customer + admin |
+| `service-projects.service.ts` | Business logic (CRUD, status transitions, payment) |
+| `service-projects.module.ts` | NestJS module registration |
+| `dto/create-project.dto.ts` | Customer order submission DTO |
+| `dto/update-project.dto.ts` | Admin update DTOs (quote, progress, delivery, status, cancel) |
+| `dto/project-filter.dto.ts` | Admin filter/pagination DTO |
+| `dto/create-message.dto.ts` | Project chat message DTO |
+
+### Database Models
+
+**ServiceProject** - Main project model with:
+- `serviceType`: String trực tiếp (`CODE_FIX`, `WEB_DEV`, `MOBILE_APP`) - KHÔNG liên kết GameTopupService
+- `projectNumber`: Format `WP-YYYYMMDD-NNN`
+- `tier` / `tierLabel`: BASIC / STANDARD / PREMIUM / CUSTOM
+- Payment tracking: `quotedPrice`, `depositAmount`, `milestoneAmount`, `finalAmount`
+- Progress: `progressPercent`, `progressNote`, `estimatedDelivery`
+- Delivery: `deliveryUrl`, `deliveryFiles`, `deliveryNote`
+- Revision: `revisionCount`, `maxFreeRevisions` (default 3)
+- Customer feedback: `customerRating`, `customerReview`
+
+> **Lưu ý**: ServiceProject hoàn toàn tách biệt với GameTopupService/TopupRequest. Không dùng `serviceId` hay bất kỳ relation nào tới bảng Topup.
+
+**ServiceProjectMessage** - Project-specific chat with:
+- `senderType`: CUSTOMER / ADMIN / SYSTEM
+- `contentType`: TEXT / FILE / IMAGE / STATUS_UPDATE
+- `statusFrom` / `statusTo`: For system status change messages
+
+### Status Flow
+
+```
+PENDING -> QUOTED -> DEPOSIT_PAID -> IN_PROGRESS -> REVIEW -> FINAL_PAYMENT -> COMPLETED
+                                         |                       |
+                                   MILESTONE_REVIEW          REVISION
+                                         |
+                                     CANCELLED (from most states)
+```
+
+### Payment Tier Logic
+
+| Tier | Price Range | Deposit | Milestone | Final |
+|------|------------|---------|-----------|-------|
+| BASIC | < 5M VND | 100% | - | 0% |
+| STANDARD | 5M-30M VND | 30% | - | 70% |
+| PREMIUM | > 30M VND | 20% | 40% | 40% |
+
+### API Endpoints
+
+**Customer:**
+- `POST /service-projects` - Submit new project
+- `GET /service-projects` - List my projects
+- `GET /service-projects/:id` - Project detail with messages
+- `POST /service-projects/:id/messages` - Send message
+- `PATCH /service-projects/:id/approve` - Approve delivery/milestone
+- `PATCH /service-projects/:id/revision` - Request revision
+- `POST /service-projects/:id/pay-deposit` - Pay deposit
+- `POST /service-projects/:id/pay-final` - Pay final amount
+
+**Admin (ADMIN, SUPER_ADMIN):**
+- `GET /service-projects/admin/all` - List all with filters
+- `GET /service-projects/admin/stats` - Dashboard stats
+- `GET /service-projects/admin/:id` - Full project detail
+- `PATCH /service-projects/admin/:id/quote` - Send quotation
+- `PATCH /service-projects/admin/:id/status` - Update status
+- `PATCH /service-projects/admin/:id/progress` - Update progress
+- `PATCH /service-projects/admin/:id/delivery` - Upload deliverables
+- `POST /service-projects/admin/:id/messages` - Admin send message
+- `PATCH /service-projects/admin/:id/cancel` - Cancel with refund
+
+---
+
 *Last updated: 2026-02-27*

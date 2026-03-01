@@ -133,6 +133,11 @@ Mỗi permission hỗ trợ 2 mức độ:
 | `blog` | Quản lý blog/news |
 | `comments` | Quản lý đánh giá |
 
+#### 🌐 WEBAPP Services
+| Permission | Mô tả |
+|------------|-------|
+| `service_projects` | Quản lý đơn dịch vụ WEBAPP (Fix Code, Web Dev, Mobile App) |
+
 #### ⚙️ System
 | Permission | Mô tả |
 |------------|-------|
@@ -184,4 +189,17 @@ Dashboard hiển thị:
 
 ---
 
-*Xem thêm: [SETTINGS_GUIDE.md](./SETTINGS_GUIDE.md)*
+## Service Projects Permission
+
+Permission key: `service_projects`
+
+| Permission | Cho phép |
+|-----------|---------|
+| `service_projects:view` | Xem danh sách projects, xem chi tiết, xem chat |
+| `service_projects:edit` | Gửi quote, cập nhật status, progress, delivery, cancel |
+
+Trang Admin: `/admin/service-projects`
+
+---
+
+*Xem thêm: [SETTINGS_GUIDE.md](./SETTINGS_GUIDE.md) | [SERVICE_PROJECTS_GUIDE.md](./SERVICE_PROJECTS_GUIDE.md)*

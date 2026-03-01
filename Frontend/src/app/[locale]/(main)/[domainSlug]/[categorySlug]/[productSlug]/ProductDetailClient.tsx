@@ -109,6 +109,7 @@ function AccountDetailView({ slug, initialProduct }: { slug: string; initialProd
                   thumbnail: p.thumbnail || '/images/product-placeholder.png',
                   relatedProducts: p.relatedProducts ? p.relatedProducts.map(mapProduct) : [],
                   children: p.children ? p.children.map(mapProduct) : [],
+                  siblingVariants: p.siblingVariants ? p.siblingVariants.map(mapProduct) : [],
             };
       };
 

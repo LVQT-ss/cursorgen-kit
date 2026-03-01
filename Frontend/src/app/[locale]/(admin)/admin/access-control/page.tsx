@@ -107,6 +107,7 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
             { key: 'orders', label: 'Orders', description: 'Xem và xử lý đơn hàng game accounts', icon: ShoppingBag },
             { key: 'topup_orders', label: 'Service Orders', description: 'Xem và xử lý đơn topup/boosting/social', icon: ShoppingBag },
             { key: 'withdrawals', label: 'Withdrawals', description: 'Xử lý yêu cầu rút tiền từ ví', icon: ShoppingBag },
+            { key: 'service_projects', label: 'Service Projects', description: 'Quản lý dự án WEBAPP (Fix Code, Web, App)', icon: ShoppingBag },
             { key: 'deposit_promotions', label: 'Promotions', description: 'Quản lý khuyến mãi nạp tiền', icon: Gift },
         ],
     },

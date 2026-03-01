@@ -86,7 +86,14 @@ export class SyncService {
                         },
                         orderBy: { price: 'asc' },
                     },
-                    _count: { select: { accounts: true } } // needed for stock display
+                    _count: {
+                        select: {
+                            accounts: true,
+                            children: true,
+                            orderItems: true,
+                            comments: { where: { isApproved: true } },
+                        }
+                    }
                 }
             }),
             this.prisma.cs2Skin.findMany({
@@ -99,13 +106,36 @@ export class SyncService {
             })
         ]);
 
+        // Batch fetch average ratings for all products
+        const productIds = products.map(p => p.id);
+        const ratingAggregates = productIds.length > 0
+            ? await this.prisma.productComment.groupBy({
+                by: ['productId'],
+                where: {
+                    productId: { in: productIds },
+                    rating: { not: null },
+                    isApproved: true,
+                },
+                _avg: { rating: true },
+                _count: { rating: true },
+            })
+            : [];
+
+        const ratingMap = new Map(
+            ratingAggregates.map(r => [r.productId, {
+                averageRating: Math.round((r._avg.rating || 0) * 10) / 10,
+                totalRatings: r._count.rating,
+            }])
+        );
+
         return {
             version: Date.now(),
             categories,
             products: products.map(p => ({
                 ...p,
-                stockCount: p.stockCount || p._count.accounts, // Ensure stock is consistent
-                // Compact data if needed, but for now sending full object per user request
+                stockCount: p.stockCount || p._count.accounts,
+                averageRating: ratingMap.get(p.id)?.averageRating || 0,
+                totalRatings: ratingMap.get(p.id)?.totalRatings || 0,
             })),
             skins,
             topupServices,

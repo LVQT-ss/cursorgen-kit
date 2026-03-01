@@ -1787,4 +1787,64 @@ useEffect(() => {
 
 ---
 
+## Service Projects Architecture
+
+### Admin Routes
+
+| Route | Permission | Description |
+|-------|-----------|-------------|
+| `/admin/service-projects` | `service_projects` | Project list (table + kanban) with stats |
+| `/admin/service-projects/[id]` | `service_projects` | Project detail (timeline + chat + actions) |
+
+### Customer Dashboard Routes
+
+| Route | Auth | Description |
+|-------|------|-------------|
+| `/service-projects` | Required | Đơn dịch vụ WEBAPP (danh sách) |
+| `/service-projects/new` | Required | Form đặt dịch vụ (hỗ trợ `?type=WEB_DEV`) |
+| `/service-projects/[id]` | Required | Chi tiết đơn + chat + actions |
+
+### Entry Point từ trang chính
+
+| Route | Description |
+|-------|-------------|
+| `/lam-web` (domain WEBAPP) | Trang dịch vụ chính, hiện CTA "Đặt dịch vụ ngay" với 3 nút dẫn tới `/service-projects/new?type=...` |
+
+### Pages (không dùng component riêng)
+
+| Page | Path | Purpose |
+|------|------|---------|
+| Order form | `app/[locale]/(main)/(dashboard)/service-projects/new/page.tsx` | Form đặt dịch vụ 4 bước |
+
+> **Lưu ý**: `ServiceProjectForm.tsx` component cũ đã xóa, logic nằm trực tiếp trong `new/page.tsx`.
+
+### API Layer
+
+| File | Purpose |
+|------|---------|
+| `lib/api/service-projects.api.ts` | All service project API calls (customer + admin) |
+
+### Data Flow
+
+```
+Domain Page (Làm Website) -> /service-projects/new?type=WEB_DEV
+                                    |
+                        serviceProjectsApi.create() -> POST /service-projects
+                                                         |
+Admin List Page <- serviceProjectsApi.adminGetAll() <- GET /service-projects/admin/all
+                                                         |
+Admin Detail   <- serviceProjectsApi.adminGetProject() <- GET /service-projects/admin/:id
+    |-> Chat (adminSendMessage)
+    |-> Quote (adminSendQuote)
+    |-> Status (adminUpdateStatus)
+    |-> Progress (adminUpdateProgress)
+    |-> Delivery (adminUploadDelivery)
+```
+
+### Data Model
+
+ServiceProject dùng `serviceType` (String) trực tiếp, KHÔNG relation tới `GameTopupService`.
+
+---
+
 *Last updated: 2026-02-27*

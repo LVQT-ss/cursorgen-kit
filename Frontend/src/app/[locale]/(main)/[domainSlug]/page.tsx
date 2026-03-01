@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { ChevronRight, Package, Wrench, Palette } from 'lucide-react';
 import { domainTypesApi } from '@/lib/api/domain-types.api';
+import { ServiceOrderForm } from '@/components/features/services/ServiceOrderForm';
 import { useRouteResolver } from '@/hooks/useRouteResolver';
 
 export default function DomainPage() {
@@ -81,6 +82,18 @@ export default function DomainPage() {
                               </p>
                         )}
                   </motion.div>
+
+                  {/* WEBAPP: Embedded Service Order Form */}
+                  {domainType.code === 'WEBAPP' && (
+                        <motion.div
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 0.2 }}
+                              className="mb-8"
+                        >
+                              <ServiceOrderForm />
+                        </motion.div>
+                  )}
 
                   {/* Categories Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">

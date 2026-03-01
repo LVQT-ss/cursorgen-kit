@@ -38,6 +38,7 @@ import { MailModule } from './modules/mail/mail.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ImportModule } from './modules/import/import.module';
 import { TranslationModule } from './modules/translation/translation.module';
+import { ServiceProjectsModule } from './modules/service-projects/service-projects.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -190,6 +191,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Translation (Google Translate)
     TranslationModule,
+
+    // Service Projects (Web Dev / Fix Code / App)
+    ServiceProjectsModule,
   ],
   controllers: [AppController],
   providers: [

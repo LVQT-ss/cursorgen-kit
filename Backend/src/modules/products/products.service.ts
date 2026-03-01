@@ -240,7 +240,8 @@ export class ProductsService {
             select: {
               accounts: true,
               children: true, // Count variants/plans
-              orderItems: true // Count orders
+              orderItems: true, // Count orders
+              comments: { where: { isApproved: true } }, // Count approved comments
             },
           },
           children: {
@@ -270,8 +271,36 @@ export class ProductsService {
       this.prisma.product.count({ where }),
     ]);
 
+    // Batch fetch average ratings for all products in this page
+    const productIds = products.map(p => p.id);
+    const ratingAggregates = productIds.length > 0
+      ? await this.prisma.productComment.groupBy({
+        by: ['productId'],
+        where: {
+          productId: { in: productIds },
+          rating: { not: null },
+          isApproved: true,
+        },
+        _avg: { rating: true },
+        _count: { rating: true },
+      })
+      : [];
+
+    const ratingMap = new Map(
+      ratingAggregates.map(r => [r.productId, {
+        averageRating: Math.round((r._avg.rating || 0) * 10) / 10,
+        totalRatings: r._count.rating,
+      }])
+    );
+
+    const enrichedProducts = products.map(p => ({
+      ...p,
+      averageRating: ratingMap.get(p.id)?.averageRating || 0,
+      totalRatings: ratingMap.get(p.id)?.totalRatings || 0,
+    }));
+
     const result = {
-      data: products,
+      data: enrichedProducts,
       meta: {
         page: filters.page,
         limit: filters.limit,
@@ -404,11 +433,18 @@ export class ProductsService {
     // Increment view count via Redis (non-blocking)
     this.incrementViewCount(product.id).catch(() => { });
 
+    // ─── Sibling Variants (same base product name, different duration/plan) ───
+    const siblingVariants = await this.findSiblingVariants(product);
+
     // Fetch related products (same category) - only in non-cached path
     const relatedProducts = await this.prisma.product.findMany({
       where: {
         categoryId: product.categoryId,
         id: { not: product.id },
+        // Exclude sibling variants from related products to avoid duplication
+        ...(siblingVariants.length > 0
+          ? { id: { notIn: [product.id, ...siblingVariants.map(s => s.id)] } }
+          : { id: { not: product.id } }),
         parentProductId: null,
         status: ProductStatus.ACTIVE,
       },
@@ -434,6 +470,7 @@ export class ProductsService {
 
     const result = {
       ...product,
+      siblingVariants,
       relatedProducts,
     };
 
@@ -634,6 +671,83 @@ export class ProductsService {
     const prefix = name.substring(0, 3).toUpperCase();
     const timestamp = Date.now().toString().slice(-6);
     return `${prefix}-${timestamp}`;
+  }
+
+  /**
+   * Find sibling variants of a product based on shared base name.
+   * E.g., "CapCut Pro 28 ngày" → base = "CapCut Pro" → finds 7 ngày, 35 ngày, 6 tháng variants.
+   * Also handles prefix variations: "Nâng cấp Figma Edu 1 năm" ↔ "Tài khoản Figma Edu 1 năm"
+   */
+  private async findSiblingVariants(product: any) {
+    const baseName = this.extractBaseName(product.nameVi || product.nameEn || '');
+    if (!baseName || baseName.length < 3) return [];
+
+    // Use 'contains' to find products sharing the base name regardless of prefix
+    const candidates = await this.prisma.product.findMany({
+      where: {
+        categoryId: product.categoryId,
+        id: { not: product.id },
+        parentProductId: null,
+        status: ProductStatus.ACTIVE,
+        OR: [
+          { nameVi: { contains: baseName, mode: 'insensitive' } },
+          { nameEn: { contains: baseName, mode: 'insensitive' } },
+        ],
+      },
+      orderBy: { price: 'asc' },
+      select: {
+        id: true,
+        slugVi: true,
+        slugEn: true,
+        nameVi: true,
+        nameEn: true,
+        price: true,
+        originalPrice: true,
+        planType: true,
+        planNameVi: true,
+        planNameEn: true,
+        thumbnail: true,
+        status: true,
+      },
+    });
+
+    // Filter: only keep candidates whose own base name matches exactly
+    return candidates.filter(c => {
+      const cBase = this.extractBaseName(c.nameVi || c.nameEn || '');
+      return cBase === baseName;
+    });
+  }
+
+  /**
+   * Extract base product name by removing prefixes, suffixes, and durations.
+   * "Nâng cấp ChatGPT Plus 20$ 1 tháng" → "ChatGPT Plus 20$"
+   * "ChatGPT Plus 20$ 1 tháng - Dùng chung" → "ChatGPT Plus 20$"
+   * "CapCut Pro 28 ngày" → "CapCut Pro"
+   * "Tài khoản Figma Edu 1 năm" → "Figma Edu"
+   * "Adobe CC Full App 100GB 1 tháng (Code)" → "Adobe CC Full App 100GB"
+   */
+  private extractBaseName(name: string): string {
+    return name
+      // Remove parenthetical suffixes like "(Code)", "(gia hạn)", "(First Time)", "(đăng ký lần đầu)"
+      .replace(/\s*\([^)]*\)\s*$/g, '')
+      // Remove common Vietnamese prefixes: "Nâng cấp", "Tài khoản"
+      .replace(/^(Nâng cấp|Tài khoản)\s+/i, '')
+      // Remove common English prefixes: "Upgrade", "Account"
+      .replace(/^(Upgrade|Account)\s+/i, '')
+      // Remove Vietnamese duration suffixes: "1 tháng", "28 ngày", "1 năm"
+      .replace(/\s+\d+\s*(ngày|tháng|năm|thang|nam|ngay)\b.*$/i, '')
+      // Remove "vĩnh viễn" / "vinh vien"
+      .replace(/\s+v[iĩ]nh vi[eễ]n\b.*$/i, '')
+      // Remove English duration suffixes: "7 Days", "1 Month", "1 Year"
+      .replace(/\s+\d+\s*(days?|months?|years?|mo)\b.*$/i, '')
+      .replace(/\s+lifetime\b.*$/i, '')
+      // Remove trailing "- Dùng chung/riêng" or "- Shared/Private"
+      .replace(/\s*-\s*(Dùng chung|Dùng riêng|Shared|Private)\s*$/i, '')
+      // Remove trailing "chính chủ"
+      .replace(/\s+chính chủ\s*$/i, '')
+      // Remove trailing dashes and whitespace
+      .replace(/[\s-]+$/, '')
+      .trim();
   }
 
   // ============================================

@@ -2480,6 +2480,85 @@ Dashboard không còn luôn hiển thị — chỉ hiển thị khi có `dashboa
 | Users & Content | users, blog, comments |
 | System | settings |
 | Chat Support | chat:general, chat:order, chat:service:*, chat:domain:* |
+| Orders & Finance | service_projects (WEBAPP project management) |
+
+---
+
+## Service Projects Features
+
+### Admin Portal (`/admin/service-projects`)
+
+**List Page:**
+- 4 stats cards: Pending Review, In Progress, Awaiting Payment, Revenue This Month
+- Filter bar: search, status dropdown, service type, date range
+- Toggle between Table view and Kanban view
+- Table columns: Project#, Customer, Service, Price, Status, Progress, Created, Actions
+- Kanban columns: PENDING, QUOTED, DEPOSIT_PAID, IN_PROGRESS, REVIEW, COMPLETED
+- Pagination support
+
+**Detail Page (`/admin/service-projects/[id]`):**
+- Visual timeline stepper (7 steps from Submitted to Completed)
+- Left column (70%): Project chat with customer (real-time messaging, system messages)
+- Right column (30%): Info panels
+  - Customer info (name, email, phone)
+  - Requirements viewer (JSON key-value display)
+  - Pricing & Payment (deposit/milestone/final with paid status indicators)
+  - Progress editor (percent slider + note, save button)
+  - Delivery editor (preview URL, delivery note)
+  - Contextual action buttons per status
+
+**Admin Actions per Status:**
+| Status | Available Actions |
+|--------|------------------|
+| PENDING | Send Quote (price + days + note) |
+| DEPOSIT_PAID | Start Work |
+| IN_PROGRESS | Send for Review, Send Milestone |
+| REVISION | Resubmit Delivery (shows revision count) |
+| FINAL_PAYMENT | Waiting indicator |
+| Any (active) | Cancel with reason + optional refund |
+
+### Customer Pages
+
+**My Projects (`/dashboard/service-projects`):**
+- List of customer's projects with status badges, progress bars
+- Action-needed indicators (orange warning for states requiring customer action)
+- Click through to project detail
+
+**Project Detail (`/dashboard/service-projects/[id]`):**
+- Timeline stepper matching admin view
+- Action banners for each state:
+  - QUOTED: Pay Deposit button with price breakdown
+  - REVIEW: Approve / Request Revision buttons
+  - FINAL_PAYMENT: Pay & Complete button
+- Info cards: Quoted Price, Progress, Est. Delivery
+- Chat thread with admin
+- Revision dialog with note and counter
+
+### Order Form (`/service-projects/new` page)
+
+Entry points:
+- Trang domain "Làm Website" (`/lam-web`) hiện CTA "Đặt dịch vụ ngay" với 3 nút dẫn tới form
+- URL hỗ trợ query param `?type=WEB_DEV` / `CODE_FIX` / `MOBILE_APP` để tự chọn dịch vụ
+- Dashboard sidebar "Đơn dịch vụ WEBAPP" -> nút "Đặt dịch vụ mới"
+
+Multi-step form (4 steps):
+1. Chọn loại dịch vụ (3 card: Fix Code, Web Dev, Mobile App) + bảng giá tham khảo
+2. Dynamic requirement form per service type:
+   - **CODE_FIX**: Repository URL, branch, problem description, expected outcome, tech stack selector, priority, deadline
+   - **WEB_DEV**: Purpose, page count, feature selector, design reference, content ready, domain/hosting, deadline
+   - **MOBILE_APP**: Platform, app type, core features, design reference, backend needed, push notifications, deadline
+3. Review all information
+4. Terms & conditions acceptance + submit
+
+> **Lưu ý**: `ServiceProjectForm.tsx` component cũ đã xóa, thay bằng `service-projects/new/page.tsx`.
+
+### Data Model
+
+ServiceProject dùng `serviceType` (String: `CODE_FIX` / `WEB_DEV` / `MOBILE_APP`) trực tiếp, KHÔNG liên kết với `GameTopupService`. Hệ thống hoàn toàn tách biệt với Topup.
+
+### API Client (`service-projects.api.ts`)
+
+Centralized API module with methods for both customer and admin operations.
 
 ---
 

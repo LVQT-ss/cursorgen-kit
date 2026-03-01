@@ -93,6 +93,7 @@ export interface Product {
     stockCount?: number;
     createdAt: string;
     relatedProducts?: Product[];
+    siblingVariants?: Product[];
     // Plan fields
     planType?: string;
     planNameVi?: string;
@@ -104,11 +105,14 @@ export interface Product {
     likeCount?: number;
     viewCount?: number;
     soldCount?: number;
+    averageRating?: number;
+    totalRatings?: number;
     _count?: {
         plans?: number; // children
         accounts?: number;
         orderItems?: number; // orders
         children?: number; // raw prisma match
+        comments?: number; // approved comments
     }
 }
 
