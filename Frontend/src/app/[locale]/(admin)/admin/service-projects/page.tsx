@@ -21,7 +21,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }
     PENDING: { label: 'Pending Review', color: 'text-orange-700', bg: 'bg-orange-100 dark:bg-orange-900/30' },
     QUOTED: { label: 'Quoted', color: 'text-blue-700', bg: 'bg-blue-100 dark:bg-blue-900/30' },
     DEPOSIT_PAID: { label: 'Deposit Paid', color: 'text-cyan-700', bg: 'bg-cyan-100 dark:bg-cyan-900/30' },
-    IN_PROGRESS: { label: 'In Progress', color: 'text-indigo-700', bg: 'bg-indigo-100 dark:bg-indigo-900/30' },
+    IN_PROGRESS: { label: 'In Progress', color: 'text-sky-700', bg: 'bg-sky-100 dark:bg-sky-900/30' },
     MILESTONE_REVIEW: { label: 'Milestone Review', color: 'text-violet-700', bg: 'bg-violet-100 dark:bg-violet-900/30' },
     REVIEW: { label: 'Under Review', color: 'text-amber-700', bg: 'bg-amber-100 dark:bg-amber-900/30' },
     REVISION: { label: 'Revision', color: 'text-rose-700', bg: 'bg-rose-100 dark:bg-rose-900/30' },

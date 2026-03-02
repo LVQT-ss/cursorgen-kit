@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, Crown, Medal, Star, Flame, Zap } from 'lucide-react';
 import Link from 'next/link';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 interface LeaderboardEntry {
     userId: string;
@@ -36,10 +37,9 @@ const mockLeaderboardData: LeaderboardData = {
     ],
 };
 
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 
 export function LeaderboardBanner() {
+    const { formatPrice: formatCurrency } = useFormatPrice();
     // TODO: Replace with actual API call
     // const { data } = useQuery({
     //     queryKey: ['leaderboard-banner'],
@@ -83,7 +83,7 @@ export function LeaderboardBanner() {
 
     return (
         <Link href="/leaderboard" className="block cursor-pointer">
-            <div className="w-full bg-gradient-to-r from-[#6366F1]/5 via-[#6366F1]/10 to-[#6366F1]/5 dark:from-[#6366F1]/10 dark:via-[#6366F1]/20 dark:to-[#6366F1]/10 border-b border-[#E2E8F0] dark:border-[#27272A] overflow-hidden transition-colors hover:from-[#6366F1]/10 hover:via-[#6366F1]/15 hover:to-[#6366F1]/10 dark:hover:from-[#6366F1]/15 dark:hover:via-[#6366F1]/25 dark:hover:to-[#6366F1]/15">
+            <div className="w-full bg-gradient-to-r from-[#0EA5E9]/5 via-[#0EA5E9]/10 to-[#0EA5E9]/5 dark:from-[#0EA5E9]/10 dark:via-[#0EA5E9]/20 dark:to-[#0EA5E9]/10 border-b border-[#E2E8F0] dark:border-[#27272A] overflow-hidden transition-colors hover:from-[#0EA5E9]/10 hover:via-[#0EA5E9]/15 hover:to-[#0EA5E9]/10 dark:hover:from-[#0EA5E9]/15 dark:hover:via-[#0EA5E9]/25 dark:hover:to-[#0EA5E9]/15">
                 <div className="relative flex overflow-hidden">
                     <div className="animate-marquee flex whitespace-nowrap py-2">
                         {duplicatedItems.map((item, index) => {
@@ -96,7 +96,7 @@ export function LeaderboardBanner() {
                                     <Icon className={`h-4 w-4 ${item.iconColor}`} />
                                     <span className="text-xs text-[#64748B] dark:text-[#A1A1AA]">{item.label}</span>
                                     <span className="text-sm font-semibold text-[#1A1A1A] dark:text-white">{item.name}</span>
-                                    <span className="text-xs bg-[#6366F1]/10 dark:bg-[#6366F1]/20 text-[#6366F1] dark:text-[#818CF8] px-2 py-0.5 rounded-full font-medium">
+                                    <span className="text-xs bg-[#0EA5E9]/10 dark:bg-[#0EA5E9]/20 text-[#0EA5E9] dark:text-[#38BDF8] px-2 py-0.5 rounded-full font-medium">
                                         {item.value}
                                     </span>
                                 </div>

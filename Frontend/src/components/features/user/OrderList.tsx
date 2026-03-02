@@ -14,10 +14,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { Eye, Copy, Package, Clock, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Eye, Copy, Package, Clock, CheckCircle, XCircle, Loader2, RotateCcw } from 'lucide-react';
 import type { Order } from '@/types';
 import { toast } from 'sonner';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
+import { useLocale } from 'next-intl';
+import { RefundRequestDialog } from './RefundRequestDialog';
 
 interface OrderListProps {
     orders: Order[];
@@ -34,6 +36,17 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
 
 export function OrderList({ orders }: OrderListProps) {
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    const [refundOrder, setRefundOrder] = useState<Order | null>(null);
+    const { formatPrice: formatCurrency } = useFormatPrice();
+    const locale = useLocale();
+
+    const canRequestRefund = (order: Order) => {
+        if (order.status !== 'COMPLETED') return false;
+        if (order.refundReports?.some((r) => r.status === 'PENDING')) return false;
+        if (order.refundReports?.some((r) => r.status === 'COMPLETED')) return false;
+        const successPayment = order.payments?.find((p) => p.status === 'SUCCESS');
+        return !!successPayment;
+    };
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
@@ -225,6 +238,25 @@ export function OrderList({ orders }: OrderListProps) {
                                                         </p>
                                                     </div>
                                                 )}
+
+                                                {/* Refund button - only for COMPLETED orders without pending refund */}
+                                                {canRequestRefund(order) && (
+                                                    <>
+                                                        <Separator />
+                                                        <div className="flex justify-end">
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    setRefundOrder(order);
+                                                                }}
+                                                            >
+                                                                <RotateCcw className="w-4 h-4 mr-2" />
+                                                                {locale === 'vi' ? 'Yêu cầu hoàn tiền' : 'Request Refund'}
+                                                            </Button>
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
                                         </DialogContent>
                                     </Dialog>
@@ -234,6 +266,14 @@ export function OrderList({ orders }: OrderListProps) {
                     })}
                 </TableBody>
             </Table>
+
+            {refundOrder && (
+                <RefundRequestDialog
+                    order={refundOrder}
+                    open={!!refundOrder}
+                    onOpenChange={(open) => !open && setRefundOrder(null)}
+                />
+            )}
         </div>
     );
 }

@@ -14,6 +14,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { servicesApi } from '@/lib/api/services.api';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/auth.store';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 interface Props {
     skin: CachedSkin;
@@ -25,8 +26,7 @@ export function SkinCard({ skin }: Props) {
     const [open, setOpen] = useState(false);
     const [tradeLink, setTradeLink] = useState('');
 
-    const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+    const { formatPrice } = useFormatPrice();
 
     const getRarityColor = (rarity: string) => {
         switch (rarity) {

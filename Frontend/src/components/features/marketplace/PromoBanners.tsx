@@ -48,7 +48,7 @@ const promoBanners: PromoBanner[] = [
         subtitle: 'Steam/Google',
         price: 'Hot',
         icon: Gift,
-        gradient: 'from-[#6366F1] to-[#4F46E5]',
+        gradient: 'from-[#0EA5E9] to-[#0284C7]',
         href: '/giftcard',
     },
 ];

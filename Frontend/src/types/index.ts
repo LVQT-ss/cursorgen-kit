@@ -183,6 +183,7 @@ export interface Order {
     createdAt: string;
     items: OrderItem[];
     payments?: Payment[];
+    refundReports?: { id: string; status: string }[];
     note?: string;
     userId?: string;
 }

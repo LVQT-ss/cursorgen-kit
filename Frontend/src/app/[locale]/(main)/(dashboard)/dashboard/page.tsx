@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 // Stats Card Component
 function StatsCard({
@@ -73,6 +73,7 @@ function StatsCard({
 
 // Recent Order Item
 function RecentOrderItem({ order, locale }: { order: any; locale: string }) {
+    const { formatPrice: formatCurrency } = useFormatPrice();
     const statusColors: Record<string, string> = {
         COMPLETED: 'text-green-600 bg-green-100',
         PAID: 'text-blue-600 bg-blue-100',
@@ -105,6 +106,7 @@ function RecentOrderItem({ order, locale }: { order: any; locale: string }) {
 
 // Recent Topup Item
 function RecentTopupItem({ request, locale }: { request: any; locale: string }) {
+    const { formatPrice: formatCurrency } = useFormatPrice();
     const statusColors: Record<string, string> = {
         COMPLETED: 'text-green-600 bg-green-100',
         PROCESSING: 'text-blue-600 bg-blue-100',
@@ -137,6 +139,7 @@ function RecentTopupItem({ request, locale }: { request: any; locale: string }) 
 
 // Recent Skin Trade Item
 function RecentSkinItem({ request, locale }: { request: any; locale: string }) {
+    const { formatPrice: formatCurrency } = useFormatPrice();
     const statusColors: Record<string, string> = {
         COMPLETED: 'text-green-600 bg-green-100',
         PAID: 'text-blue-600 bg-blue-100',
@@ -170,6 +173,7 @@ function RecentSkinItem({ request, locale }: { request: any; locale: string }) {
 
 export default function DashboardPage() {
     const locale = useLocale();
+    const { formatPrice: formatCurrency } = useFormatPrice();
 
     // Fetch wallet stats
     const { data: walletStats, isLoading: isWalletLoading } = useQuery({

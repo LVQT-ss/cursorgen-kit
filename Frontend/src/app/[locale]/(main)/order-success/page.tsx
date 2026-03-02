@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { ordersApi } from '@/lib/api/orders.api';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { toast } from 'sonner';
 import type { Order } from '@/types';
 
@@ -19,6 +19,7 @@ export default function OrderSuccessPage() {
 
     const [order, setOrder] = useState<Order | null>(null);
     const [loading, setLoading] = useState(true);
+    const { formatPrice: formatCurrency } = useFormatPrice();
 
     useEffect(() => {
         if (orderNumber) {

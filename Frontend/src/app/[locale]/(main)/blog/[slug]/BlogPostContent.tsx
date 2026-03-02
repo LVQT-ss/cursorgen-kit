@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ArticleJsonLd, BreadcrumbJsonLd, calculateReadingTime } from '@/components/seo/JsonLd';
+import { ensureImgAlt } from '@/lib/utils';
 import { toast } from 'sonner';
 
 interface Props {
@@ -91,7 +92,11 @@ export function BlogPostContent({ slug, initialPost }: Props) {
     const categorySlug = post ? (isVi ? post.category?.slugVi : post.category?.slugEn) : '';
     const readingTime = content ? calculateReadingTime(content) : 3;
 
-    const processedContent = useMemo(() => content ? addIdsToHeadings(content) : '', [content]);
+    const processedContent = useMemo(() => {
+        if (!content) return '';
+        const withIds = addIdsToHeadings(content);
+        return ensureImgAlt(withIds, title || (isVi ? 'Bài viết DailyAcc247' : 'DailyAcc247 article'));
+    }, [content, title, isVi]);
     const tocItems = useMemo(() => content ? extractToc(processedContent) : [], [processedContent]);
 
     // Track active heading via IntersectionObserver

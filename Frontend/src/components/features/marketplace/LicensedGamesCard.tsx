@@ -13,7 +13,7 @@ interface GameItem {
 const games: GameItem[] = [
     { name: 'GTA V Premium', price: '99k', dotColor: '#EF4444' },
     { name: 'Rust Account', price: '149k', dotColor: '#F59E0B' },
-    { name: 'CSGO Prime', price: '79k', dotColor: '#6366F1' },
+    { name: 'CSGO Prime', price: '79k', dotColor: '#0EA5E9' },
 ];
 
 export function LicensedGamesCard() {
@@ -27,7 +27,7 @@ export function LicensedGamesCard() {
             {/* Header */}
             <div className="flex items-center justify-between mb-2 lg:mb-3">
                 <div className="flex items-center gap-1.5 lg:gap-2">
-                    <Gamepad2 className="w-3 h-3 lg:w-4 lg:h-4 text-[#6366F1]" />
+                    <Gamepad2 className="w-3 h-3 lg:w-4 lg:h-4 text-[#0EA5E9]" />
                     <h3 className="text-foreground text-[10px] lg:text-sm font-semibold">Game Bản Quyền</h3>
                 </div>
                 <span className="text-muted-foreground text-[8px] lg:text-xs">Best Price</span>

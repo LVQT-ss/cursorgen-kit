@@ -15,12 +15,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { User, LogOut, ShoppingBag, Wallet, ShieldAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { cn } from '@/lib/utils';
 
 export function UserMenu() {
     const { user, isAuthenticated, isHydrated, logout } = useAuthStore();
     const router = useRouter();
+    const { formatPrice: formatCurrency } = useFormatPrice();
 
     const handleLogout = () => {
         logout();

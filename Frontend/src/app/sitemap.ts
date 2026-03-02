@@ -1,9 +1,32 @@
 import { MetadataRoute } from 'next';
 import { productsApi } from '@/lib/api/products.api';
 import { blogApi } from '@/lib/api/blog.api';
+import { categoriesApi } from '@/lib/api/categories.api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const baseUrl = 'https://dailyacc247.com'; // Replace with actual domain
+    const baseUrl = 'https://dailyacc247.com';
+
+    // Get categories (for category page URLs - important for SEO)
+    let categories: any[] = [];
+    try {
+        const catRes = await categoriesApi.getAll();
+        categories = catRes?.data || [];
+        if (!Array.isArray(categories)) categories = [];
+    } catch {
+        categories = [];
+    }
+
+    const categoryUrls = categories.flatMap((cat) => {
+        if (!cat.domainType) return [];
+        const domainVi = cat.domainType.slugVi || 'tai-khoan';
+        const domainEn = cat.domainType.slugEn || 'accounts';
+        const catVi = cat.slugVi || cat.slug;
+        const catEn = cat.slugEn || cat.slug;
+        return [
+            { url: `${baseUrl}/vi/${domainVi}/${catVi}`, lastModified: new Date(), changeFrequency: 'weekly' as const, priority: 0.85 },
+            { url: `${baseUrl}/en/${domainEn}/${catEn}`, lastModified: new Date(), changeFrequency: 'weekly' as const, priority: 0.85 },
+        ];
+    });
 
     // Get dynamic products (include both Vi and En slugs)
     let products: any[] = [];
@@ -89,5 +112,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         },
     ]);
 
-    return [...routes, ...productUrls, ...blogUrls];
+    return [...routes, ...categoryUrls, ...productUrls, ...blogUrls];
 }

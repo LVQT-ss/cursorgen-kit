@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { CartItem } from './CartItem';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 const texts = {
     vi: {
@@ -45,8 +46,7 @@ export function CartDrawer() {
     const t = texts[locale] || texts.en;
     const itemCount = items.length;
 
-    const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN').format(price) + 'đ';
+    const { formatPrice } = useFormatPrice();
 
     return (
         <Sheet open={isCartOpen} onOpenChange={(open) => open ? openCart() : closeCart()}>

@@ -1,12 +1,13 @@
 'use client';
 
+import { useFormatPrice } from '@/hooks/useFormatPrice';
+
 interface Props {
     total: number;
 }
 
 export function CartSummary({ total }: Props) {
-    const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+    const { formatPrice } = useFormatPrice();
 
     return (
         <div className="space-y-4">

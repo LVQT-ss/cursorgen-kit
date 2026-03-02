@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { Product } from '@/types';
 import { useLocale } from 'next-intl';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
+import { getImageAlt } from '@/lib/utils';
 import { Eye, Heart, ShoppingCart } from 'lucide-react';
 import { useCartStore } from '@/stores/cart.store';
 
@@ -40,6 +42,7 @@ interface ProductCardProps {
 export const ProductCard = memo(function ProductCard({ product }: ProductCardProps) {
     const locale = useLocale() as 'vi' | 'en';
     const t = texts[locale] || texts.en;
+    const { formatPrice } = useFormatPrice();
     const addItem = useCartStore((state) => state.addItem);
 
     if (!product) return null;
@@ -86,10 +89,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     // Show "Hot" badge if viewCount > 100
     const isHot = (product.viewCount || 0) > 100;
 
-    // Simple price formatter
-    const formatPrice = (price: number) => {
-        return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-    };
+
 
     const PLACEHOLDER_IMAGE = '/images/product-placeholder.png';
     const [imgSrc, setImgSrc] = useState(
@@ -147,7 +147,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                 <div className={`relative aspect-video overflow-hidden ${isLogoProduct ? 'bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900' : 'bg-muted'}`}>
                     <Image
                         src={imgSrc || PLACEHOLDER_IMAGE}
-                        alt={product?.name || 'Product Image'}
+                        alt={getImageAlt(product, locale, locale === 'vi' ? 'Sản phẩm' : 'Product')}
                         fill
                         className={`transition-transform duration-300 group-hover:scale-105 ${isLogoProduct ? 'object-contain p-4' : 'object-cover'}`}
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
@@ -158,7 +158,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                     <div className="absolute top-0 left-0 flex flex-col gap-0.5">
                         {/* Favorite Badge */}
                         {isFavorite && (
-                            <div className="bg-[#ee4d2d] text-white text-[9px] font-medium px-1.5 py-0.5">
+                            <div className="bg-[#E11D48] text-white text-[9px] font-medium px-1.5 py-0.5">
                                 {t.favorite}
                             </div>
                         )}
@@ -173,7 +173,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                     {/* Top Right: Discount Badge */}
                     {discountPercent > 0 && (
                         <div className="absolute top-0 right-0">
-                            <div className="bg-[#ee4d2d] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-bl-sm">
+                            <div className="bg-[#E11D48] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-bl-sm">
                                 -{discountPercent}%
                             </div>
                         </div>
@@ -231,7 +231,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                     {/* Price Row + Add to Cart */}
                     <div className="flex items-center justify-between gap-1 mt-auto">
                         <div className="flex items-baseline gap-1 flex-wrap min-w-0">
-                            <span className="text-[#ee4d2d] font-bold text-sm sm:text-base">
+                            <span className="text-[#E11D48] font-bold text-sm sm:text-base">
                                 {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
                             </span>
                             {product.originalPrice && displayPrice > 0 && product.originalPrice > displayPrice && (

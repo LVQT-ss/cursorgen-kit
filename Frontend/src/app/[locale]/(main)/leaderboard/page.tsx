@@ -5,10 +5,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Trophy, Coins, ShoppingBag, CreditCard } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function LeaderboardTable({ data, type, loading }: { data: any[], type: 'wallet' | 'spending' | 'purchase', loading: boolean }) {
+    const { formatPrice: formatCurrency } = useFormatPrice();
     if (loading) {
         return (
             <div className="space-y-4">

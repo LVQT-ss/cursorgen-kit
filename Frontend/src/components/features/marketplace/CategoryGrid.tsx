@@ -15,7 +15,7 @@ const domainIcons: Record<string, typeof Package> = {
 };
 
 const domainColors: Record<string, { color: string; bgColor: string }> = {
-    ACCOUNT: { color: '#6366F1', bgColor: '#EEF2FF' },
+    ACCOUNT: { color: '#0EA5E9', bgColor: '#F0F9FF' },
     SERVICE: { color: '#F59E0B', bgColor: '#FFFBEB' },
     SKIN: { color: '#10B981', bgColor: '#ECFDF5' },
     WEBAPP: { color: '#06B6D4', bgColor: '#ECFEFF' },

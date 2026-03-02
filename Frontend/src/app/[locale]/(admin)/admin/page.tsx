@@ -100,8 +100,8 @@ export default function AdminDashboardPage() {
             title: 'Active Products',
             value: stats?.totalProducts.toString() || '0',
             icon: Package,
-            color: 'text-indigo-600',
-            bgColor: 'bg-indigo-50 dark:bg-indigo-900/10'
+            color: 'text-sky-600',
+            bgColor: 'bg-sky-50 dark:bg-sky-900/10'
         },
     ];
 

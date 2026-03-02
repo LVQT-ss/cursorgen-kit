@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { useLocale } from 'next-intl';
+import { getImageAlt } from '@/lib/utils';
 import { useCartStore } from '@/stores/cart.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
@@ -12,9 +14,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { toast } from 'sonner';
 import { ordersApi, CreateOrderDto } from '@/lib/api/orders.api';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 export function CheckoutForm() {
     const router = useRouter();
+    const locale = useLocale() as 'vi' | 'en';
     const { items, totalPrice, clearCart } = useCartStore();
     const { isAuthenticated } = useAuthStore();
 
@@ -105,8 +109,7 @@ export function CheckoutForm() {
         }
     };
 
-    const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+    const { formatPrice } = useFormatPrice();
 
     if (items.length === 0) {
         return (
@@ -130,7 +133,7 @@ export function CheckoutForm() {
                                 <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border border-border/50 bg-muted">
                                     <Image
                                         src={item.product.thumbnail || '/images/product-placeholder.png'}
-                                        alt={item.product.name || 'Product'}
+                                        alt={getImageAlt(item.product, locale)}
                                         fill
                                         className="object-cover"
                                         sizes="48px"

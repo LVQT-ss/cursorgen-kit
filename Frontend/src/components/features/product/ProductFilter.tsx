@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { useLocale } from 'next-intl';
 import { X, RotateCcw } from 'lucide-react';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 const texts = {
     vi: {
@@ -76,8 +77,7 @@ interface ProductFilterProps {
     onFilterReset?: () => void;
 }
 
-const formatVND = (value: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
+
 
 export function ProductFilter({
     subCategories = [],
@@ -93,6 +93,7 @@ export function ProductFilter({
     const locale = useLocale() as 'vi' | 'en';
     const t = texts[locale] || texts.en;
     const quickTags = locale === 'vi' ? QUICK_TAGS_VI : QUICK_TAGS_EN;
+    const { formatPrice: formatVND } = useFormatPrice();
 
     const [localPriceMin, setLocalPriceMin] = useState(priceRange[0]);
     const [localPriceMax, setLocalPriceMax] = useState(priceRange[1]);

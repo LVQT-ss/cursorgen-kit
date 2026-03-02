@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { CollectionPageJsonLd } from '@/components/seo/JsonLd';
 
 const API_BASE_URL =
       process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3001/api/v1';
@@ -36,9 +37,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       const description = locale === 'vi'
             ? (category.descriptionVi || category.descriptionEn || `Mua ${name} giá rẻ, uy tín tại DailyAcc247. Giao hàng tự động, hỗ trợ 24/7.`)
             : (category.descriptionEn || category.descriptionVi || `Buy ${name} at the best price on DailyAcc247. Instant delivery, 24/7 support.`);
-      const title = locale === 'vi'
-            ? `${name} - Mua giá rẻ tại DailyAcc247`
-            : `${name} - Buy at DailyAcc247`;
+      // SEO-optimized title for reroll-accounts
+      const isReroll = categorySlug === 'reroll-accounts' || category.slugEn === 'reroll-accounts' || category.slugVi === 'tai-khoan-reroll';
+      const title = isReroll
+            ? (locale === 'vi'
+                  ? `Acc Reroll Giá Rẻ - 50+ Game Gacha | DailyAcc247`
+                  : `Reroll Accounts Cheap - 50+ Gacha Games | DailyAcc247`)
+            : (locale === 'vi'
+                  ? `${name} - Mua giá rẻ tại DailyAcc247`
+                  : `${name} - Buy at DailyAcc247`);
       const url = `https://dailyacc247.com/${locale}/${domainSlug}/${categorySlug}`;
       const image = category.image || category.thumbnail;
 
@@ -70,6 +77,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       };
 }
 
-export default function CategoryLayout({ children }: Props) {
-      return <>{children}</>;
+export default async function CategoryLayout({ params, children }: Props) {
+      const { locale, domainSlug, categorySlug } = await params;
+      const category = await fetchCategoryForSEO(categorySlug);
+      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dailyacc247.com';
+      const url = `${baseUrl}/${locale}/${domainSlug}/${categorySlug}`;
+
+      return (
+            <>
+                  {category && (
+                        <CollectionPageJsonLd
+                              name={locale === 'vi' ? (category.nameVi || category.nameEn) : (category.nameEn || category.nameVi)}
+                              description={locale === 'vi' ? (category.descriptionVi || category.descriptionEn || '') : (category.descriptionEn || category.descriptionVi || '')}
+                              url={url}
+                        />
+                  )}
+                  {children}
+            </>
+      );
 }

@@ -49,9 +49,9 @@ export const adminImportApi = {
         return res.data || res;
     },
 
-    // Import Taobao game reroll accounts (parent products only, no plans)
-    importTaobaoReroll: async () => {
-        const res = await apiClient.post<any>('/import/taobao-reroll');
+    // Import game reroll accounts từ REROLL_ACCOUNTS (parent products only, no plans)
+    importRerollAccounts: async () => {
+        const res = await apiClient.post<any>('/import/reroll-accounts');
         return res.data || res;
     },
 };

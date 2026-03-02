@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 interface ProductDetailClientProps {
       productSlug: string;
@@ -298,8 +299,7 @@ function SkinDetailView({ slug }: { slug: string }) {
             );
       }
 
-      const formatPrice = (price: number) =>
-            new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+      const { formatPrice } = useFormatPrice();
 
       const getRarityColor = (rarity: string) => {
             switch (rarity) {

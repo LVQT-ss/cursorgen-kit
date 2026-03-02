@@ -185,6 +185,9 @@ export class SettingsService {
             { key: 'skins.cnyToVnd', value: '3500', type: 'NUMBER', category: 'SKINS', isPublic: false, description: 'Buff163 CNY to VND exchange rate' },
             { key: 'skins.autoPrice', value: 'true', type: 'BOOLEAN', category: 'SKINS', isPublic: false, description: 'Auto-calculate selling price from market price' },
             { key: 'skins.dataVersion', value: '1', type: 'NUMBER', category: 'SKINS', isPublic: true, description: 'Data version for client-side cache invalidation' },
+
+            // Currency Settings
+            { key: 'currency.depositRate', value: '10000', type: 'NUMBER', category: 'CURRENCY', isPublic: true, description: 'PayPal deposit rate: 1 USD = X VND (lower than market to compensate PayPal fees)' },
         ];
 
         for (const setting of defaults) {

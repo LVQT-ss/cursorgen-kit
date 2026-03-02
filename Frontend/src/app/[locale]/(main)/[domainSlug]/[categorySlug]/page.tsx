@@ -15,6 +15,7 @@ import { TopSellingProducts } from '@/components/features/product/TopSellingProd
 import { CrossDomainPromotion } from '@/components/features/product/CrossDomainPromotion';
 import { useRouteResolver } from '@/hooks/useRouteResolver';
 import { Button } from '@/components/ui/button';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 export default function CategoryPage() {
       const pathname = usePathname();
@@ -23,6 +24,7 @@ export default function CategoryPage() {
       const domainSlug = segments[1] || '';
       const categorySlug = segments[2] || '';
       const { locale, getName, getSlug, getDescription } = useRouteResolver();
+      const { formatPrice } = useFormatPrice();
 
       // ---- Filter State ----
       const [selectedGenreIds, setSelectedGenreIds] = useState<string[]>([]);
@@ -130,9 +132,6 @@ export default function CategoryPage() {
             setPriceRange([0, 10000000]);
       };
 
-      const formatPrice = (price: number) =>
-            new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
-
       // ─── WEBAPP DOMAIN: Beautiful Service Detail Page ───
       if (domainCode === 'WEBAPP') {
             const service = (services || [])[0]; // Each category has 1 main service
@@ -156,7 +155,7 @@ export default function CategoryPage() {
                               initial={{ opacity: 0, y: -20 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ duration: 0.5 }}
-                              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 p-8 sm:p-12 mb-10"
+                              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-600 via-sky-600 to-sky-700 p-8 sm:p-12 mb-10"
                         >
                               <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyem0wLTMwVjBoLTEydjRoMTJ6TTI0IDI0aDEydi0ySDI0djJ6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-50" />
                               <div className="relative z-10">
@@ -238,8 +237,8 @@ export default function CategoryPage() {
                                                             animate={{ opacity: 1, y: 0 }}
                                                             transition={{ delay: 0.3 + index * 0.1 }}
                                                             className={`relative rounded-2xl border-2 p-6 sm:p-8 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${isPopular
-                                                                        ? 'border-primary bg-primary/[0.02] shadow-lg scale-[1.02]'
-                                                                        : 'border-border bg-card hover:border-primary/50'
+                                                                  ? 'border-primary bg-primary/[0.02] shadow-lg scale-[1.02]'
+                                                                  : 'border-border bg-card hover:border-primary/50'
                                                                   }`}
                                                       >
                                                             {/* Popular badge */}
@@ -370,7 +369,7 @@ export default function CategoryPage() {
                               initial={{ opacity: 0, y: 20 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ delay: 0.7 }}
-                              className="text-center py-8 px-6 rounded-2xl bg-gradient-to-r from-cyan-50 via-blue-50 to-indigo-50 dark:from-cyan-950/30 dark:via-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800"
+                              className="text-center py-8 px-6 rounded-2xl bg-gradient-to-r from-rose-50 via-sky-50 to-blue-50 dark:from-rose-950/30 dark:via-sky-950/30 dark:to-blue-950/30 border border-sky-200 dark:border-sky-800"
                         >
                               <h2 className="text-xl sm:text-2xl font-bold mb-2">
                                     {locale === 'vi' ? '🎯 Bạn cần tư vấn thêm?' : '🎯 Need More Consultation?'}
@@ -499,7 +498,7 @@ export default function CategoryPage() {
                                     )}
                                     {(priceRange[0] > 0 || priceRange[1] < 10000000) && (
                                           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400 border border-green-200 dark:border-green-800">
-                                                {new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(priceRange[0])} - {new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(priceRange[1])}đ
+                                                {formatPrice(priceRange[0])} - {formatPrice(priceRange[1])}
                                                 <button
                                                       onClick={() => setPriceRange([0, 10000000])}
                                                       className="hover:bg-green-100 dark:hover:bg-green-900 rounded-full p-0.5 transition-colors"
@@ -612,7 +611,7 @@ export default function CategoryPage() {
                                                             <h3 className="font-medium text-sm truncate">{skin.name}</h3>
                                                             <p className="text-xs text-muted-foreground">{skin.weapon} · {skin.exterior}</p>
                                                             <p className="text-sm font-bold mt-1 text-primary">
-                                                                  {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(skin.price)}
+                                                                  {formatPrice(skin.price)}
                                                             </p>
                                                       </div>
                                                 </div>

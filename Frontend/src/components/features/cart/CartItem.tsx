@@ -2,17 +2,19 @@
 
 import Image from 'next/image';
 import { Trash2 } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import { useCartStore, CartItem as CartItemType } from '@/stores/cart.store';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
+import { getImageAlt } from '@/lib/utils';
 
 interface Props {
     item: CartItemType;
 }
 
 export function CartItem({ item }: Props) {
+    const locale = useLocale() as 'vi' | 'en';
     const removeItem = useCartStore((state) => state.removeItem);
-
-    const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN').format(price) + 'đ';
+    const { formatPrice } = useFormatPrice();
 
     return (
         <div className="flex gap-3 py-3 group">
@@ -20,7 +22,7 @@ export function CartItem({ item }: Props) {
             <div className="relative h-[60px] w-[60px] flex-shrink-0 overflow-hidden rounded-lg border border-border/50 bg-muted">
                 <Image
                     src={item.product.thumbnail || '/images/product-placeholder.png'}
-                    alt={item.product.name || 'Product'}
+                    alt={getImageAlt(item.product, locale)}
                     fill
                     className="object-cover"
                     sizes="60px"

@@ -13,6 +13,8 @@ import { productsApi } from '@/lib/api/products.api';
 import { useCachedProducts } from '@/hooks/useCachedProducts';
 import type { Category, Product } from '@/types';
 import { useLocale } from 'next-intl';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
+import { getImageAlt } from '@/lib/utils';
 
 const texts = {
       vi: {
@@ -50,9 +52,9 @@ function ProductListItem({ product, locale }: { product: Product; locale: 'vi' |
             return product.price;
       }, [hasPlans, product.children, product.price]);
 
-      const formatPrice = (price: number) => {
-            return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-      };
+      const { formatPrice } = useFormatPrice();
+
+      const formatPriceLocal = (price: number) => formatPrice(price);
 
       const discountPercent = product.originalPrice && product.originalPrice > displayPrice
             ? Math.round((1 - displayPrice / product.originalPrice) * 100)
@@ -69,12 +71,12 @@ function ProductListItem({ product, locale }: { product: Product; locale: 'vi' |
                         <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden bg-muted shrink-0">
                               <Image
                                     src={product.thumbnail || product.image || product.images?.[0] || PLACEHOLDER_IMAGE}
-                                    alt={product.name}
+                                    alt={getImageAlt(product, locale as 'vi' | 'en')}
                                     fill
                                     className="object-cover"
                               />
                               {discountPercent > 0 && (
-                                    <div className="absolute top-0 right-0 bg-[#ee4d2d] text-white text-[10px] font-bold px-1">
+                                    <div className="absolute top-0 right-0 bg-[#E11D48] text-white text-[10px] font-bold px-1">
                                           -{discountPercent}%
                                     </div>
                               )}
@@ -88,7 +90,7 @@ function ProductListItem({ product, locale }: { product: Product; locale: 'vi' |
 
                               {/* Price Row */}
                               <div className="flex items-baseline gap-2 mb-1">
-                                    <span className="text-[#ee4d2d] font-bold text-sm">
+                                    <span className="text-[#E11D48] font-bold text-sm">
                                           {hasPlans ? `${t.from} ` : ''}{formatPrice(displayPrice)}
                                     </span>
                                     {product.originalPrice && product.originalPrice > displayPrice && (
@@ -232,8 +234,8 @@ export default function SearchPage() {
                                                       key={cat.id}
                                                       onClick={() => handleCategoryClick(cat.id)}
                                                       className={`px-3 py-1.5 text-sm rounded-full border transition-colors ${selectedCategoryId === cat.id
-                                                                  ? 'bg-primary text-primary-foreground border-primary'
-                                                                  : 'bg-background hover:bg-muted border-border'
+                                                            ? 'bg-primary text-primary-foreground border-primary'
+                                                            : 'bg-background hover:bg-muted border-border'
                                                             }`}
                                                 >
                                                       {locale === 'vi' ? cat.nameVi || cat.name : cat.nameEn || cat.name}

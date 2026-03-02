@@ -1,9 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
 import { UserSidebar } from '@/components/features/user/UserSidebar';
 import { Separator } from '@/components/ui/separator';
+import { Loader2 } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { useAuthStore } from '@/stores/auth.store';
+import { toast } from 'sonner';
 
 export default function DashboardLayout({
     children,
@@ -11,7 +15,41 @@ export default function DashboardLayout({
     children: React.ReactNode;
 }) {
     const locale = useLocale();
-    const { user } = useAuthStore();
+    const router = useRouter();
+    const pathname = usePathname();
+    const { user, isAuthenticated, isLoading, isHydrated } = useAuthStore();
+
+    // =============================================
+    // AUTH GUARD - redirect unauthenticated users
+    // =============================================
+    useEffect(() => {
+        if (isHydrated && !isLoading && !isAuthenticated) {
+            toast.error(
+                locale === 'vi'
+                    ? 'Vui lòng đăng nhập để tiếp tục'
+                    : 'Please login to continue'
+            );
+            router.push(`/${locale}/login?redirect=${encodeURIComponent(pathname)}`);
+        }
+    }, [isAuthenticated, isLoading, isHydrated, router, locale, pathname]);
+
+    // Show loading while auth state is hydrating
+    if (!isHydrated || isLoading) {
+        return (
+            <div className="flex h-[50vh] w-full items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        );
+    }
+
+    // Don't render content if not authenticated (waiting for redirect)
+    if (!isAuthenticated) {
+        return (
+            <div className="flex h-[50vh] w-full items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        );
+    }
 
     return (
         <div className="container px-4 sm:px-6 py-6 sm:py-8">

@@ -8,8 +8,9 @@ import { userLikesApi } from '@/lib/api/reactions.api';
 import { Heart, ShoppingBag, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getImageAlt } from '@/lib/utils';
 import { useLocale } from 'next-intl';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 interface LikedProduct {
     id: string;
@@ -24,6 +25,7 @@ interface LikedProduct {
 
 export default function LikedProductsPage() {
     const locale = useLocale();
+    const { formatPrice: formatCurrency } = useFormatPrice();
 
     const { data, isLoading, isError } = useQuery({
         queryKey: ['user-liked-products'],
@@ -108,7 +110,7 @@ export default function LikedProductsPage() {
                                 <div className="relative aspect-video bg-muted">
                                     <Image
                                         src={product.thumbnail || '/images/product-placeholder.png'}
-                                        alt={product.name}
+                                        alt={getImageAlt(product, locale as 'vi' | 'en')}
                                         fill
                                         className="object-cover group-hover:scale-105 transition-transform duration-300"
                                     />

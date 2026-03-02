@@ -6,7 +6,7 @@ import { Zap, Shield, MessageCircle, Percent, CheckCircle2 } from 'lucide-react'
 const badges = [
     { icon: Zap, iconColor: '#FBBF24', title: 'Instant Delivery', description: '24/7 Auto' },
     { icon: Shield, iconColor: '#EF4444', title: 'Secure Payment', description: 'SSL Protected' },
-    { icon: MessageCircle, iconColor: '#6366F1', title: 'Live Support', description: '24/7 Online' },
+    { icon: MessageCircle, iconColor: '#0EA5E9', title: 'Live Support', description: '24/7 Online' },
     { icon: Percent, iconColor: '#10B981', title: 'Best Rates', description: 'Guaranteed' },
 ];
 

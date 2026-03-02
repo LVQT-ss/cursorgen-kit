@@ -148,8 +148,12 @@ export class WithdrawService {
       throw new BadRequestException('User balance insufficient for withdrawal');
     }
 
+    // =============================================
+    // SINGLE ATOMIC TRANSACTION - no nested transactions
+    // Inline wallet deduction to share same tx connection
+    // =============================================
     await this.prisma.$transaction(async (tx) => {
-      // Update request status
+      // 1. Update request status
       await tx.withdrawRequest.update({
         where: { id: requestId },
         data: {
@@ -160,12 +164,40 @@ export class WithdrawService {
         },
       });
 
-      // Deduct from wallet
-      await this.walletService.processWithdrawal(
-        request.userId,
-        request.amount.toNumber(),
-        requestId,
-      );
+      // 2. Atomic wallet deduction (same tx - ensures atomicity)
+      const absAmount = request.amount.toNumber();
+      const deductResult = await tx.user.updateMany({
+        where: {
+          id: request.userId,
+          walletBalance: { gte: absAmount },
+        },
+        data: { walletBalance: { decrement: absAmount } },
+      });
+
+      if (deductResult.count === 0) {
+        throw new BadRequestException('Insufficient wallet balance for withdrawal');
+      }
+
+      // 3. Fetch updated balance for accurate record
+      const updatedUser = await tx.user.findUnique({
+        where: { id: request.userId },
+        select: { walletBalance: true },
+      });
+      const balanceAfter = Number(updatedUser!.walletBalance);
+      const balanceBefore = balanceAfter + absAmount;
+
+      // 4. Create wallet transaction record
+      await tx.walletTransaction.create({
+        data: {
+          userId: request.userId,
+          type: 'WITHDRAW',
+          amount: -absAmount,
+          balanceBefore,
+          balanceAfter,
+          withdrawId: requestId,
+          note: `Withdrawal request ${request.requestNumber}`,
+        },
+      });
     });
 
     return {

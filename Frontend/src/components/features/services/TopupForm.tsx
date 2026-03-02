@@ -16,6 +16,7 @@ import type { TopupService, TopupPackage } from '@/types';
 import { toast } from 'sonner';
 import { useLocale } from 'next-intl';
 import { useAuthStore } from '@/stores/auth.store';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 const baseSchema = z.object({
     // Common fields if any
@@ -122,8 +123,7 @@ export function TopupForm({ service }: Props) {
         mutation.mutate(payload);
     };
 
-    const formatPrice = (price: number) =>
-        new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+    const { formatPrice } = useFormatPrice();
 
     return (
         <div className="grid gap-8 lg:grid-cols-[1fr_300px]">

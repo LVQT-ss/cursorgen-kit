@@ -39,7 +39,7 @@ export function FilterTags() {
                         whileTap={{ scale: 0.95 }}
                         className={`flex items-center gap-1.5 lg:gap-2 px-3 lg:px-5 py-1.5 lg:py-2.5 rounded-full text-[10px] lg:text-sm font-medium whitespace-nowrap transition-all ${tag.active
                                 ? 'bg-gradient-to-r from-[#EF4444] to-[#F97316] text-white shadow-lg'
-                                : 'bg-white dark:bg-gray-800 border border-[#E2E8F0] dark:border-gray-700 text-[#64748B] hover:border-[#6366F1] hover:text-[#6366F1]'
+                                : 'bg-white dark:bg-gray-800 border border-[#E2E8F0] dark:border-gray-700 text-[#64748B] hover:border-[#0EA5E9] hover:text-[#0EA5E9]'
                             }`}
                     >
                         <Icon className="w-3 h-3 lg:w-4 lg:h-4" />

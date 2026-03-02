@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 interface Transaction {
     id: string;
@@ -65,6 +65,7 @@ const TYPE_CONFIG: Record<string, { icon: React.ElementType; color: string; bgCo
 
 export function WalletOverview({ balance, withdrawableAmount, transactions }: WalletOverviewProps) {
     const locale = useLocale();
+    const { formatPrice: formatCurrency } = useFormatPrice();
 
     const getTypeConfig = (type: string) => TYPE_CONFIG[type] || TYPE_CONFIG.DEPOSIT;
 

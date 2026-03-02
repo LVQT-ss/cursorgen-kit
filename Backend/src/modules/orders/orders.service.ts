@@ -27,18 +27,12 @@ export class OrdersService {
 
 
   async createOrder(userId: string, dto: CreateOrderDto) {
-    console.log('Creating Order:', { userId, paymentMethod: dto.paymentMethod, total: dto.total });
-    if (dto.paymentMethod === PaymentMethod.WALLET) {
-      const userWallet = await this.walletService.getWalletBalance(userId);
-      console.log('Wallet Check:', { balance: userWallet.balance, required: dto.total });
+    // =============================================
+    // STEP 1: Validate products & collect REAL prices from DB
+    // (Reuses existing queries - 0 extra DB calls)
+    // =============================================
+    const productPrices = new Map<string, { price: number; nameVi: string }>();
 
-      if (userWallet.balance < dto.total) {
-        console.error('Insufficient wallet balance');
-        throw new BadRequestException('Insufficient wallet balance');
-      }
-    }
-
-    // Validate order items
     for (const item of dto.items) {
       const product = await this.prisma.product.findUnique({
         where: { id: item.productId },
@@ -46,6 +40,47 @@ export class OrdersService {
 
       if (!product) throw new NotFoundException(`Product ${item.productId} not found`);
       if (product.status !== 'ACTIVE') throw new BadRequestException(`Product ${product.nameVi} is not available`);
+
+      // Collect real price from DB for server-side calculation
+      productPrices.set(product.id, {
+        price: Number(product.price),
+        nameVi: product.nameVi,
+      });
+    }
+
+    // =============================================
+    // STEP 2: SERVER-SIDE PRICE CALCULATION
+    // Ignore client prices entirely - prevent price manipulation
+    // =============================================
+    const verifiedItems = dto.items.map(item => {
+      const dbProduct = productPrices.get(item.productId)!;
+      const unitPrice = dbProduct.price;
+      const totalPrice = unitPrice * item.quantity;
+      return { ...item, unitPrice, totalPrice };
+    });
+
+    const subtotal = verifiedItems.reduce((sum, item) => sum + item.totalPrice, 0);
+    const discount = 0; // Server controls discount - no coupon system yet
+    const total = subtotal - discount;
+
+    // Log price mismatch for monitoring (detect attack attempts)
+    if (Number(dto.total) !== total) {
+      console.warn(`[PRICE MISMATCH] userId=${userId} clientTotal=${dto.total} serverTotal=${total}`);
+    }
+
+    console.log('Creating Order:', { userId, paymentMethod: dto.paymentMethod, serverTotal: total });
+
+    // =============================================
+    // STEP 3: Wallet check with SERVER-CALCULATED total
+    // =============================================
+    if (dto.paymentMethod === PaymentMethod.WALLET) {
+      const userWallet = await this.walletService.getWalletBalance(userId);
+      console.log('Wallet Check:', { balance: userWallet.balance, required: total });
+
+      if (userWallet.balance < total) {
+        console.error('Insufficient wallet balance');
+        throw new BadRequestException('Insufficient wallet balance');
+      }
     }
 
     let retries = 3;
@@ -64,13 +99,13 @@ export class OrdersService {
               orderNumber,
               userId,
               status: OrderStatus.PENDING,
-              subtotal: dto.subtotal,
-              discount: dto.discount || 0,
-              total: dto.total,
+              subtotal: subtotal,
+              discount: discount,
+              total: total,
               customerEmail: '',
               note: dto.note,
               items: {
-                create: dto.items.map(item => ({
+                create: verifiedItems.map(item => ({
                   productId: item.productId,
                   productName: item.productName,
                   productSku: item.productSku,
@@ -267,6 +302,12 @@ export class OrdersService {
               status: true,
               amount: true,
               paidAt: true,
+            },
+          },
+          refundReports: {
+            select: {
+              id: true,
+              status: true,
             },
           },
           _count: {

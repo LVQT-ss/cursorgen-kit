@@ -93,7 +93,7 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
             { key: 'domain_types', label: 'Domain Types', description: 'Quản lý loại domain (Account, Service, Skin)', icon: Layers },
             { key: 'categories', label: 'Categories', description: 'Quản lý danh mục sản phẩm', icon: LayoutDashboard },
             { key: 'skins', label: 'CS2 Skins', description: 'Quản lý skin CS2, giá, pattern', icon: Palette },
-            { key: 'import', label: 'Import Games', description: 'Import game từ Steam API, Taobao', icon: Download },
+            { key: 'import', label: 'Import Games', description: 'Import game từ Steam API, reroll accounts', icon: Download },
         ],
     },
     {

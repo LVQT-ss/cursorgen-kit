@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCachedGroupedSkins, useCachedInfiniteScroll, useSkinFilters } from '@/hooks/useSkins';
 import { Search, Loader2, Package, Database } from 'lucide-react';
 import type { GroupedSkin } from '@/lib/api/skins.api';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 // ─── Rarity Colors ───
 const RARITY_OPTIONS = [
@@ -29,8 +30,7 @@ const getRarityColor = (rarity: string) => {
     return found?.color || '#6b7280';
 };
 
-const formatPrice = (price: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+
 
 export function SkinsPageContent() {
     const pathname = usePathname();
@@ -217,6 +217,7 @@ export function SkinsPageContent() {
 
 // ─── Skin Group Card Component ───
 function SkinGroupCard({ skin, index, locale }: { skin: GroupedSkin; index: number; locale: string }) {
+    const { formatPrice } = useFormatPrice();
     const rarityColor = skin.rarityColor || getRarityColor(skin.rarity);
     const href = `/${locale}/skins/${encodeURIComponent(skin.weapon)}/${encodeURIComponent(skin.skinType)}`;
 

@@ -39,6 +39,7 @@ import { StorageModule } from './modules/storage/storage.module';
 import { ImportModule } from './modules/import/import.module';
 import { TranslationModule } from './modules/translation/translation.module';
 import { ServiceProjectsModule } from './modules/service-projects/service-projects.module';
+import { RefundReportsModule } from './modules/refund-reports/refund-reports.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { RedisThrottlerStorageService } from './common/throttler/redis-throttler.storage';
@@ -194,6 +195,9 @@ import { RedisThrottlerStorageService } from './common/throttler/redis-throttler
 
     // Service Projects (Web Dev / Fix Code / App)
     ServiceProjectsModule,
+
+    // Refund Reports (User requests refund after delivery)
+    RefundReportsModule,
   ],
   controllers: [AppController],
   providers: [

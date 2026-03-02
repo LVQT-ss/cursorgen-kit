@@ -1100,11 +1100,11 @@ export class ImportService {
     }
 
     /**
-     * Import Taobao game reroll accounts (parent products only, no plans)
-     * Plans/SKU variants will be added later via admin or separate import
+     * Import game reroll accounts (parent products only, no plans)
+     * Data từ REROLL_ACCOUNTS trong import.data.ts, plans sẽ thêm sau
      */
-    async importTaobaoRerollAccounts() {
-        this.logger.log('🎮 Starting Taobao reroll accounts import...');
+    async importRerollAccounts() {
+        this.logger.log('🎮 Starting reroll accounts import...');
 
         // 1. Ensure ACCOUNT domain type exists
         const accountDomain = await this.ensureDomainType(
@@ -1185,7 +1185,7 @@ export class ImportService {
         }
 
         const result = {
-            message: `Taobao reroll import: ${imported} imported, ${skipped} skipped, ${failed} failed`,
+            message: `Reroll import: ${imported} imported, ${skipped} skipped, ${failed} failed`,
             imported,
             skipped,
             failed,

@@ -108,32 +108,56 @@ export class WalletService {
   }
 
   async createTransaction(userId: string, dto: CreateTransactionDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        walletBalance: true,
-      },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const balanceBefore = Number(user.walletBalance);
+    // =============================================
+    // ATOMIC WALLET TRANSACTION - prevents race condition
+    // Pattern: atomic increment/decrement → fetch balance → record
+    // =============================================
     const amount = dto.type === 'PURCHASE' || dto.type === 'WITHDRAW'
       ? -Math.abs(dto.amount)
-      : dto.amount;
-
-    const balanceAfter = balanceBefore + amount;
-
-    // Prevent negative balance for purchases
-    if (dto.type === 'PURCHASE' && balanceAfter < 0) {
-      throw new BadRequestException('Insufficient wallet balance');
-    }
+      : Math.abs(dto.amount);
+    const absAmount = Math.abs(dto.amount);
+    const isDeduction = amount < 0;
 
     return this.prisma.$transaction(async (tx) => {
-      // Create transaction record
+      // STEP 1: Atomic balance update at DB level
+      if (isDeduction) {
+        // For PURCHASE/WITHDRAW: atomic check + decrement (prevents double-spend)
+        const result = await tx.user.updateMany({
+          where: {
+            id: userId,
+            walletBalance: { gte: absAmount }, // Atomic WHERE: balance must be enough
+          },
+          data: { walletBalance: { decrement: absAmount } },
+        });
+
+        if (result.count === 0) {
+          // Could be: user not found OR insufficient balance
+          const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
+          if (!user) throw new NotFoundException('User not found');
+          throw new BadRequestException('Insufficient wallet balance');
+        }
+      } else {
+        // For DEPOSIT/REFUND: atomic increment (always safe)
+        try {
+          await tx.user.update({
+            where: { id: userId },
+            data: { walletBalance: { increment: absAmount } },
+          });
+        } catch (e: any) {
+          if (e.code === 'P2025') throw new NotFoundException('User not found');
+          throw e;
+        }
+      }
+
+      // STEP 2: Fetch updated balance for accurate transaction record
+      const updatedUser = await tx.user.findUnique({
+        where: { id: userId },
+        select: { walletBalance: true },
+      });
+      const balanceAfter = Number(updatedUser!.walletBalance);
+      const balanceBefore = balanceAfter - amount; // Reverse-calculate from atomic result
+
+      // STEP 3: Create transaction record with accurate balances
       const transaction = await tx.walletTransaction.create({
         data: {
           userId,
@@ -144,14 +168,6 @@ export class WalletService {
           orderId: dto.orderId,
           withdrawId: dto.withdrawId,
           note: dto.note,
-        },
-      });
-
-      // Update user balance
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          walletBalance: balanceAfter,
         },
       });
 

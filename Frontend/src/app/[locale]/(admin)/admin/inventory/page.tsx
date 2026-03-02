@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +16,14 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Package, TrendingUp, AlertTriangle, Database, RefreshCw, ChevronRight, Search } from 'lucide-react';
+import { Package, TrendingUp, AlertTriangle, Database, RefreshCw, ChevronRight, Search, Filter } from 'lucide-react';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
@@ -44,6 +51,7 @@ interface InventoryStats {
 export default function InventoryPage() {
     const locale = useLocale();
     const [searchQuery, setSearchQuery] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
     const { data, isLoading, refetch, isFetching } = useQuery<InventoryStats>({
         queryKey: ['admin-inventory-stats'],
@@ -60,6 +68,12 @@ export default function InventoryPage() {
     //         return res.data;
     //     },
     // });
+
+    const categories = useMemo(() => {
+        const productStats = data?.productStats || [];
+        const names = [...new Set(productStats.map(p => p.categoryName).filter(Boolean))];
+        return names.sort((a, b) => a.localeCompare(b));
+    }, [data?.productStats]);
 
     if (isLoading) {
         return (
@@ -87,7 +101,6 @@ export default function InventoryPage() {
         : 0;
 
     const productsWithShortage = stats.productStats.filter(p => p.stockShortage > 0);
-    // const lowStockProducts = lowStockData || [];
 
     return (
         <div className="space-y-6">
@@ -251,7 +264,7 @@ export default function InventoryPage() {
                                             <Badge variant="destructive">{product.stockShortage}</Badge>
                                         </TableCell>
                                         <TableCell>
-                                            <Link href={`/${locale}/admin/products?search=${encodeURIComponent(product.productSku)}`}>
+                                            <Link href={`/${locale}/admin/products/${product.productId}/accounts`}>
                                                 <Button size="sm" variant="outline">
                                                     {locale === 'vi' ? 'Xem' : 'View'}
                                                     <ChevronRight className="w-4 h-4 ml-1" />
@@ -278,14 +291,32 @@ export default function InventoryPage() {
                                     : 'Detailed account inventory by product'}
                             </CardDescription>
                         </div>
-                        <div className="relative w-64">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder={locale === 'vi' ? 'Tìm sản phẩm...' : 'Search products...'}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-8"
-                            />
+                        <div className="flex items-center gap-2">
+                            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                                <SelectTrigger className="w-[160px] h-9 text-sm">
+                                    <Filter className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
+                                    <SelectValue placeholder={locale === 'vi' ? 'Danh mục' : 'Category'} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        {locale === 'vi' ? 'Tất cả' : 'All'}
+                                    </SelectItem>
+                                    {categories.map((cat) => (
+                                        <SelectItem key={cat} value={cat}>
+                                            {cat}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <div className="relative w-56">
+                                <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder={locale === 'vi' ? 'Tìm sản phẩm...' : 'Search products...'}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="pl-8 h-9 text-sm"
+                                />
+                            </div>
                         </div>
                     </div>
                 </CardHeader>
@@ -305,6 +336,7 @@ export default function InventoryPage() {
                         <TableBody>
                             {stats.productStats
                                 .filter((p) => {
+                                    if (selectedCategory !== 'all' && p.categoryName !== selectedCategory) return false;
                                     if (!searchQuery) return true;
                                     const q = searchQuery.toLowerCase();
                                     return p.productName.toLowerCase().includes(q)

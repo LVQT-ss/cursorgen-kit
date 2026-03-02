@@ -73,7 +73,7 @@ export function BlogListContent({ initialPosts = [], initialCategories = [] }: P
 
             <div className="min-h-screen">
                 {/* Hero Header */}
-                <div className="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 text-white">
+                <div className="bg-gradient-to-br from-slate-900 via-blue-950 to-sky-900 text-white">
                     <div className="container py-12 md:py-16">
                         <motion.div
                             initial={{ opacity: 0, y: -20 }}

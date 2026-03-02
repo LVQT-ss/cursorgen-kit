@@ -156,21 +156,21 @@ export default function ImportAdminPage() {
         },
     });
 
-    const importTaobaoReroll = useMutation({
-        mutationFn: adminImportApi.importTaobaoReroll,
-        onMutate: () => addLog('🎮 Bắt đầu import tài khoản reroll Taobao...'),
+    const importRerollAccounts = useMutation({
+        mutationFn: adminImportApi.importRerollAccounts,
+        onMutate: () => addLog('🎮 Bắt đầu import tài khoản reroll...'),
         onSuccess: (data: any) => {
-            addLog(`✅ Import Taobao hoàn tất: ${data.imported} imported, ${data.skipped} skipped, ${data.failed} failed`);
-            toast.success(`Imported ${data.imported} Taobao reroll accounts`);
+            addLog(`✅ Import reroll hoàn tất: ${data.imported} imported, ${data.skipped} skipped, ${data.failed} failed`);
+            toast.success(`Imported ${data.imported} reroll accounts`);
             queryClient.invalidateQueries({ queryKey: ['admin-import-stats'] });
         },
         onError: (error: any) => {
-            addLog(`❌ Import Taobao thất bại: ${error.message}`);
-            toast.error('Taobao reroll import failed');
+            addLog(`❌ Import reroll thất bại: ${error.message}`);
+            toast.error('Reroll import failed');
         },
     });
 
-    const isAnyRunning = importPopularSteam.isPending || importGacha.isPending || importAll.isPending || syncSteam.isPending || generatePlans.isPending || refreshGameInfo.isPending || translateProducts.isPending || translateBlogPosts.isPending || importTaobaoReroll.isPending;
+    const isAnyRunning = importPopularSteam.isPending || importGacha.isPending || importAll.isPending || syncSteam.isPending || generatePlans.isPending || refreshGameInfo.isPending || translateProducts.isPending || translateBlogPosts.isPending || importRerollAccounts.isPending;
 
     return (
         <div className="space-y-6">
@@ -236,7 +236,7 @@ export default function ImportAdminPage() {
                 <Card>
                     <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                            <Database className="h-8 w-8 text-indigo-500" />
+                            <Database className="h-8 w-8 text-sky-500" />
                             <div>
                                 <div className="text-2xl font-bold">{loadingStats ? '...' : stats?.domainTypes?.length || 0}</div>
                                 <div className="text-xs text-muted-foreground">Domain Types</div>
@@ -378,23 +378,23 @@ export default function ImportAdminPage() {
                     </CardContent>
                 </Card>
 
-                {/* Import Taobao Reroll Accounts */}
+                {/* Import Reroll Accounts (từ REROLL_ACCOUNTS trong import.data.ts) */}
                 <Card className="border-pink-500/30 bg-pink-500/5">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <ShoppingCart className="h-5 w-5 text-pink-500" />
-                            Import Taobao Reroll
+                            Import Reroll Accounts
                         </CardTitle>
                         <CardDescription>
-                            Import 20 tài khoản reroll game từ Taobao (chỉ tạo parent product, plans sẽ thêm sau).
+                            Import ~20 tài khoản reroll game từ danh sách cố định (chỉ tạo parent product, plans sẽ thêm sau).
                             Bao gồm: Blue Archive, NIKKE, Pokemon TCG Pocket, JoJo, Solo Leveling...
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Button
                             onClick={() => {
-                                if (confirm('Import 20 tài khoản reroll Taobao? (parent products only, no plans)')) {
-                                    importTaobaoReroll.mutate();
+                                if (confirm('Import ~20 tài khoản reroll? (parent products only, no plans)')) {
+                                    importRerollAccounts.mutate();
                                 }
                             }}
                             disabled={isAnyRunning}
@@ -402,15 +402,15 @@ export default function ImportAdminPage() {
                             className="w-full border-pink-500/50 text-pink-600 hover:bg-pink-500/10"
                             size="lg"
                         >
-                            {importTaobaoReroll.isPending ? (
+                            {importRerollAccounts.isPending ? (
                                 <>
                                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                    Đang import Taobao...
+                                    Đang import reroll...
                                 </>
                             ) : (
                                 <>
                                     <ShoppingCart className="h-4 w-4 mr-2" />
-                                    Import 20 Game Reroll (Taobao)
+                                    Import Reroll Accounts
                                 </>
                             )}
                         </Button>

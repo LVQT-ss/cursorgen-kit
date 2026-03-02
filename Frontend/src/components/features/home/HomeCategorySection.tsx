@@ -8,6 +8,7 @@ import { db } from '@/lib/db';
 import { useLocale } from 'next-intl';
 import { ChevronRight, Gamepad2, Bot, CreditCard } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 const texts = {
     vi: {
@@ -28,9 +29,7 @@ const texts = {
 
 const PLACEHOLDER = '/images/product-placeholder.png';
 
-function formatPrice(price: number) {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-}
+
 
 interface CompactProductItemProps {
     product: any;
@@ -38,6 +37,7 @@ interface CompactProductItemProps {
 }
 
 function CompactProductItem({ product, locale }: CompactProductItemProps) {
+    const { formatPrice } = useFormatPrice();
     const name = product.nameVi || product.nameEn || product.name || '';
     const slug = product.slugVi || product.slugEn || product.slug || '';
     const catName = locale === 'vi'
@@ -80,7 +80,7 @@ function CompactProductItem({ product, locale }: CompactProductItemProps) {
                 </p>
                 <p className="text-xs text-muted-foreground line-clamp-1">{catName}</p>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className="text-sm font-bold text-[#ee4d2d]">
+                    <span className="text-sm font-bold text-[#E11D48]">
                         {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
                     </span>
                     {product.originalPrice && displayPrice > 0 && product.originalPrice > displayPrice && (
@@ -114,6 +114,7 @@ function ColumnSkeleton() {
 export const HomeCategorySection = memo(function HomeCategorySection() {
     const locale = useLocale() as 'vi' | 'en';
     const t = texts[locale] || texts.en;
+    const { formatPrice } = useFormatPrice();
 
     const data = useLiveQuery(async () => {
         if (!db) return null;
@@ -301,7 +302,7 @@ export const HomeCategorySection = memo(function HomeCategorySection() {
                                                         </p>
                                                         <p className="text-xs text-muted-foreground">{svc.gameCode}</p>
                                                         {minPrice > 0 && minPrice < Infinity && (
-                                                            <span className="text-sm font-bold text-[#ee4d2d]">
+                                                            <span className="text-sm font-bold text-[#E11D48]">
                                                                 {locale === 'vi' ? 'Từ ' : 'From '}{formatPrice(minPrice)}
                                                             </span>
                                                         )}

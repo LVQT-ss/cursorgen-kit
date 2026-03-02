@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { getImageAlt } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -18,16 +19,15 @@ import {
     ChevronLeft, ChevronRight, Play, Tag
 } from 'lucide-react';
 import { useLocale } from 'next-intl';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 interface ProductDetailProps {
     product: Product;
 }
 
-const formatPrice = (price: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
-
 export function ProductDetail({ product }: ProductDetailProps) {
     const locale = useLocale();
+    const { formatPrice } = useFormatPrice();
     const router = useRouter();
     const [selectedImage, setSelectedImage] = useState(0);
     const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
@@ -108,7 +108,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         <div className="relative aspect-video overflow-hidden rounded-md bg-black group">
                             <Image
                                 src={images[selectedImage] || '/images/product-placeholder.png'}
-                                alt={product.name}
+                                alt={getImageAlt(product, locale as 'vi' | 'en')}
                                 fill
                                 className="object-cover"
                                 priority
@@ -143,7 +143,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                         : 'opacity-60 hover:opacity-90 brightness-90'
                                         }`}
                                 >
-                                    <Image src={img} alt="" fill className="object-cover" />
+                                    <Image src={img} alt={getImageAlt(product, locale as 'vi' | 'en') + (locale === 'vi' ? ` - Hình ${i + 1}` : ` - Image ${i + 1}`)} fill className="object-cover" />
                                 </button>
                             ))}
                         </div>
@@ -155,7 +155,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         <div className="relative aspect-video overflow-hidden bg-muted">
                             <Image
                                 src={product.thumbnail || '/images/product-placeholder.png'}
-                                alt={product.name}
+                                alt={getImageAlt(product, locale as 'vi' | 'en')}
                                 fill
                                 className="object-cover"
                             />
@@ -511,7 +511,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     <div className="relative aspect-video overflow-hidden rounded-lg border bg-muted">
                         <Image
                             src={images[selectedImage] || '/images/product-placeholder.png'}
-                            alt={product.name}
+                            alt={getImageAlt(product, locale as 'vi' | 'en')}
                             fill
                             className="object-cover"
                             priority
@@ -525,7 +525,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                 className={`relative aspect-video w-32 flex-shrink-0 overflow-hidden rounded-md border-2 transition-colors ${i === selectedImage ? 'border-primary' : 'border-transparent'
                                     }`}
                             >
-                                <Image src={img} alt="" fill className="object-cover" />
+                                <Image src={img} alt={`${getImageAlt(product, locale as 'vi' | 'en')} - ${i + 1}`} fill className="object-cover" />
                             </button>
                         ))}
                     </div>

@@ -117,15 +117,15 @@ export class ImportController {
     }
 
     // ============================================
-    // TAOBAO REROLL ACCOUNTS
+    // REROLL ACCOUNTS (từ REROLL_ACCOUNTS trong import.data.ts)
     // ============================================
 
     /**
-     * Import Taobao game reroll accounts (parent products only)
-     * Plans/SKU variants to be added later
+     * Import game reroll accounts (parent products only)
+     * Data từ REROLL_ACCOUNTS, plans sẽ thêm sau
      */
-    @Post('taobao-reroll')
-    async importTaobaoReroll() {
-        return this.importService.importTaobaoRerollAccounts();
+    @Post('reroll-accounts')
+    async importRerollAccounts() {
+        return this.importService.importRerollAccounts();
     }
 }

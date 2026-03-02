@@ -18,7 +18,7 @@ const TYPE_CONFIG: Record<string, { icon: string; color: string }> = {
     PAYMENT_SUCCESS: { icon: '💳', color: 'bg-green-500/10 text-green-600 dark:text-green-400' },
     ORDER_COMPLETED: { icon: '✅', color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
     ORDER_CANCELLED: { icon: '❌', color: 'bg-red-500/10 text-red-600 dark:text-red-400' },
-    ADMIN_NEW_ORDER: { icon: '🛒', color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+    ADMIN_NEW_ORDER: { icon: '🛒', color: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
     CHAT_NEW_MESSAGE: { icon: '💬', color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400' },
     REFUND_REQUEST: { icon: '💸', color: 'bg-orange-500/10 text-orange-600 dark:text-orange-400' },
     TOPUP_COMPLETED: { icon: '⚡', color: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400' },

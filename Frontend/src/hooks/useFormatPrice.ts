@@ -1,0 +1,124 @@
+'use client';
+
+import { useLocale } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api/client';
+
+// Default deposit rate (1 USD = 10,000 VND)
+// This is intentionally lower than market rate to compensate for PayPal withdrawal fees
+const DEFAULT_DEPOSIT_RATE = 10000;
+
+/**
+ * Fetches the public settings from the API (cached for 5 minutes)
+ */
+function usePublicSettings() {
+      return useQuery({
+            queryKey: ['public-settings'],
+            queryFn: async () => {
+                  const res = await apiClient.get<any>('/settings/public');
+                  return res.data || res;
+            },
+            staleTime: 5 * 60 * 1000, // 5 minutes
+            gcTime: 30 * 60 * 1000,   // 30 minutes
+            retry: 1,
+      });
+}
+
+/**
+ * Hook that returns a formatPrice function based on locale.
+ * - locale 'vi': displays price in VND (original)
+ * - locale 'en': converts VND to USD using deposit rate, displays in USD
+ *
+ * Usage:
+ *   const { formatPrice } = useFormatPrice();
+ *   formatPrice(250000) → "250.000₫" (vi) or "$25.00" (en)
+ */
+export function useFormatPrice() {
+      const locale = useLocale();
+      const { data: settings } = usePublicSettings();
+
+      const depositRate: number = settings?.['currency.depositRate'] || DEFAULT_DEPOSIT_RATE;
+
+      const formatPrice = (amountVnd: number): string => {
+            if (!amountVnd && amountVnd !== 0) return '';
+
+            if (locale === 'en') {
+                  // Convert VND to USD using deposit rate
+                  const usd = amountVnd / depositRate;
+                  return new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'USD',
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                  }).format(usd);
+            }
+
+            // Vietnamese: show VND
+            return new Intl.NumberFormat('vi-VN', {
+                  style: 'currency',
+                  currency: 'VND',
+                  maximumFractionDigits: 0,
+            }).format(amountVnd);
+      };
+
+      // Compact format for small spaces (e.g., "250K" or "$25")
+      const formatPriceCompact = (amountVnd: number): string => {
+            if (!amountVnd && amountVnd !== 0) return '';
+
+            if (locale === 'en') {
+                  const usd = amountVnd / depositRate;
+                  return new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'USD',
+                        notation: 'compact',
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 1,
+                  }).format(usd);
+            }
+
+            return new Intl.NumberFormat('vi-VN', {
+                  notation: 'compact',
+                  maximumFractionDigits: 0,
+            }).format(amountVnd) + 'đ';
+      };
+
+      // Format wallet balance (same logic but semantic name)
+      const formatBalance = formatPrice;
+
+      return {
+            formatPrice,
+            formatPriceCompact,
+            formatBalance,
+            depositRate,
+            locale,
+            isUsd: locale === 'en',
+      };
+}
+
+/**
+ * Standalone format function (for non-hook contexts like utils)
+ * Requires locale and depositRate as parameters
+ */
+export function formatPriceByLocale(
+      amountVnd: number,
+      locale: string,
+      depositRate: number = DEFAULT_DEPOSIT_RATE
+): string {
+      if (!amountVnd && amountVnd !== 0) return '';
+
+      if (locale === 'en') {
+            const usd = amountVnd / depositRate;
+            return new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD',
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+            }).format(usd);
+      }
+
+      return new Intl.NumberFormat('vi-VN', {
+            style: 'currency',
+            currency: 'VND',
+            maximumFractionDigits: 0,
+      }).format(amountVnd);
+}

@@ -22,6 +22,7 @@ import { serviceProjectsApi } from '@/lib/api/service-projects.api';
 import { walletApi } from '@/lib/api/wallet.api';
 import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 type ServiceType = 'CODE_FIX' | 'WEB_DEV' | 'MOBILE_APP' | null;
 
@@ -214,12 +215,13 @@ const SERVICE_INFO = {
       },
 };
 
-const formatVND = (amount: number) => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
+
 
 export function ServiceOrderForm() {
       const router = useRouter();
       const locale = useLocale();
       const { isAuthenticated } = useAuthStore();
+      const { formatPrice: formatVND } = useFormatPrice();
 
       // Load draft from localStorage on mount
       const draft = typeof window !== 'undefined' ? loadDraft() : null;

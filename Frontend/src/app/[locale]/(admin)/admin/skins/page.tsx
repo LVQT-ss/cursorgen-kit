@@ -531,7 +531,7 @@ export default function SkinsAdminPage() {
                                                 <TableCell>{req.user?.fullName || 'User'}</TableCell>
                                                 <TableCell>
                                                     <div className="flex items-center gap-2">
-                                                        <img src={req.skin?.image} alt="" className="w-8 h-8 object-contain rounded" />
+                                                        <img src={req.skin?.image} alt={req.skin?.name || 'Skin'} className="w-8 h-8 object-contain rounded" />
                                                         <span>{req.skin?.name || 'Unknown'}</span>
                                                     </div>
                                                 </TableCell>

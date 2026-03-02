@@ -83,6 +83,16 @@ export default function AdminLayout({
             return;
         }
 
+        // Refund reports: STAFF+ can access by role
+        if (requiredPermission === 'refund_reports') {
+            if (['STAFF', 'ADMIN', 'SUPER_ADMIN'].includes(user.role || '')) return;
+            if (!hasAccess(userPermissions, requiredPermission)) {
+                toast.error('You do not have permission to access this page');
+                router.push(getFirstPermittedRoute(userPermissions));
+            }
+            return;
+        }
+
         if (!hasAccess(userPermissions, requiredPermission)) {
             toast.error('You do not have permission to access this page');
             router.push(getFirstPermittedRoute(userPermissions));

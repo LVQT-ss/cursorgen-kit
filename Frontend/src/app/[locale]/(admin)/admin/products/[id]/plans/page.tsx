@@ -124,7 +124,7 @@ export default function ProductPlansPage({ params }: { params: Promise<{ id: str
                                                 {/* Plan Thumbnail */}
                                                 <div className="w-16 h-16 rounded overflow-hidden bg-muted flex-shrink-0">
                                                       {plan.thumbnail ? (
-                                                            <img src={plan.thumbnail} alt="" className="w-full h-full object-cover" />
+                                                            <img src={plan.thumbnail} alt={plan.planNameVi || plan.nameVi || plan.planNameEn || plan.nameEn || 'Plan'} className="w-full h-full object-cover" />
                                                       ) : (
                                                             <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
                                                                   No img

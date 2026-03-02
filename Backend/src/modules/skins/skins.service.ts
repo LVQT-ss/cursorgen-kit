@@ -444,18 +444,26 @@ export class SkinsService {
     const skip = (page - 1) * limit;
 
     const where: any = {
-      OR: [
-        { marketPriceVnd: { gt: 0 } },
-        { price: { gt: 0 } },
+      // Price filter: always require price > 0 (never overwritten)
+      AND: [
+        {
+          OR: [
+            { marketPriceVnd: { gt: 0 } },
+            { price: { gt: 0 } },
+          ],
+        },
       ],
     };
 
     if (q) {
-      where.OR = [
-        { name: { contains: q, mode: "insensitive" } },
-        { marketHashName: { contains: q, mode: "insensitive" } },
-        { weapon: { contains: q, mode: "insensitive" } },
-      ];
+      // Search filter: added to AND array (does NOT overwrite price filter)
+      where.AND.push({
+        OR: [
+          { name: { contains: q, mode: "insensitive" } },
+          { marketHashName: { contains: q, mode: "insensitive" } },
+          { weapon: { contains: q, mode: "insensitive" } },
+        ],
+      });
     }
     if (weapon) where.weapon = weapon;
     if (rarity) where.rarity = rarity;

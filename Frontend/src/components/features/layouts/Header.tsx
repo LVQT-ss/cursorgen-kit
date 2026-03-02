@@ -15,6 +15,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDomainTypes } from '@/hooks/useCachedCategories';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 export function Header() {
     const pathname = usePathname();
@@ -45,9 +46,7 @@ export function Header() {
     const pathSegments = pathname?.split('/').filter(Boolean) || [];
     const isProductDetailPage = pathSegments.length >= 4; // locale/domain/category/product
 
-    const formatBalance = (amount: number) => {
-        return new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
-    };
+    const { formatPrice: formatBalance } = useFormatPrice();
 
     const handleSearch = () => {
         if (searchQuery.trim()) {

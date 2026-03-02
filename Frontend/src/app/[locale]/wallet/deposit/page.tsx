@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Wallet, CreditCard, QrCode, ArrowRight, ShieldCheck, Gift, Sparkles } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { walletApi } from '@/lib/api/wallet.api';
 import { depositPromotionsApi, type DepositPromotion } from '@/lib/api/admin/deposit-promotions.api';
 import { toast } from 'sonner';
@@ -23,6 +23,7 @@ export default function DepositPage() {
     const [method, setMethod] = useState<'PAYOS' | 'PAYPAL'>('PAYOS');
     const [loading, setLoading] = useState(false);
     const [promotion, setPromotion] = useState<DepositPromotion | null>(null);
+    const { formatPrice: formatCurrency } = useFormatPrice();
 
     useEffect(() => {
         loadActivePromotion();
@@ -198,7 +199,7 @@ export default function DepositPage() {
                                     <div className="flex items-center gap-4">
                                         <RadioGroupItem value="PAYPAL" disabled />
                                         <div className="flex items-center gap-4">
-                                            <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
+                                            <div className="h-10 w-10 rounded-full bg-sky-100 flex items-center justify-center text-sky-600">
                                                 <CreditCard className="h-5 w-5" />
                                             </div>
                                             <div>

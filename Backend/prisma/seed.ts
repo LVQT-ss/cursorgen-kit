@@ -273,6 +273,26 @@ async function main() {
     },
   });
 
+  const accRerollCategory = await prisma.category.upsert({
+    where: { slugVi: 'tai-khoan-reroll' },
+    update: {
+      domainTypeId: accountDomain.id,
+      slugEn: 'reroll-accounts',
+      descriptionVi: 'Mua acc reroll gacha game giá rẻ nhất: Fate JP, Nikke, Honkai Star Rail, Blue Archive, Arknights, Project Sekai... 50+ game. Giao nhanh 5-15 phút, bảo hành đổi trả.',
+      descriptionEn: 'Buy gacha reroll accounts cheap: Fate JP, Nikke, HSR, Blue Archive, Arknights, Project Sekai... 50+ games. Fast delivery 5-15 min, warranty.',
+    },
+    create: {
+      slugVi: 'tai-khoan-reroll',
+      slugEn: 'reroll-accounts',
+      nameVi: 'Acc Reroll',
+      nameEn: 'Reroll Accounts',
+      descriptionVi: 'Mua acc reroll gacha game giá rẻ nhất: Fate JP, Nikke, Honkai Star Rail, Blue Archive, Arknights, Project Sekai... 50+ game. Giao nhanh 5-15 phút, bảo hành đổi trả.',
+      descriptionEn: 'Buy gacha reroll accounts cheap: Fate JP, Nikke, HSR, Blue Archive, Arknights, Project Sekai... 50+ games. Fast delivery 5-15 min, warranty.',
+      sortOrder: 4,
+      domainTypeId: accountDomain.id,
+    },
+  });
+
   console.log('✅ Categories created');
 
   // ─── Cleanup old web dev categories & services ───
@@ -637,6 +657,102 @@ async function main() {
     });
   }
   console.log(`✅ ${designProducts.length} Design/Licensed Tool products created (Divine Shop data)`);
+
+  // ─── Acc Reroll (thêm vào Reroll Accounts, BỎ QUA 8 game đã có trong import.data.ts REROLL_ACCOUNTS) ───
+  // Trùng (không thêm): Brown Dust 2, Project Sekai, Blue Archive, Nikke, Uma Musume, Solo Leveling, Gakuen Idolmaster, Jujutsu Kaisen
+  const rerollProductsNew = [
+    { sku: 'REROLL-FGO-JP', slugVi: 'acc-gem-fate-jp-reroll', slugEn: 'acc-gem-fate-jp-reroll', nameVi: 'Acc Gem Fate JP End/Starter - Đủ các loại xe', nameEn: 'Fate/Grand Order JP - Gem Acc End/Starter (All Types)', price: 49000 },
+    { sku: 'REROLL-BANDORI-JP', slugVi: 'acc-reroll-bang-dream-jp', slugEn: 'acc-reroll-bang-dream-jp', nameVi: 'BanG Dream! JP - Acc Reroll', nameEn: 'BanG Dream! JP - Reroll Account', price: 49000 },
+    { sku: 'REROLL-PCR', slugVi: 'acc-reroll-princess-connect', slugEn: 'acc-reroll-princess-connect', nameVi: 'Princess Connect Re:Dive - Acc Reroll', nameEn: 'Princess Connect Re:Dive - Reroll Account', price: 49000 },
+    { sku: 'REROLL-ALCHEMY', slugVi: 'acc-reroll-alchemy-stars', slugEn: 'acc-reroll-alchemy-stars', nameVi: 'Alchemy Stars - Acc Reroll', nameEn: 'Alchemy Stars - Reroll Account', price: 49000 },
+    { sku: 'REROLL-D4DJ', slugVi: 'acc-reroll-d4dj', slugEn: 'acc-reroll-d4dj', nameVi: 'D4DJ - Acc Reroll', nameEn: 'D4DJ - Reroll Account', price: 49000 },
+    { sku: 'REROLL-SLIME', slugVi: 'acc-reroll-slime-isekai', slugEn: 'acc-reroll-slime-isekai', nameVi: 'SLIME - ISEKAI Memories - Acc Reroll', nameEn: 'SLIME - ISEKAI Memories - Reroll Account', price: 49000 },
+    { sku: 'REROLL-AK', slugVi: 'acc-reroll-arknights', slugEn: 'acc-reroll-arknights', nameVi: 'Arknights - Acc Reroll', nameEn: 'Arknights - Reroll Account', price: 49000 },
+    { sku: 'REROLL-E7', slugVi: 'acc-reroll-epic-7', slugEn: 'acc-reroll-epic-7', nameVi: 'Epic 7 - Acc Reroll', nameEn: 'Epic 7 - Reroll Account', price: 49000 },
+    { sku: 'REROLL-MM', slugVi: 'acc-reroll-memento-mori', slugEn: 'acc-reroll-memento-mori', nameVi: 'Memento Mori - Acc Reroll', nameEn: 'Memento Mori - Reroll Account', price: 49000 },
+    { sku: 'REROLL-NC', slugVi: 'acc-reroll-neural-cloud', slugEn: 'acc-reroll-neural-cloud', nameVi: 'Neural Cloud - Acc Reroll', nameEn: 'Neural Cloud - Reroll Account', price: 49000 },
+    { sku: 'REROLL-WF', slugVi: 'acc-reroll-world-flipper', slugEn: 'acc-reroll-world-flipper', nameVi: 'World Flipper - Acc Reroll', nameEn: 'World Flipper - Reroll Account', price: 49000 },
+    { sku: 'REROLL-PMEX', slugVi: 'acc-reroll-pokemon-masters', slugEn: 'acc-reroll-pokemon-masters', nameVi: 'Pokemon Masters Ex - Acc Reroll', nameEn: 'Pokemon Masters Ex - Reroll Account', price: 49000 },
+    { sku: 'REROLL-ECHO', slugVi: 'acc-reroll-echocalypse', slugEn: 'acc-reroll-echocalypse', nameVi: 'Echocalypse - Acc Reroll', nameEn: 'Echocalypse - Reroll Account', price: 49000 },
+    { sku: 'REROLL-AG', slugVi: 'acc-reroll-artery-gear', slugEn: 'acc-reroll-artery-gear', nameVi: 'Artery Gear: Fusion - Acc Reroll', nameEn: 'Artery Gear: Fusion - Reroll Account', price: 49000 },
+    { sku: 'REROLL-HSR', slugVi: 'acc-reroll-honkai-star-rail', slugEn: 'acc-reroll-honkai-star-rail', nameVi: 'Honkai: Star Rail - Acc Reroll', nameEn: 'Honkai: Star Rail - Reroll Account', price: 49000 },
+    { sku: 'REROLL-TAKT', slugVi: 'acc-reroll-takt-op', slugEn: 'acc-reroll-takt-op', nameVi: 'takt op. Symphony - Acc Reroll', nameEn: 'takt op. Symphony - Reroll Account', price: 49000 },
+    { sku: 'REROLL-AGAZER', slugVi: 'acc-reroll-aether-gazer', slugEn: 'acc-reroll-aether-gazer', nameVi: 'Aether Gazer - Acc Reroll', nameEn: 'Aether Gazer - Reroll Account', price: 49000 },
+    { sku: 'REROLL-ROE', slugVi: 'acc-reroll-rise-of-eros', slugEn: 'acc-reroll-rise-of-eros', nameVi: 'Rise of Eros (18+) - Acc Reroll', nameEn: 'Rise of Eros (18+) - Reroll Account', price: 49000 },
+    { sku: 'REROLL-R1999', slugVi: 'acc-reroll-reverse-1999', slugEn: 'acc-reroll-reverse-1999', nameVi: 'Reverse: 1999 - Acc Reroll', nameEn: 'Reverse: 1999 - Reroll Account', price: 49000 },
+    { sku: 'REROLL-OP', slugVi: 'acc-reroll-outerplane', slugEn: 'acc-reroll-outerplane', nameVi: 'OUTERPLANE - Acc Reroll', nameEn: 'OUTERPLANE - Reroll Account', price: 49000 },
+    { sku: 'REROLL-HBR', slugVi: 'acc-reroll-heaven-burns-red', slugEn: 'acc-reroll-heaven-burns-red', nameVi: 'Heaven Burns Red - Acc Reroll', nameEn: 'Heaven Burns Red - Reroll Account', price: 49000 },
+    { sku: 'REROLL-DW', slugVi: 'acc-reroll-dolphin-wave', slugEn: 'acc-reroll-dolphin-wave', nameVi: 'Dolphin Wave - Acc Reroll', nameEn: 'Dolphin Wave - Reroll Account', price: 49000 },
+    { sku: 'REROLL-ASTER', slugVi: 'acc-reroll-aster-tatariqus', slugEn: 'acc-reroll-aster-tatariqus', nameVi: 'Aster Tatariqus - Acc Reroll', nameEn: 'Aster Tatariqus - Reroll Account', price: 49000 },
+    { sku: 'REROLL-IDOLPRIDE', slugVi: 'acc-reroll-idoly-pride', slugEn: 'acc-reroll-idoly-pride', nameVi: 'Idoly Pride - Acc Reroll', nameEn: 'Idoly Pride - Reroll Account', price: 49000 },
+    { sku: 'REROLL-HIGAN', slugVi: 'acc-reroll-higan-eruthyll', slugEn: 'acc-reroll-higan-eruthyll', nameVi: 'Higan: Eruthyll - Acc Reroll', nameEn: 'Higan: Eruthyll - Reroll Account', price: 49000 },
+    { sku: 'REROLL-WDS', slugVi: 'acc-reroll-world-dai-star', slugEn: 'acc-reroll-world-dai-star', nameVi: 'World Dai Star - Acc Reroll', nameEn: 'World Dai Star - Reroll Account', price: 49000 },
+    { sku: 'REROLL-TOG', slugVi: 'acc-reroll-tower-of-god', slugEn: 'acc-reroll-tower-of-god', nameVi: 'Tower of God New World - Acc Reroll', nameEn: 'Tower of God New World - Reroll Account', price: 49000 },
+    { sku: 'REROLL-LIMBUS', slugVi: 'acc-reroll-limbus-company', slugEn: 'acc-reroll-limbus-company', nameVi: 'Limbus Company - Acc Reroll', nameEn: 'Limbus Company - Reroll Account', price: 49000 },
+    { sku: 'REROLL-ASTRA', slugVi: 'acc-reroll-astra-knights', slugEn: 'acc-reroll-astra-knights', nameVi: 'ASTRA: Knights of Veda - Acc Reroll', nameEn: 'ASTRA: Knights of Veda - Reroll Account', price: 49000 },
+    { sku: 'REROLL-CGSS', slugVi: 'acc-reroll-idolmaster-cgss', slugEn: 'acc-reroll-idolmaster-cgss', nameVi: 'Idolmaster Cinderella Girls Starlight Stage - Acc Reroll', nameEn: 'Idolmaster Cinderella Girls Starlight Stage - Reroll Account', price: 49000 },
+    { sku: 'REROLL-DG', slugVi: 'acc-reroll-daraku-gear', slugEn: 'acc-reroll-daraku-gear', nameVi: 'Daraku Gear - Acc Reroll', nameEn: 'Daraku Gear - Reroll Account', price: 49000 },
+    { sku: 'REROLL-TENKAFU', slugVi: 'acc-reroll-tenkafuma', slugEn: 'acc-reroll-tenkafuma', nameVi: 'TenkafuMA - Acc Reroll', nameEn: 'TenkafuMA - Reroll Account', price: 49000 },
+    { sku: 'REROLL-ARKRECODE', slugVi: 'acc-reroll-ark-recode', slugEn: 'acc-reroll-ark-recode', nameVi: 'Ark Re:Code - Acc Reroll', nameEn: 'Ark Re:Code - Reroll Account', price: 49000 },
+    { sku: 'REROLL-CHERRY', slugVi: 'acc-reroll-cherry-tale', slugEn: 'acc-reroll-cherry-tale', nameVi: 'Cherry Tale - Acc Reroll', nameEn: 'Cherry Tale - Reroll Account', price: 49000 },
+    { sku: 'REROLL-PANGEA', slugVi: 'acc-reroll-pangea-odyssey', slugEn: 'acc-reroll-pangea-odyssey', nameVi: 'Pangea Odyssey - Acc Reroll', nameEn: 'Pangea Odyssey - Reroll Account', price: 49000 },
+    { sku: 'REROLL-WIHB', slugVi: 'acc-reroll-what-in-hell-is-bad', slugEn: 'acc-reroll-what-in-hell-is-bad', nameVi: 'What in Hell is Bad - Acc Reroll', nameEn: 'What in Hell is Bad - Reroll Account', price: 49000 },
+    { sku: 'REROLL-NUC', slugVi: 'acc-reroll-nu-carnival', slugEn: 'acc-reroll-nu-carnival', nameVi: 'NU: Carnival - Acc Reroll', nameEn: 'NU: Carnival - Reroll Account', price: 49000 },
+    { sku: 'REROLL-VR', slugVi: 'acc-reroll-velvet-react', slugEn: 'acc-reroll-velvet-react', nameVi: 'Velvet React - Acc Reroll', nameEn: 'Velvet React - Reroll Account', price: 49000 },
+    { sku: 'REROLL-NOCT', slugVi: 'acc-reroll-noctilucent', slugEn: 'acc-reroll-noctilucent', nameVi: 'Noctilucent: Before Dawn - Acc Reroll', nameEn: 'Noctilucent: Before Dawn - Reroll Account', price: 49000 },
+    { sku: 'REROLL-STARLUSTS', slugVi: 'acc-reroll-star-lusts', slugEn: 'acc-reroll-star-lusts', nameVi: 'Star Lusts - Acc Reroll', nameEn: 'Star Lusts - Reroll Account', price: 49000 },
+    { sku: 'REROLL-AS', slugVi: 'acc-reroll-alliance-sages', slugEn: 'acc-reroll-alliance-sages', nameVi: 'Alliance Sages - Acc Reroll', nameEn: 'Alliance Sages - Reroll Account', price: 49000 },
+    { sku: 'REROLL-INFNIKKI', slugVi: 'acc-reroll-infinity-nikki', slugEn: 'acc-reroll-infinity-nikki', nameVi: 'Infinity Nikki - Acc Reroll', nameEn: 'Infinity Nikki - Reroll Account', price: 49000 },
+    { sku: 'REROLL-GF2', slugVi: 'acc-reroll-girls-frontline-2', slugEn: 'acc-reroll-girls-frontline-2', nameVi: 'GIRLS FRONTLINE 2 - Acc Reroll', nameEn: 'GIRLS FRONTLINE 2 - Reroll Account', price: 49000 },
+  ];
+
+  for (const r of rerollProductsNew) {
+    const gameVi = r.nameVi.replace(/\s*-\s*Acc Reroll$/, '').trim().slice(0, 40);
+    const gameEn = r.nameEn.replace(/\s*-\s*Reroll Account$/, '').trim().slice(0, 35);
+    const metaTitleVi = ((gameVi.startsWith('Acc ') ? `Mua ${gameVi}` : `Acc Reroll ${gameVi}`) + ' Giá Rẻ | DailyAcc247').slice(0, 65);
+    const metaTitleEn = `${gameEn} Reroll Account | DailyAcc247`.slice(0, 65);
+    const metaDescVi = `Mua acc reroll ${gameVi} giá rẻ nhất thị trường. Giao hàng nhanh, bảo hành đổi trả. Hơn 50 game gacha JP/Global tại DailyAcc247 - uy tín #1.`.slice(0, 160);
+    const metaDescEn = `Buy ${gameEn} reroll account cheap. Fast delivery, warranty included. 50+ gacha games JP/Global at DailyAcc247. Best prices.`.slice(0, 160);
+    const descVi = `Tài khoản reroll ${r.nameVi} - Giá rẻ nhất thị trường. Acc chất lượng, SSR/SSR+ sẵn. Giao hàng nhanh 5-15 phút, bảo hành đổi trả. Hỗ trợ server JP/Global.`;
+    const descEn = `Reroll account for ${r.nameEn} - Best prices. Quality accounts with SSR/SSR+ ready. Fast delivery 5-15 min, warranty. JP/Global server support.`;
+
+    await prisma.product.upsert({
+      where: { sku: r.sku },
+      update: {
+        price: r.price,
+        categoryId: accRerollCategory.id,
+        descriptionVi: descVi,
+        descriptionEn: descEn,
+        metaTitleVi,
+        metaTitleEn,
+        metaDescVi,
+        metaDescEn,
+      },
+      create: {
+        sku: r.sku,
+        slugVi: r.slugVi,
+        slugEn: r.slugEn,
+        nameVi: r.nameVi,
+        nameEn: r.nameEn,
+        descriptionVi: descVi,
+        descriptionEn: descEn,
+        metaTitleVi,
+        metaTitleEn,
+        metaDescVi,
+        metaDescEn,
+        price: r.price,
+        type: 'GAME_ACCOUNT',
+        categoryId: accRerollCategory.id,
+        status: 'ACTIVE',
+        stockCount: 99,
+        planType: 'reroll',
+        planNameVi: 'Acc Reroll',
+        planNameEn: 'Reroll Account',
+        gameInfo: { gameName: r.nameEn, features: ['Acc reroll chất lượng', 'Giá rẻ nhất', 'Bảo hành'] },
+      },
+    });
+  }
+  console.log(`✅ ${rerollProductsNew.length} Acc Reroll products added to Reroll Accounts (8 duplicates skipped - đã có trong import)`);
 
   // 🗑️ Cleanup old duplicate/misplaced services
   const oldSlugsVi = ['nap-rp-lien-minh', 'nap-da-genshin', 'nap-honkai-star-rail', 'nang-cap-chatgpt', 'acc-netflix-premium'];
@@ -1237,6 +1353,7 @@ async function main() {
       excerptEn: 'A complete step-by-step guide on how to search, purchase, and receive game accounts on DailyAcc247 with lifetime warranty.',
       contentVi: `<h2>Giới thiệu</h2>
 <p>DailyAcc247 là nền tảng mua bán tài khoản game uy tín hàng đầu Việt Nam. Với hệ thống giao hàng tự động và bảo hành trọn đời, bạn có thể yên tâm mua sắm.</p>
+<p><img src="/images/huong-dan-mua-acc.jpg" alt="Hướng dẫn mua tài khoản game tự động trên DailyAcc247" /></p>
 
 <h2>Bước 1: Đăng ký tài khoản</h2>
 <p>Truy cập <strong>DailyAcc247.com</strong> và nhấn nút <strong>"Đăng ký"</strong> ở góc trên bên phải. Điền email, mật khẩu và xác nhận tài khoản qua email.</p>
@@ -1280,6 +1397,7 @@ async function main() {
 </ul>`,
       contentEn: `<h2>Introduction</h2>
 <p>DailyAcc247 is Vietnam's leading trusted game account marketplace. With automatic delivery and lifetime warranty, you can shop with confidence.</p>
+<p><img src="/images/huong-dan-mua-acc.jpg" alt="How to buy game accounts automatically on DailyAcc247" /></p>
 
 <h2>Step 1: Register an Account</h2>
 <p>Visit <strong>DailyAcc247.com</strong> and click <strong>"Register"</strong> in the top right corner. Fill in your email, password and verify your account via email.</p>
@@ -1320,6 +1438,7 @@ async function main() {
       excerptEn: '3 methods to top up your DailyAcc247 wallet: bank transfer (auto), MoMo and ZaloPay.',
       contentVi: `<h2>Tại sao cần nạp tiền vào ví?</h2>
 <p>Ví DailyAcc247 giúp bạn thanh toán nhanh chóng cho mọi dịch vụ: mua tài khoản game, nạp game, mua skin CS2... mà không cần nhập thông tin thanh toán mỗi lần.</p>
+<p><img src="/images/nap-tien-vi-dailyacc247.jpg" alt="Hướng dẫn nạp tiền vào ví DailyAcc247 qua Banking, MoMo, ZaloPay" /></p>
 
 <h2>Cách 1: Nạp qua chuyển khoản ngân hàng (Khuyên dùng)</h2>
 <p>Đây là cách <strong>nhanh nhất và phổ biến nhất</strong>:</p>
@@ -1364,6 +1483,7 @@ async function main() {
 <p>Liên hệ Live Chat ngay, đội ngũ hỗ trợ sẽ xử lý trong vòng 15 phút.</p>`,
       contentEn: `<h2>Why Top Up Your Wallet?</h2>
 <p>The DailyAcc247 wallet lets you pay instantly for all services without entering payment info each time.</p>
+<p><img src="/images/nap-tien-vi-dailyacc247.jpg" alt="How to top up DailyAcc247 wallet via Banking, MoMo, ZaloPay" /></p>
 
 <h2>Method 1: Bank Transfer (Recommended)</h2>
 <ol>
@@ -1407,6 +1527,7 @@ async function main() {
       excerptVi: 'Cách mua skin CS2 như AK-47 Asiimov, AWP Dragon Lore trên DailyAcc247 với giá rẻ hơn Steam Market.',
       excerptEn: 'How to purchase CS2 skins like AK-47 Asiimov, AWP Dragon Lore on DailyAcc247 at prices lower than Steam Market.',
       contentVi: `<h2>Tại sao mua skin CS2 tại DailyAcc247?</h2>
+<p><img src="/images/mua-skin-cs2-dailyacc247.jpg" alt="Mua skin CS2 giá rẻ uy tín tại DailyAcc247 - AK-47, AWP, Dao, Găng tay" /></p>
 <ul>
 <li>💰 <strong>Giá rẻ hơn</strong> Steam Market 10-30%</li>
 <li>🔒 <strong>Giao dịch an toàn</strong> qua Steam Trade Offer</li>
@@ -1455,6 +1576,7 @@ async function main() {
 <li>Thời gian xử lý: 15-60 phút trong giờ hành chính</li>
 </ul>`,
       contentEn: `<h2>Why Buy CS2 Skins at DailyAcc247?</h2>
+<p><img src="/images/mua-skin-cs2-dailyacc247.jpg" alt="Buy CS2 skins cheap at DailyAcc247 - AK-47, AWP, Knife, Gloves" /></p>
 <ul>
 <li>10-30% cheaper than Steam Market</li>
 <li>Safe transactions via Steam Trade Offer</li>

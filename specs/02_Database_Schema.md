@@ -14,26 +14,40 @@
 
 | Entity | Mô tả |
 |--------|-------|
-| `users` | Người dùng (customer + admin) |
-| `domain_types` | Loại domain (Account, Service, Skin) |
-| `categories` | Danh mục sản phẩm |
-| `products` | Sản phẩm (tài khoản game) |
-| `product_accounts` | Chi tiết tài khoản trong sản phẩm |
-| `cs2_skins` | Skin CS2 đang bán |
-| `game_topup_services` | Dịch vụ nạp game |
+| `users` | Người dùng (customer, staff, admin, super_admin) — có trường `permissions` cho RBAC |
+| `refresh_tokens` | Token làm mới phiên đăng nhập (1 token / 1 user — single-device) |
+| `domain_types` | Loại domain cấp cao nhất (Account, Service, Skin) — có slug đa ngôn ngữ |
+| `categories` | Danh mục sản phẩm — liên kết với DomainType, hỗ trợ self-relation phân cấp |
+| `products` | Sản phẩm tài khoản game — hỗ trợ plan/variant (self-relation) |
+| `product_accounts` | Chi tiết từng tài khoản trong sản phẩm (mã hóa AES-256) |
+| `product_likes` | Lượt thích sản phẩm của user (unique per user+product) |
+| `product_comments` | Bình luận & đánh giá sản phẩm — hỗ trợ reply (self-relation), rating 1-5 sao |
+| `cs2_skins` | Skin CS2 đang bán — có giá thị trường tham chiếu (Skinport API), rarity, collection |
+| `game_topup_services` | Dịch vụ nạp game — hỗ trợ nhiều loại input (CREDENTIALS, LINK_ONLY, UID_ONLY) |
 | `orders` | Đơn hàng |
-| `order_items` | Chi tiết đơn hàng |
-| `payments` | Giao dịch thanh toán |
-| `topup_requests` | Yêu cầu nạp tiền game |
+| `order_items` | Chi tiết đơn hàng (snapshot giá tại thời điểm đặt) |
+| `payments` | Giao dịch thanh toán — hỗ trợ PayOS, PayPal, Wallet, Bank Transfer; `orderId` optional để hỗ trợ nạp ví |
+| `topup_requests` | Yêu cầu nạp tiền game — mở rộng thêm trường cho Social/Boosting services |
 | `skin_trade_requests` | Yêu cầu mua skin CS2 |
-| `chat_conversations` | Cuộc hội thoại support |
-| `chat_messages` | Tin nhắn chat |
-| `chat_scripts` | Script trả lời tự động |
-| `blog_posts` | Bài viết blog |
+| `wallet_transactions` | Lịch sử giao dịch ví (nạp, mua, hoàn tiền, rút) |
+| `withdraw_requests` | Yêu cầu rút tiền (tối đa 50% số dư, cần admin duyệt) |
+| `refund_reports` | Báo cáo hoàn tiền từ khách hàng (deadline 3 ngày cho staff xử lý) |
+| `delivery_logs` | Log giao hàng — bằng chứng chống dispute PayPal, có TOS acceptance |
+| `chat_conversations` | Cuộc hội thoại support — hỗ trợ context (domain, category, product, order) |
+| `chat_messages` | Tin nhắn chat — có trạng thái SENT/DELIVERED/READ |
+| `chat_scripts` | Script trả lời tự động theo keyword |
+| `chat_quick_replies` | Mẫu trả lời nhanh cho admin chat — phân loại theo category, có shortcut |
+| `blog_posts` | Bài viết blog đa ngôn ngữ |
 | `blog_categories` | Danh mục blog |
 | `excel_sync_logs` | Log đồng bộ Excel |
-| `notifications` | Thông báo |
-| `settings` | Cấu hình hệ thống |
+| `notifications` | Thông báo realtime |
+| `settings` | Cấu hình hệ thống (legacy) |
+| `system_settings` | Cấu hình hệ thống nâng cao — có type, category, isPublic, ai cập nhật cuối |
+| `leaderboards` | Bảng xếp hạng user (ví, chi tiêu, số đơn) — cập nhật bởi cron job |
+| `admin_activity_logs` | Nhật ký hoạt động admin — ghi lại mọi thay đổi (old/new values) |
+| `service_projects` | Dự án dịch vụ WEBAPP (Fix Code, Web Dev, Mobile App) — giá trị 3M-80M VND |
+| `service_project_messages` | Tin nhắn trong dự án dịch vụ — hỗ trợ file, status update |
+| `deposit_promotions` | Chương trình khuyến mãi nạp ví — chiết khấu %, có min/max, thời hạn |
 
 ---
 
@@ -188,6 +202,29 @@ enum ResourceType {
   REFUND_REPORT
   TOPUP_REQUEST
   SKIN_TRADE_REQUEST
+  SERVICE_PROJECT   // Dự án dịch vụ WEBAPP
+}
+
+// Trạng thái dự án dịch vụ WEBAPP
+enum ServiceProjectStatus {
+  PENDING           // Chờ báo giá
+  QUOTED            // Đã báo giá, chờ khách đồng ý
+  DEPOSIT_PAID      // Đã đặt cọc
+  IN_PROGRESS       // Đang thực hiện
+  MILESTONE_REVIEW  // Chờ review milestone (chỉ PREMIUM tier)
+  REVIEW            // Chờ khách review
+  REVISION          // Yêu cầu chỉnh sửa
+  FINAL_PAYMENT     // Chờ thanh toán cuối
+  COMPLETED         // Hoàn thành
+  CANCELLED         // Đã hủy
+}
+
+// Gói tier dự án dịch vụ
+enum ServiceProjectTier {
+  BASIC             // Cọc 100%, không milestone
+  STANDARD          // Cọc 30%, còn lại khi hoàn thành
+  PREMIUM           // Cọc 20%, 30% milestone, 50% cuối
+  CUSTOM            // Tùy chỉnh
 }
 
 // ==================== USERS ====================
@@ -201,34 +238,42 @@ model User {
   avatar        String?
   role          UserRole    @default(CUSTOMER)
   status        UserStatus  @default(ACTIVE)
-  
-  // Wallet
+  permissions   String[]    @default([]) @map("permissions") // Danh sách quyền RBAC cho sidebar/features
+
+  // Ví nội bộ
   walletBalance Decimal     @default(0) @map("wallet_balance") @db.Decimal(15, 2)
-  
-  // Preferences
+
+  // Tuỳ chọn
   preferredLanguage Language @default(VI) @map("preferred_language")
-  
+
   // Timestamps
   lastLoginAt   DateTime?   @map("last_login_at")
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
-  
+
   // Relations
   orders              Order[]
   payments            Payment[]
   topupRequests       TopupRequest[]
   skinTradeRequests   SkinTradeRequest[]
   chatConversations   ChatConversation[]
+  assignedChats       ChatConversation[]  @relation("AssignedChats")   // Chat được phân công xử lý
+  resolvedChats       ChatConversation[]  @relation("ResolvedChats")   // Chat đã resolve
   notifications       Notification[]
   refreshTokens       RefreshToken[]
   walletTransactions  WalletTransaction[]
   withdrawRequests    WithdrawRequest[]
   refundReports       RefundReport[]
   leaderboard         Leaderboard?
-  
+  adminActivityLogs   AdminActivityLog[]
+  blogPosts           BlogPost[]          // Bài viết blog đã tạo
+  productLikes        ProductLike[]       // Sản phẩm đã thích
+  productComments     ProductComment[]    // Bình luận sản phẩm
+  settingUpdates      SystemSetting[]     @relation("SettingUpdates") // Cài đặt đã cập nhật
+  serviceProjects     ServiceProject[]    // Dự án dịch vụ WEBAPP
+
   @@index([email])
   @@index([status])
-  @@index([createdAt])
   @@map("users")
 }
 
@@ -392,20 +437,25 @@ model Leaderboard {
 
 model DomainType {
   id          String    @id @default(cuid())
-  code        String    @unique             // 'ACCOUNT', 'SERVICE', 'SKIN'
+  code        String    @unique             // 'ACCOUNT', 'SERVICE', 'SKIN', v.v.
+  slugVi      String    @unique @map("slug_vi")  // VD: "tai-khoan-game"
+  slugEn      String    @unique @map("slug_en")  // VD: "game-accounts"
   nameVi      String    @map("name_vi")
   nameEn      String    @map("name_en")
+  description String?                       // Mô tả ngắn
   icon        String?                       // Emoji hoặc icon class
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
+
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
-  
+
   // Relations
-  categories  Category[]
-  
+  categories        Category[]
+  chatConversations ChatConversation[]  // Hội thoại liên quan đến domain này
+
   @@index([code])
-  @@index([sortOrder])
+  @@index([isActive])
   @@map("domain_types")
 }
 
@@ -432,20 +482,19 @@ model Category {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   
-  // Self-relation for subcategories
-  parent      Category?   @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children    Category[]  @relation("CategoryHierarchy")
-  
-  // Domain Type relation
-  domainType  DomainType? @relation(fields: [domainTypeId], references: [id])
-  
   // Relations
-  products    Product[]
-  
+  domainType        DomainType?        @relation(fields: [domainTypeId], references: [id])
+  parent            Category?          @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children          Category[]         @relation("CategoryHierarchy")
+  products          Product[]
+  services          GameTopupService[] // Dịch vụ nạp game thuộc danh mục này
+  skins             Cs2Skin[]          // Skin CS2 thuộc danh mục này
+  chatConversations ChatConversation[] // Hội thoại liên quan đến danh mục
+
+  @@index([domainTypeId])
   @@index([slugVi])
   @@index([slugEn])
   @@index([parentId])
-  @@index([domainTypeId])
   @@map("categories")
 }
 
@@ -501,33 +550,31 @@ model Product {
   // Parent product for variants (self-relation)
   parentProductId String?     @map("parent_product_id")
 
-  // Stats
+  // Thống kê
   viewCount     Int           @default(0) @map("view_count")
   soldCount     Int           @default(0) @map("sold_count")
-  
-  // Timestamps
+  likeCount     Int           @default(0) @map("like_count")  // Denormalized từ ProductLike
+
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
-  
-  // Relations
-  category      Category      @relation(fields: [categoryId], references: [id])
-  accounts      ProductAccount[]
-  orderItems    OrderItem[]
 
-  // Self-relation for product variants
-  parentProduct Product?      @relation("ProductVariants", fields: [parentProductId], references: [id])
-  variants      Product[]     @relation("ProductVariants")
-  
+  // Relations
+  category          Category           @relation(fields: [categoryId], references: [id])
+  parent            Product?           @relation("ProductVariants", fields: [parentProductId], references: [id])
+  children          Product[]          @relation("ProductVariants")
+  accounts          ProductAccount[]
+  orderItems        OrderItem[]
+  chatConversations ChatConversation[] // Hội thoại hỗ trợ liên quan đến sản phẩm
+  likes             ProductLike[]      // Lượt thích sản phẩm
+  comments          ProductComment[]   // Bình luận & đánh giá
+
   @@index([slugVi])
   @@index([slugEn])
   @@index([sku])
   @@index([categoryId])
   @@index([status])
-  @@index([type])
-  @@index([parentProductId])
-  @@index([planType])
   @@index([price])
-  @@index([createdAt])
+  @@index([parentProductId])
   @@map("products")
 }
 
@@ -564,37 +611,53 @@ model ProductAccount {
 model Cs2Skin {
   id              String    @id @default(cuid())
   name            String
-  marketHashName  String    @map("market_hash_name")
-  
-  // Pricing
+  marketHashName  String    @unique @map("market_hash_name") // Tên hash trên Steam Market
+
+  // Giá bán (admin đặt)
   price           Decimal   @db.Decimal(15, 2)
   originalPrice   Decimal?  @map("original_price") @db.Decimal(15, 2)
   currency        String    @default("VND")
-  
-  // Skin details
-  weapon          String    // AK-47, AWP, Knife, etc.
-  skinType        String    @map("skin_type") // Covert, Classified, etc.
-  exterior        String    // Factory New, Minimal Wear, etc.
+
+  // Giá thị trường tham chiếu (từ Skinport API)
+  marketPriceUsd  Decimal?  @map("market_price_usd") @db.Decimal(15, 2)
+  marketPriceVnd  Decimal?  @map("market_price_vnd") @db.Decimal(15, 2)
+
+  // Liên kết danh mục
+  categoryId      String?   @map("category_id")
+
+  // Chi tiết skin
+  weapon          String    // AK-47, AWP, Knife, v.v.
+  skinType        String    @map("skin_type") // Covert, Classified, v.v.
+  exterior        String    // Factory New, Minimal Wear, v.v.
+  rarity          String    @default("Mil-Spec")   // Mil-Spec, Restricted, Classified, Covert, Contraband
+  rarityColor     String?   @map("rarity_color")   // Mã màu HEX cho hiển thị
   statTrak        Boolean   @default(false) @map("stat_trak")
   float           Decimal?  @db.Decimal(10, 8)
-  
+
+  description     String?   @db.Text     // Mô tả skin
+  collection      String?                // Bộ sưu tập (VD: "The Bravo Collection")
+
   // Media
   image           String?
   inspectLink     String?   @map("inspect_link")
-  
-  // Status
+
+  // Trạng thái
   isAvailable     Boolean   @default(true) @map("is_available")
-  
+  priceOverridden Boolean   @default(false) @map("price_overridden") // true = admin đã ghi đè giá tự động
+
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
-  
+
   // Relations
+  category        Category?          @relation(fields: [categoryId], references: [id])
   tradeRequests   SkinTradeRequest[]
-  
+
+  @@index([categoryId])
   @@index([weapon])
   @@index([skinType])
+  @@index([rarity])
   @@index([isAvailable])
-  @@index([price])
+  @@index([marketHashName])
   @@map("cs2_skins")
 }
 
@@ -602,45 +665,44 @@ model Cs2Skin {
 
 model GameTopupService {
   id            String    @id @default(cuid())
-  
+
   // SEO: Slug riêng cho mỗi ngôn ngữ
   slugVi        String    @unique @map("slug_vi")  // VD: "nap-rp-lien-minh"
   slugEn        String    @unique @map("slug_en")  // VD: "lol-rp-topup"
-  
-  // Multilingual
+
   nameVi        String    @map("name_vi")
   nameEn        String    @map("name_en")
-  descriptionVi String?   @map("description_vi")
-  descriptionEn String?   @map("description_en")
-  
-  // Game info
-  gameCode      String    @map("game_code") // LIENMINH, VALORANT, etc.
+  gameCode      String    @map("game_code") // LIENMINH, VALORANT, v.v.
   image         String?
-  
-  // Input type for service expansion (Social, Boosting, AI)
+
+  // Liên kết danh mục
+  categoryId    String?   @map("category_id")
+
+  // Loại input dịch vụ mở rộng (Social, Boosting, AI)
   inputType     ServiceInputType @default(UID_ONLY) @map("input_type")
-  
-  // Pricing options stored as JSON
-  // Example: [{ "amount": 100, "price": 22000, "bonus": 10 }]
+
+  // Bảng giá dạng JSON
+  // VD: [{ "amount": 100, "price": 22000, "bonus": 10 }]
   pricingOptions Json     @map("pricing_options")
-  
-  // Instructions
+
+  // Hướng dẫn đa ngôn ngữ
   instructionsVi String?  @map("instructions_vi") @db.Text
   instructionsEn String?  @map("instructions_en") @db.Text
-  
+
   isActive      Boolean   @default(true) @map("is_active")
   sortOrder     Int       @default(0) @map("sort_order")
-  
+
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
-  
+
   // Relations
+  category      Category?      @relation(fields: [categoryId], references: [id])
   topupRequests TopupRequest[]
-  
+
+  @@index([categoryId])
   @@index([slugVi])
   @@index([slugEn])
   @@index([gameCode])
-  @@index([isActive])
   @@map("game_topup_services")
 }
 
@@ -677,16 +739,16 @@ model Order {
   updatedAt       DateTime      @updatedAt @map("updated_at")
   
   // Relations
-  user            User          @relation(fields: [userId], references: [id])
-  items           OrderItem[]
-  payments        Payment[]
-  accounts        ProductAccount[]
-  refundReports   RefundReport[]
-  
+  user              User               @relation(fields: [userId], references: [id])
+  items             OrderItem[]
+  payments          Payment[]
+  accounts          ProductAccount[]
+  refundReports     RefundReport[]
+  chatConversations ChatConversation[] // Hội thoại hỗ trợ liên quan đến đơn hàng
+
   @@index([orderNumber])
   @@index([userId])
   @@index([status])
-  @@index([createdAt])
   @@map("orders")
 }
 
@@ -722,43 +784,47 @@ model OrderItem {
 
 model Payment {
   id                String          @id @default(cuid())
-  orderId           String          @map("order_id")
+  orderId           String?         @map("order_id") // Optional — null khi nạp ví hoặc thanh toán dự án
   userId            String          @map("user_id")
-  
-  // Payment info
+
+  // Thông tin thanh toán
   method            PaymentMethod
   status            PaymentStatus   @default(PENDING)
   amount            Decimal         @db.Decimal(15, 2)
   currency          String          @default("VND")
-  
-  // Gateway response
-  gatewayTransId    String?         @map("gateway_trans_id") // ID từ PayOS/PayPal
-  gatewayResponse   Json?           @map("gateway_response") // Full response JSON
-  
-  // PayOS specific
+
+  // Phản hồi từ cổng thanh toán
+  gatewayTransId    String?         @map("gateway_trans_id")
+  gatewayResponse   Json?           @map("gateway_response")
+
+  // PayOS
   payosOrderCode    String?         @map("payos_order_code")
   payosCheckoutUrl  String?         @map("payos_checkout_url")
-  
-  // PayPal specific
+
+  // PayPal
   paypalOrderId     String?         @map("paypal_order_id")
   paypalPayerId     String?         @map("paypal_payer_id")
-  
-  // Timestamps
+
   paidAt            DateTime?       @map("paid_at")
   createdAt         DateTime        @default(now()) @map("created_at")
   updatedAt         DateTime        @updatedAt @map("updated_at")
-  
+
+  // Thanh toán dự án dịch vụ (optional)
+  serviceProjectId  String?         @map("service_project_id")
+
   // Relations
-  order             Order           @relation(fields: [orderId], references: [id])
-  user              User            @relation(fields: [userId], references: [id])
-  refundReports     RefundReport[]
-  
+  order              Order?              @relation(fields: [orderId], references: [id])
+  user               User                @relation(fields: [userId], references: [id])
+  serviceProject     ServiceProject?     @relation("ServiceProjectPayments", fields: [serviceProjectId], references: [id])
+  refundReports      RefundReport[]
+  walletTransactions WalletTransaction[]
+
   @@index([orderId])
   @@index([userId])
   @@index([status])
-  @@index([gatewayTransId])
   @@index([payosOrderCode])
   @@index([paypalOrderId])
+  @@index([serviceProjectId])
   @@map("payments")
 }
 
@@ -802,16 +868,12 @@ model TopupRequest {
   updatedAt       DateTime      @updatedAt @map("updated_at")
   
   // Relations
-  user            User          @relation(fields: [userId], references: [id])
+  user            User             @relation(fields: [userId], references: [id])
   service         GameTopupService @relation(fields: [serviceId], references: [id])
-  payment         Payment?      @relation(fields: [paymentId], references: [id])
-  paymentId       String?       @unique @map("payment_id")
-  
+
   @@index([requestNumber])
   @@index([userId])
-  @@index([serviceId])
   @@index([status])
-  @@index([createdAt])
   @@map("topup_requests")
 }
 
@@ -849,14 +911,10 @@ model SkinTradeRequest {
   // Relations
   user            User              @relation(fields: [userId], references: [id])
   skin            Cs2Skin           @relation(fields: [skinId], references: [id])
-  payment         Payment?          @relation(fields: [paymentId], references: [id])
-  paymentId       String?           @unique @map("payment_id")
-  
+
   @@index([requestNumber])
   @@index([userId])
-  @@index([skinId])
   @@index([status])
-  @@index([createdAt])
   @@map("skin_trade_requests")
 }
 
@@ -865,59 +923,78 @@ model SkinTradeRequest {
 model ChatConversation {
   id            String    @id @default(cuid())
   userId        String    @map("user_id")
-  
-  // Conversation info
   subject       String?
-  status        String    @default("OPEN") // OPEN, RESOLVED, CLOSED
-  
-  // Assignment
-  assignedTo    String?   @map("assigned_to") // Admin user ID
-  
-  // Stats
+  status        String    @default("OPEN") // OPEN, CLOSED, RESOLVED, PENDING
+  assignedToId  String?   @map("assigned_to_id")    // Staff/Admin được phân công
   unreadCount   Int       @default(0) @map("unread_count")
   lastMessageAt DateTime? @map("last_message_at")
-  
+
+  // Ngữ cảnh hội thoại — giúp staff hiểu context nhanh
+  type          String    @default("GENERAL") // GENERAL, ORDER, PRODUCT
+
+  domainTypeId  String?   @map("domain_type_id")    // Domain liên quan
+  categoryId    String?   @map("category_id")        // Danh mục liên quan
+  productId     String?   @map("product_id")          // Sản phẩm liên quan
+  orderId       String?   @map("order_id")            // Đơn hàng liên quan
+
+  contextData   Json?     @map("context_data")        // Dữ liệu ngữ cảnh bổ sung (JSON)
+
+  // Theo dõi giải quyết
+  resolvedAt    DateTime? @map("resolved_at")
+  resolvedById  String?   @map("resolved_by_id")      // Staff/Admin đã resolve
+
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
-  
+
   // Relations
-  user          User      @relation(fields: [userId], references: [id])
+  user          User        @relation(fields: [userId], references: [id])
+  domainType    DomainType? @relation(fields: [domainTypeId], references: [id])
+  category      Category?   @relation(fields: [categoryId], references: [id])
+  product       Product?    @relation(fields: [productId], references: [id])
+  order         Order?      @relation(fields: [orderId], references: [id])
+  assignedTo    User?       @relation("AssignedChats", fields: [assignedToId], references: [id])
+  resolvedBy    User?       @relation("ResolvedChats", fields: [resolvedById], references: [id])
+
   messages      ChatMessage[]
-  
+
   @@index([userId])
   @@index([status])
-  @@index([lastMessageAt])
+  @@index([type])
+  @@index([domainTypeId])
+  @@index([categoryId])
+  @@index([assignedToId])
   @@map("chat_conversations")
 }
 
 model ChatMessage {
   id              String    @id @default(cuid())
   conversationId  String    @map("conversation_id")
-  
-  // Sender
+
+  // Người gửi
   senderId        String    @map("sender_id")
   senderType      String    @map("sender_type") // USER, ADMIN, BOT
-  
-  // Content
   content         String    @db.Text
   contentType     String    @default("TEXT") @map("content_type") // TEXT, IMAGE, FILE
-  attachments     Json?     // Array of attachment URLs
-  
-  // Script (if sent by bot)
+  attachments     Json?     // Mảng URL đính kèm
+
+  // Script (nếu gửi bởi bot tự động)
   scriptId        String?   @map("script_id")
-  
+
   isRead          Boolean   @default(false) @map("is_read")
   readAt          DateTime? @map("read_at")
-  
+
+  // Trạng thái tin nhắn
+  status          String    @default("SENT") // SENT, DELIVERED, READ
+
   createdAt       DateTime  @default(now()) @map("created_at")
-  
+
   // Relations
   conversation    ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   script          ChatScript?      @relation(fields: [scriptId], references: [id])
-  
+
   @@index([conversationId])
   @@index([senderId])
-  @@index([createdAt])
+  @@index([status])
   @@map("chat_messages")
 }
 
@@ -945,29 +1022,41 @@ model ChatScript {
   @@map("chat_scripts")
 }
 
+// Mẫu trả lời nhanh cho admin chat
+model ChatQuickReply {
+  id        String  @id @default(cuid())
+  title     String                          // Tiêu đề ngắn để chọn nhanh
+  content   String  @db.Text                // Nội dung trả lời
+  category  String  @default("GENERAL")     // GENERAL, GREETING, PAYMENT, ORDER, CLOSING
+  shortcut  String?                         // Phím tắt, VD: "/hi", "/thanks"
+  isActive  Boolean @default(true) @map("is_active")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@index([isActive])
+  @@map("chat_quick_replies")
+}
+
 // ==================== BLOG ====================
 
 model BlogCategory {
   id          String    @id @default(cuid())
-  
-  // SEO: Slug riêng cho mỗi ngôn ngữ
   slugVi      String    @unique @map("slug_vi")  // VD: "huong-dan"
   slugEn      String    @unique @map("slug_en")  // VD: "guides"
-  
   nameVi      String    @map("name_vi")
   nameEn      String    @map("name_en")
-  descriptionVi String? @map("description_vi")
-  descriptionEn String? @map("description_en")
-  
   isActive    Boolean   @default(true) @map("is_active")
   sortOrder   Int       @default(0) @map("sort_order")
-  
+
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
-  
+
   // Relations
   posts       BlogPost[]
-  
+
   @@index([slugVi])
   @@index([slugEn])
   @@map("blog_categories")
@@ -1013,12 +1102,11 @@ model BlogPost {
   
   // Relations
   category      BlogCategory @relation(fields: [categoryId], references: [id])
-  
+  author        User         @relation(fields: [authorId], references: [id])
+
   @@index([slugVi])
   @@index([slugEn])
-  @@index([categoryId])
   @@index([status])
-  @@index([publishedAt])
   @@map("blog_posts")
 }
 
@@ -1132,167 +1220,32 @@ model DeliveryLog {
   @@map("delivery_logs")
 }
 
-// ==================== ADMIN ACTIVITY LOGS ====================
+// ==================== NHẬT KÝ HOẠT ĐỘNG ADMIN ====================
 
 model AdminActivityLog {
   id              String        @id @default(cuid())
-  userId          String        @map("user_id")
 
-  // Action details
+  // Ai thực hiện hành động
+  adminId         String        @map("admin_id")
+  admin           User          @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  // Hành động gì
   action          AdminAction
   resourceType    ResourceType  @map("resource_type")
-  resourceId      String?       @map("resource_id")
+  resourceId      String        @map("resource_id")    // ID bản ghi bị ảnh hưởng
 
-  // Change tracking
-  oldValue        Json?         @map("old_value")
-  newValue        Json?         @map("new_value")
+  // Theo dõi thay đổi dữ liệu (cho hành động UPDATE)
+  oldValues       Json?         @map("old_values")     // Dữ liệu trước
+  newValues       Json?         @map("new_values")     // Dữ liệu sau
 
-  // Context
-  ipAddress       String?       @map("ip_address")
+  // Ngữ cảnh
+  ipAddress       String        @map("ip_address")
   userAgent       String?       @map("user_agent")
-  notes           String?
-
-  createdAt       DateTime      @default(now()) @map("created_at")
-
-  // Relations
-  user            User          @relation(fields: [userId], references: [id])
-
-  @@index([userId])
-  @@index([action])
-  @@index([resourceType])
-  @@index([createdAt])
-  @@map("admin_activity_logs")
-}
-```
-
----
-
-## 🔗 Relationships Diagram
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           USERS                                      │
-│  └── 1:N ──> Orders                                                 │
-│  └── 1:N ──> Payments                                               │
-│  └── 1:N ──> TopupRequests                                          │
-│  └── 1:N ──> SkinTradeRequests                                      │
-│  └── 1:N ──> ChatConversations                                      │
-│  └── 1:N ──> Notifications                                          │
-│  └── 1:N ──> RefreshTokens                                          │
-└─────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                         CATEGORIES                                   │
-│  └── 1:N ──> Products                                               │
-│  └── Self-reference (parent/children) for hierarchy                 │
-└─────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                          PRODUCTS                                    │
-│  └── N:1 ──> Category                                               │
-│  └── 1:N ──> ProductAccounts (inventory)                            │
-│  └── 1:N ──> OrderItems                                             │
-└─────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                           ORDERS                                     │
-│  └── N:1 ──> User                                                   │
-│  └── 1:N ──> OrderItems                                             │
-│  └── 1:N ──> Payments                                               │
-│  └── 1:N ──> ProductAccounts (delivered accounts)                   │
-└─────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                       GAME TOPUP FLOW                                │
-│  GameTopupService ──1:N──> TopupRequests ──N:1──> User              │
-│                                  └──1:1──> Payment                  │
-└─────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                       CS2 SKIN TRADE FLOW                            │
-│  Cs2Skin ──1:N──> SkinTradeRequests ──N:1──> User                   │
-│                            └──1:1──> Payment                        │
-└─────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                        CHAT SYSTEM                                   │
-│  User ──1:N──> ChatConversations ──1:N──> ChatMessages              │
-│                                              └──N:1──> ChatScript   │
-└─────────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                          BLOG                                        │
-│  BlogCategory ──1:N──> BlogPosts                                    │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 📦 Delivery Logs (Anti-Dispute)
-
-```prisma
-// Lưu bằng chứng giao hàng để chống dispute PayPal
-model DeliveryLog {
-  id              String    @id @default(cuid())
-  
-  // Reference
-  orderId         String?   @map("order_id")
-  topupRequestId  String?   @map("topup_request_id")
-  skinRequestId   String?   @map("skin_request_id")
-  paymentId       String    @map("payment_id")
-  
-  // Delivery info
-  deliveredAt     DateTime  @map("delivered_at")
-  deliveryType    String    @map("delivery_type") // INSTANT, MANUAL
-  
-  // User evidence (for dispute)
-  userIp          String    @map("user_ip")
-  userAgent       String    @map("user_agent")
-  
-  // PayPal fulfillment
-  paypalShipped       Boolean   @default(false) @map("paypal_shipped")
-  paypalShippedAt     DateTime? @map("paypal_shipped_at")
-  paypalTrackingId    String?   @map("paypal_tracking_id")
-  
-  // TOS acceptance
-  tosAccepted         Boolean   @default(false) @map("tos_accepted")
-  tosAcceptedAt       DateTime? @map("tos_accepted_at")
-  
-  createdAt       DateTime  @default(now()) @map("created_at")
-  
-  @@index([orderId])
-  @@index([paymentId])
-  @@index([deliveredAt])
-  @@map("delivery_logs")
-}
-```
-
-// ==================== ADMIN ACTIVITY LOG ====================
-
-model AdminActivityLog {
-  id            String      @id @default(cuid())
-
-  // Who performed the action
-  adminId       String      @map("admin_id")
-  admin         User        @relation(fields: [adminId], references: [id], onDelete: Cascade)
-
-  // What action was performed
-  action        AdminAction
-  resourceType  ResourceType @map("resource_type")
-  resourceId    String      @map("resource_id") // ID of affected record
-
-  // Data changes (for UPDATE actions)
-  oldValues     Json?       @map("old_values")  // Previous data
-  newValues     Json?       @map("new_values")  // New data
-
-  // Context
-  ipAddress     String      @map("ip_address")
-  userAgent     String?     @map("user_agent")
-  details       Json?       // Additional context
+  details         Json?                                 // Thông tin bổ sung
 
   // Metadata
-  timestamp     DateTime    @default(now())
-  createdAt     DateTime    @default(now()) @map("created_at")
+  timestamp       DateTime      @default(now())
+  createdAt       DateTime      @default(now()) @map("created_at")
 
   @@index([adminId])
   @@index([resourceType])
@@ -1301,57 +1254,372 @@ model AdminActivityLog {
   @@map("admin_activity_logs")
 }
 
-enum AdminAction {
-  CREATE      // Admin created new record
-  UPDATE      // Admin updated existing record
-  DELETE      // Admin deleted record
-  READ        // Admin accessed sensitive data (passwords, etc.)
-  EXPORT      // Admin exported data
-  BULK_UPDATE // Admin performed bulk operations
+// ==================== TƯƠNG TÁC SẢN PHẨM (THÍCH & BÌNH LUẬN) ====================
+
+model ProductLike {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId]) // Mỗi user chỉ thích 1 lần / sản phẩm
+  @@index([productId])
+  @@index([userId])
+  @@map("product_likes")
 }
 
-enum ResourceType {
-  USER
-  PRODUCT
-  ORDER
-  PAYMENT
-  CATEGORY
-  BLOG_POST
-  SETTING
-  WITHDRAW_REQUEST
-  REFUND_REPORT
-  TOPUP_REQUEST
-  SKIN_TRADE_REQUEST
+model ProductComment {
+  id        String  @id @default(cuid())
+  userId    String  @map("user_id")
+  productId String  @map("product_id")
+  content   String  @db.Text
+  rating    Int?    // 1-5 sao (đánh giá tùy chọn)
+
+  // Kiểm duyệt
+  isApproved Boolean @default(true) @map("is_approved")
+
+  // Bình luận cha cho reply (tùy chọn — self-relation)
+  parentId  String? @map("parent_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  parent  ProductComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies ProductComment[] @relation("CommentReplies")
+
+  @@index([productId])
+  @@index([userId])
+  @@index([parentId])
+  @@index([isApproved])
+  @@map("product_comments")
 }
 
-// Add relation to User model
-model User {
-  // ... existing fields ...
-  adminActivities AdminActivityLog[]
-  // ... existing relations ...
+// ==================== CÀI ĐẶT HỆ THỐNG NÂNG CAO ====================
+
+model SystemSetting {
+  id          String  @id @default(cuid())
+  key         String  @unique             // VD: "site.name", "payment.payos.enabled"
+  value       String  @db.Text            // Chuỗi JSON cho giá trị phức tạp
+  type        String  @default("STRING")  // STRING, NUMBER, BOOLEAN, JSON
+  category    String  @default("GENERAL") // GENERAL, PAYMENT, EMAIL, SECURITY, v.v.
+  description String? @db.Text            // Mô tả cài đặt
+
+  isPublic    Boolean @default(false) @map("is_public") // Có thể lấy không cần auth
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedById String?  @map("updated_by_id")            // Admin cập nhật cuối
+
+  updatedBy   User?    @relation("SettingUpdates", fields: [updatedById], references: [id])
+
+  @@index([category])
+  @@index([isPublic])
+  @@map("system_settings")
 }
+
+// ==================== DỰ ÁN DỊCH VỤ WEBAPP ====================
+
+model ServiceProject {
+  id            String @id @default(cuid())
+  projectNumber String @unique @map("project_number") // VD: "WP-20260227-001"
+  userId        String @map("user_id")
+  serviceType   String @map("service_type")            // CODE_FIX, WEB_DEV, MOBILE_APP
+
+  // Gói tier & giá
+  tier            ServiceProjectTier @default(BASIC)
+  tierLabel       String?            @map("tier_label")       // "Basic", "Standard", "Premium"
+  quotedPrice     Decimal            @map("quoted_price") @db.Decimal(15, 2)
+  currency        String             @default("VND")
+  depositPercent  Int                @map("deposit_percent")   // 20, 30, hoặc 100
+  depositAmount   Decimal            @map("deposit_amount") @db.Decimal(15, 2)
+  milestoneAmount Decimal?           @map("milestone_amount") @db.Decimal(15, 2) // Chỉ PREMIUM
+  finalAmount     Decimal            @map("final_amount") @db.Decimal(15, 2)
+
+  // Theo dõi thanh toán
+  depositPaidAt   DateTime? @map("deposit_paid_at")
+  milestonePaidAt DateTime? @map("milestone_paid_at")
+  finalPaidAt     DateTime? @map("final_paid_at")
+
+  // Yêu cầu (JSON linh hoạt theo loại dịch vụ)
+  requirements    Json      // Lưu toàn bộ form yêu cầu
+
+  // Trạng thái
+  status          ServiceProjectStatus @default(PENDING)
+
+  // Tiến độ
+  progressPercent Int     @default(0) @map("progress_percent") // 0-100
+  progressNote    String? @map("progress_note") @db.Text
+
+  // Timeline
+  estimatedDays     Int?      @map("estimated_days")
+  estimatedDelivery DateTime? @map("estimated_delivery")
+  startedAt         DateTime? @map("started_at")
+  actualDelivery    DateTime? @map("actual_delivery")
+
+  // Theo dõi chỉnh sửa
+  revisionCount    Int @default(0) @map("revision_count")
+  maxFreeRevisions Int @default(3) @map("max_free_revisions")
+
+  // Bàn giao
+  deliveryUrl   String? @map("delivery_url") @db.Text
+  deliveryFiles Json?   @map("delivery_files") // [{name, url, size, uploadedAt}]
+  deliveryNote  String? @map("delivery_note") @db.Text
+
+  // Quản lý admin
+  assignedTo    String? @map("assigned_to")       // Admin được phân công
+  adminNote     String? @map("admin_note") @db.Text
+
+  // Phản hồi khách hàng
+  customerRating  Int?    @map("customer_rating")  // 1-5 sao
+  customerReview  String? @map("customer_review") @db.Text
+
+  // Hủy dự án
+  cancelledAt  DateTime? @map("cancelled_at")
+  cancelReason String?   @map("cancel_reason") @db.Text
+  refundAmount Decimal?  @map("refund_amount") @db.Decimal(15, 2)
+
+  // Quản lý slot ưu tiên
+  priority     Int @default(0)
+
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user     User                    @relation(fields: [userId], references: [id])
+  messages ServiceProjectMessage[]
+  payments Payment[]               @relation("ServiceProjectPayments")
+
+  @@index([projectNumber])
+  @@index([userId])
+  @@index([serviceType])
+  @@index([status])
+  @@index([assignedTo])
+  @@index([createdAt])
+  @@map("service_projects")
+}
+
+// Tin nhắn trong dự án dịch vụ
+model ServiceProjectMessage {
+  id         String @id @default(cuid())
+  projectId  String @map("project_id")
+  senderId   String @map("sender_id")
+  senderType String @map("sender_type") // "CUSTOMER", "ADMIN", "SYSTEM"
+
+  content     String  @db.Text
+  contentType String  @default("TEXT") @map("content_type") // TEXT, FILE, IMAGE, STATUS_UPDATE
+  attachments Json?   // [{name, url, size, type}]
+
+  // Cho tin nhắn cập nhật trạng thái
+  statusFrom  String? @map("status_from")
+  statusTo    String? @map("status_to")
+
+  isRead      Boolean   @default(false) @map("is_read")
+  readAt      DateTime? @map("read_at")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  project     ServiceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@map("service_project_messages")
+}
+
+// ==================== KHUYẾN MÃI NẠP VÍ ====================
+
+model DepositPromotion {
+  id              String @id @default(cuid())
+
+  // Chi tiết khuyến mãi (đa ngôn ngữ)
+  nameVi          String  @map("name_vi")
+  nameEn          String  @map("name_en")
+  descriptionVi   String? @map("description_vi") @db.Text
+  descriptionEn   String? @map("description_en") @db.Text
+  discountPercent Decimal @map("discount_percent") @db.Decimal(5, 2) // VD: 20.00 = 20%
+
+  // Điều kiện
+  minAmount       Decimal? @map("min_amount") @db.Decimal(15, 2)   // Số tiền nạp tối thiểu
+  maxBonus        Decimal? @map("max_bonus") @db.Decimal(15, 2)    // Giới hạn tiền thưởng
+
+  // Thời gian hiệu lực
+  startDate       DateTime  @map("start_date")
+  endDate         DateTime? @map("end_date")
+
+  // Trạng thái
+  isActive        Boolean @default(true) @map("is_active")
+
+  // Metadata
+  createdBy       String @map("created_by") // ID Super Admin tạo
+
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@index([startDate])
+  @@index([endDate])
+  @@map("deposit_promotions")
+}
+```
 
 ---
 
-## 🔒 Security Notes
+## 🔗 Sơ đồ Quan hệ (Relationships Diagram)
 
-### Encrypted Fields (Bắt buộc mã hóa trước khi lưu)
-- `ProductAccount.username` - AES-256
-- `ProductAccount.password` - AES-256
-- `ProductAccount.extraInfo` - AES-256
-- `TopupRequest.gameUsername` - AES-256
-- `TopupRequest.gamePassword` - AES-256
-- `SkinTradeRequest.steamTradeLink` - AES-256 (chứa token nhạy cảm)
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                             USERS (Trung tâm)                          │
+│  └── 1:N ──> Orders              (đơn hàng)                           │
+│  └── 1:N ──> Payments            (thanh toán)                          │
+│  └── 1:N ──> TopupRequests       (yêu cầu nạp game)                   │
+│  └── 1:N ──> SkinTradeRequests   (yêu cầu mua skin)                   │
+│  └── 1:N ──> ChatConversations   (hội thoại hỗ trợ — owner)           │
+│  └── 1:N ──> ChatConversations   (hội thoại — assigned, resolved)     │
+│  └── 1:N ──> Notifications       (thông báo)                          │
+│  └── 1:N ──> RefreshTokens       (phiên đăng nhập)                    │
+│  └── 1:N ──> WalletTransactions  (giao dịch ví)                       │
+│  └── 1:N ──> WithdrawRequests    (yêu cầu rút tiền)                   │
+│  └── 1:N ──> RefundReports       (báo cáo hoàn tiền)                  │
+│  └── 1:1 ──> Leaderboard         (bảng xếp hạng)                     │
+│  └── 1:N ──> AdminActivityLogs   (nhật ký hoạt động admin)            │
+│  └── 1:N ──> BlogPosts           (bài viết blog)                      │
+│  └── 1:N ──> ProductLikes        (lượt thích sản phẩm)                │
+│  └── 1:N ──> ProductComments     (bình luận sản phẩm)                 │
+│  └── 1:N ──> SystemSettings      (cài đặt đã cập nhật)               │
+│  └── 1:N ──> ServiceProjects     (dự án dịch vụ WEBAPP)              │
+└─────────────────────────────────────────────────────────────────────────┘
 
-### Hashed Fields (Một chiều, không decrypt được)
-- `User.passwordHash` - bcrypt (cost 12)
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          DOMAIN TYPES                                  │
+│  └── 1:N ──> Categories          (danh mục thuộc domain)              │
+│  └── 1:N ──> ChatConversations   (hội thoại liên quan domain)         │
+└─────────────────────────────────────────────────────────────────────────┘
 
-### Index Strategy cho Performance
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          CATEGORIES                                    │
+│  └── Self-relation (parent/children) cho phân cấp danh mục            │
+│  └── 1:N ──> Products            (sản phẩm tài khoản game)            │
+│  └── 1:N ──> GameTopupServices   (dịch vụ nạp game)                   │
+│  └── 1:N ──> Cs2Skins           (skin CS2)                            │
+│  └── 1:N ──> ChatConversations   (hội thoại liên quan danh mục)       │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           PRODUCTS                                     │
+│  └── N:1 ──> Category            (danh mục)                           │
+│  └── Self-relation (parent/children) cho variant sản phẩm             │
+│  └── 1:N ──> ProductAccounts     (kho tài khoản)                      │
+│  └── 1:N ──> OrderItems          (chi tiết đơn hàng)                  │
+│  └── 1:N ──> ProductLikes        (lượt thích)                         │
+│  └── 1:N ──> ProductComments     (bình luận & đánh giá)               │
+│  └── 1:N ──> ChatConversations   (hội thoại hỗ trợ sản phẩm)         │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                            ORDERS                                      │
+│  └── N:1 ──> User                (người mua)                          │
+│  └── 1:N ──> OrderItems          (chi tiết đơn hàng)                  │
+│  └── 1:N ──> Payments            (thanh toán)                         │
+│  └── 1:N ──> ProductAccounts     (tài khoản đã giao)                  │
+│  └── 1:N ──> RefundReports       (báo cáo hoàn tiền)                  │
+│  └── 1:N ──> ChatConversations   (hội thoại hỗ trợ đơn hàng)         │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     LUỒNG NẠP GAME (TOPUP)                             │
+│  Category? ──1:N──> GameTopupService ──1:N──> TopupRequests            │
+│                                                   └── N:1 ──> User    │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     LUỒNG MUA SKIN CS2                                 │
+│  Category? ──1:N──> Cs2Skin ──1:N──> SkinTradeRequests                │
+│                                           └── N:1 ──> User            │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      HỆ THỐNG CHAT HỖ TRỢ                             │
+│  User ──1:N──> ChatConversation ──1:N──> ChatMessages                  │
+│                    │                          └── N:1 ──> ChatScript   │
+│                    ├── N:1 ──> DomainType (ngữ cảnh)                  │
+│                    ├── N:1 ──> Category   (ngữ cảnh)                  │
+│                    ├── N:1 ──> Product    (ngữ cảnh)                  │
+│                    ├── N:1 ──> Order      (ngữ cảnh)                  │
+│                    ├── N:1 ──> User (assignedTo — staff phụ trách)    │
+│                    └── N:1 ──> User (resolvedBy — staff đã resolve)   │
+│  ChatQuickReply (độc lập — mẫu trả lời nhanh)                        │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           PAYMENTS                                     │
+│  └── N:1 ──> Order?              (tùy chọn — null khi nạp ví)        │
+│  └── N:1 ──> User                (người thanh toán)                   │
+│  └── N:1 ──> ServiceProject?     (thanh toán dự án dịch vụ)          │
+│  └── 1:N ──> RefundReports       (báo cáo hoàn tiền)                 │
+│  └── 1:N ──> WalletTransactions  (giao dịch ví liên quan)            │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      DỰ ÁN DỊCH VỤ WEBAPP                             │
+│  User ──1:N──> ServiceProject ──1:N──> ServiceProjectMessages          │
+│                      └── 1:N ──> Payments (cọc, milestone, cuối)      │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                            BLOG                                        │
+│  BlogCategory ──1:N──> BlogPosts ──N:1──> User (tác giả)             │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    MÔ HÌNH ĐỘC LẬP (không có FK)                      │
+│  • DepositPromotion   (khuyến mãi nạp ví)                             │
+│  • ExcelSyncLog       (log đồng bộ Excel)                             │
+│  • Setting            (cấu hình cũ — legacy)                          │
+│  • DeliveryLog        (log giao hàng — chống dispute)                 │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🔒 Ghi chú Bảo mật
+
+### Trường được mã hóa (AES-256 — bắt buộc mã hóa trước khi lưu)
+- `ProductAccount.username` — Tên đăng nhập tài khoản game
+- `ProductAccount.password` — Mật khẩu tài khoản game
+- `ProductAccount.extraInfo` — Thông tin bổ sung (email recovery, v.v.)
+- `TopupRequest.gameUsername` — Tên đăng nhập game (khi inputType = CREDENTIALS)
+- `TopupRequest.gamePassword` — Mật khẩu game (khi inputType = CREDENTIALS)
+- `SkinTradeRequest.steamTradeLink` — Link giao dịch Steam (chứa token nhạy cảm)
+
+### Trường hash một chiều (không decrypt được)
+- `User.passwordHash` — bcrypt (cost factor 12)
+
+### Chiến lược Index cho Hiệu suất
 - Tất cả Foreign Keys đã được index
-- Các field thường filter: `status`, `createdAt`, `slug`, `email`
-- Các field search: Cân nhắc Full-text search cho `name`, `content`
+- Các trường thường lọc: `status`, `createdAt`, `slug`, `email`, `isActive`
+- Composite unique: `ProductLike(userId, productId)`, `RefreshToken(userId)`
+- Các trường tìm kiếm: Cân nhắc Full-text search cho `name`, `content`, `description`
+
+### Quy tắc Denormalization
+- `Product.likeCount` — Denormalized từ `ProductLike` count (tránh COUNT query nặng)
+- `Product.stockCount` — Denormalized từ `ProductAccount` count theo status AVAILABLE
+- `Product.soldCount` — Denormalized từ `ProductAccount` count theo status SOLD
+- `Leaderboard.*Rank` — Computed rankings cập nhật bởi cron job (tránh ORDER BY nặng)
+- `ChatConversation.unreadCount` — Denormalized từ tin nhắn chưa đọc
+
+### Lưu ý quan trọng
+- `RefreshToken.userId` có constraint `@unique` → mỗi user chỉ có 1 phiên đăng nhập (single-device)
+- `Payment.orderId` là optional → `null` khi thanh toán nạp ví hoặc thanh toán dự án dịch vụ
+- `SystemSetting` khác `Setting` — `SystemSetting` là bản nâng cao với type/category/isPublic/audit trail
+- `ServiceProject` hỗ trợ 3 loại thanh toán theo tier: cọc 100% (BASIC), cọc 30% + 70% cuối (STANDARD), cọc 20% + 30% milestone + 50% cuối (PREMIUM)
 
 ---
 
-*Document version: 1.1*
-*Last updated: 2026-02-02*
+*Phiên bản tài liệu: 2.0*
+*Cập nhật lần cuối: 2026-03-02*

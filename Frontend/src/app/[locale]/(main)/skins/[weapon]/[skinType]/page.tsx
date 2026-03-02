@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { ArrowLeft, Loader2, Package, ShoppingCart, Shield, Check, Clock } from 'lucide-react';
 import type { OrderPricingOption } from '@/lib/api/skins.api';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 // ─── Exterior colors ───
 const EXTERIOR_COLORS: Record<string, string> = {
@@ -31,8 +32,7 @@ const EXTERIOR_SHORT: Record<string, string> = {
     'Battle-Scarred': 'BS',
 };
 
-const formatPrice = (price: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+
 
 const stripHtml = (html: string) =>
     html.replace(/<[^>]*>/g, '').replace(/\\n/g, ' ').trim();
@@ -41,6 +41,7 @@ export default function SkinDetailPage() {
     const params = useParams();
     const router = useRouter();
     const { user } = useAuthStore();
+    const { formatPrice } = useFormatPrice();
 
     const weapon = decodeURIComponent(params.weapon as string);
     const skinType = decodeURIComponent(params.skinType as string);
@@ -323,6 +324,7 @@ function PricingCard({
 }) {
     const extColor = EXTERIOR_COLORS[option.exterior] || '#6b7280';
     const extShort = EXTERIOR_SHORT[option.exterior] || option.exterior;
+    const { formatPrice } = useFormatPrice();
 
     return (
         <motion.div

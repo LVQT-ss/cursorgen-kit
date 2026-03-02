@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocale } from 'next-intl';
 import { Gamepad2, Clock, CheckCircle, XCircle, AlertCircle, ExternalLink } from 'lucide-react';
+import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 const STATUS_MAP: Record<string, { label: string; labelVi: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; icon: any }> = {
       PENDING: { label: 'Pending', labelVi: 'Chờ xử lý', variant: 'secondary', icon: Clock },
@@ -30,8 +31,7 @@ export default function SkinRequestsPage() {
 
       const requests = data || [];
 
-      const formatPrice = (price: number) =>
-            new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+      const { formatPrice } = useFormatPrice();
 
       const formatDate = (date: string) =>
             new Date(date).toLocaleDateString(locale === 'vi' ? 'vi-VN' : 'en-US', {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,14 +10,50 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import {
     Settings, Shield, Key, AlertTriangle, Save,
-    RefreshCw, Eye, EyeOff, Copy, Check
+    RefreshCw, Eye, EyeOff, Copy, Check, DollarSign,
+    DatabaseBackup, Loader2, CheckCircle
 } from 'lucide-react';
+
 import { toast } from 'sonner';
+import { apiClient } from '@/lib/api/client';
 
 export default function AdminSettingsPage() {
     const [maintenanceMode, setMaintenanceMode] = useState(false);
     const [showApiKeys, setShowApiKeys] = useState(false);
     const [copied, setCopied] = useState<string | null>(null);
+
+    // Currency settings
+    const [depositRate, setDepositRate] = useState<string>('10000');
+    const [savingCurrency, setSavingCurrency] = useState(false);
+
+    // Seed settings state
+    const [seeding, setSeeding] = useState(false);
+    const [seedResult, setSeedResult] = useState<string | null>(null);
+    const [confirmSeed, setConfirmSeed] = useState(false);
+
+    // Load currency setting from API
+    useEffect(() => {
+        apiClient.get('/settings/public').then((res: any) => {
+            const data = res.data || res;
+            if (data['currency.depositRate']) {
+                setDepositRate(String(data['currency.depositRate']));
+            }
+        }).catch(() => { });
+    }, []);
+
+    const handleSaveCurrency = async () => {
+        setSavingCurrency(true);
+        try {
+            await apiClient.patch(`/settings/${encodeURIComponent('currency.depositRate')}`, {
+                value: depositRate,
+            });
+            toast.success('Đã lưu tỷ giá thành công!');
+        } catch (error: any) {
+            toast.error('Lỗi khi lưu: ' + (error?.message || 'Unknown error'));
+        } finally {
+            setSavingCurrency(false);
+        }
+    };
 
     // Mock API keys (in real app, fetch from server)
     const apiKeys = [
@@ -43,6 +79,32 @@ export default function AdminSettingsPage() {
         }
     };
 
+    const handleSeedDefaults = async () => {
+        if (!confirmSeed) {
+            setConfirmSeed(true);
+            return;
+        }
+        setSeeding(true);
+        setSeedResult(null);
+        try {
+            const res = await apiClient.post('/settings/seed');
+            const data = (res as any)?.data || res;
+            setSeedResult(data?.message || 'Seed thành công!');
+            toast.success('Đã tạo cấu hình mặc định thành công!');
+            // Reload currency setting
+            const pubRes = await apiClient.get('/settings/public');
+            const pubData = (pubRes as any)?.data || pubRes;
+            if (pubData['currency.depositRate']) {
+                setDepositRate(String(pubData['currency.depositRate']));
+            }
+        } catch (error: any) {
+            toast.error('Lỗi seed: ' + (error?.response?.data?.message || error?.message || 'Unknown'));
+        } finally {
+            setSeeding(false);
+            setConfirmSeed(false);
+        }
+    };
+
     return (
         <div className="space-y-6">
             <div>
@@ -53,6 +115,7 @@ export default function AdminSettingsPage() {
             <Tabs defaultValue="general" className="space-y-6">
                 <TabsList>
                     <TabsTrigger value="general">Tổng quan</TabsTrigger>
+                    <TabsTrigger value="currency">Tiền tệ</TabsTrigger>
                     <TabsTrigger value="security">Bảo mật</TabsTrigger>
                     <TabsTrigger value="api">API Keys</TabsTrigger>
                     <TabsTrigger value="maintenance">Bảo trì</TabsTrigger>
@@ -89,6 +152,142 @@ export default function AdminSettingsPage() {
                             <Button>
                                 <Save className="mr-2 h-4 w-4" />
                                 Lưu thay đổi
+                            </Button>
+                        </CardContent>
+                    </Card>
+
+                    {/* Seed Default Settings */}
+                    <Card className="border-dashed">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <DatabaseBackup className="h-5 w-5" />
+                                Khởi tạo cấu hình mặc định
+                            </CardTitle>
+                            <CardDescription>
+                                Tạo tất cả cài đặt mặc định cho hệ thống (tỷ giá, skin pricing, email, bảo mật...). An toàn khi chạy nhiều lần — chỉ tạo mới các setting chưa có, <strong>không ghi đè</strong> giá trị đã tùy chỉnh.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {seedResult && (
+                                <div className="flex items-center gap-3 p-3 rounded-lg border border-green-200 bg-green-50 dark:bg-green-950/30">
+                                    <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
+                                    <p className="text-sm text-green-700 dark:text-green-300">
+                                        {seedResult}
+                                    </p>
+                                </div>
+                            )}
+
+                            {confirmSeed && !seeding && (
+                                <div className="flex items-center gap-3 p-3 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30">
+                                    <AlertTriangle className="h-4 w-4 text-amber-600 flex-shrink-0" />
+                                    <p className="text-sm text-amber-700 dark:text-amber-300">
+                                        Bấm lần nữa để xác nhận. Thao tác này sẽ tạo các setting mặc định chưa tồn tại.
+                                    </p>
+                                </div>
+                            )}
+
+                            <div className="flex items-center gap-3">
+                                <Button
+                                    onClick={handleSeedDefaults}
+                                    disabled={seeding}
+                                    variant={confirmSeed ? 'default' : 'outline'}
+                                >
+                                    {seeding ? (
+                                        <>
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            Đang tạo...
+                                        </>
+                                    ) : confirmSeed ? (
+                                        <>
+                                            <CheckCircle className="mr-2 h-4 w-4" />
+                                            Xác nhận Seed
+                                        </>
+                                    ) : (
+                                        <>
+                                            <DatabaseBackup className="mr-2 h-4 w-4" />
+                                            Seed Default Settings
+                                        </>
+                                    )}
+                                </Button>
+                                {confirmSeed && (
+                                    <Button variant="ghost" size="sm" onClick={() => setConfirmSeed(false)}>
+                                        Hủy
+                                    </Button>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                {/* Currency Settings */}
+                <TabsContent value="currency">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <DollarSign className="h-5 w-5" />
+                                Cài đặt tỷ giá (Currency)
+                            </CardTitle>
+                            <CardDescription>
+                                Tỷ giá quy đổi khi khách quốc tế nạp tiền qua PayPal. Tỷ giá thấp hơn thị trường = giá USD cao hơn (bù phí PayPal).
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            <div className="grid gap-6 md:grid-cols-2">
+                                <div className="space-y-2">
+                                    <Label htmlFor="depositRate">Tỷ giá nạp PayPal (1 USD = ? VNĐ)</Label>
+                                    <Input
+                                        id="depositRate"
+                                        type="number"
+                                        value={depositRate}
+                                        onChange={(e) => setDepositRate(e.target.value)}
+                                        min="1000"
+                                        max="50000"
+                                        step="500"
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Tỷ giá thị trường: ~25.000 VNĐ/USD. Đặt thấp hơn để bù phí PayPal.
+                                    </p>
+                                </div>
+                                <div className="space-y-3 p-4 rounded-lg bg-muted/50 border">
+                                    <p className="font-medium text-sm">Xem trước hiển thị:</p>
+                                    <div className="space-y-2 text-sm">
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">Sản phẩm 250.000₫</span>
+                                            <span className="font-bold text-primary">
+                                                ${(250000 / Number(depositRate || 1)).toFixed(2)}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">Sản phẩm 500.000₫</span>
+                                            <span className="font-bold text-primary">
+                                                ${(500000 / Number(depositRate || 1)).toFixed(2)}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">Sản phẩm 1.000.000₫</span>
+                                            <span className="font-bold text-primary">
+                                                ${(1000000 / Number(depositRate || 1)).toFixed(2)}
+                                            </span>
+                                        </div>
+                                        <hr className="border-border" />
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">Khách nạp $10</span>
+                                            <span className="font-bold text-green-600">
+                                                {new Intl.NumberFormat('vi-VN').format(10 * Number(depositRate || 0))}₫
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">Khách nạp $25</span>
+                                            <span className="font-bold text-green-600">
+                                                {new Intl.NumberFormat('vi-VN').format(25 * Number(depositRate || 0))}₫
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <Button onClick={handleSaveCurrency} disabled={savingCurrency}>
+                                <Save className="mr-2 h-4 w-4" />
+                                {savingCurrency ? 'Đang lưu...' : 'Lưu tỷ giá'}
                             </Button>
                         </CardContent>
                     </Card>

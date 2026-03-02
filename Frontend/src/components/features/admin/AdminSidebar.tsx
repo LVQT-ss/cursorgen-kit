@@ -23,7 +23,8 @@ import {
     Shield,
     Gift,
     Download,
-    Briefcase
+    Briefcase,
+    RotateCcw
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -156,6 +157,12 @@ const allNavItems: NavItem[] = [
         key: 'withdrawals'
     },
     {
+        title: 'Refund Reports',
+        href: '/admin/refund-reports',
+        icon: RotateCcw,
+        key: 'refund_reports'
+    },
+    {
         title: 'Users',
         href: '/admin/users',
         icon: Users,
@@ -242,6 +249,11 @@ export function AdminSidebar({ collapsed = false, onToggleCollapse }: AdminSideb
 
             if (item.key === 'services') {
                 return hasAnyPermissionStartingWith(permissions, 'services');
+            }
+
+            // Refund reports: STAFF+ can access by role (backend enforces STAFF/ADMIN/SUPER_ADMIN)
+            if (item.key === 'refund_reports') {
+                return ['STAFF', 'ADMIN', 'SUPER_ADMIN'].includes(user?.role || '') || hasAccess(permissions, item.key);
             }
 
             return hasAccess(permissions, item.key);
