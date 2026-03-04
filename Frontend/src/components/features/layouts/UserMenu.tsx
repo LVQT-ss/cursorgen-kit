@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/auth.store';
 import {
@@ -13,15 +15,17 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { User, LogOut, ShoppingBag, Wallet, ShieldAlert } from 'lucide-react';
+import { User, LogOut, ShoppingBag, Wallet, ShieldAlert, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
 import { cn } from '@/lib/utils';
+import { DepositDialog } from '@/components/features/wallet/DepositDialog';
 
 export function UserMenu() {
-    const { user, isAuthenticated, isHydrated, logout } = useAuthStore();
+    const { user, isAuthenticated, isHydrated, logout, refreshUser } = useAuthStore();
     const router = useRouter();
     const { formatPrice: formatCurrency } = useFormatPrice();
+    const [depositOpen, setDepositOpen] = useState(false);
 
     const handleLogout = () => {
         logout();
@@ -56,9 +60,6 @@ export function UserMenu() {
                         Login
                     </Button>
                 </Link>
-                <Link href="/register">
-                    <Button size="sm" className="px-2 text-xs sm:text-sm sm:px-3">Register</Button>
-                </Link>
             </div>
         );
     }
@@ -68,13 +69,20 @@ export function UserMenu() {
             "flex items-center gap-1 sm:gap-2",
             "animate-in fade-in duration-200"
         )}>
-            {/* Wallet Balance Badge - Hidden on mobile, visible from md+ */}
-            <Link href="/wallet/deposit" className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
+            {/* Wallet Balance Badge - Visible on ALL screen sizes */}
+            <button
+                onClick={() => setDepositOpen(true)}
+                title="Click to deposit"
+                className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer group"
+            >
                 <Wallet className="h-4 w-4 text-primary" />
                 <span className="text-xs font-semibold text-primary">
                     {formatCurrency(user.walletBalance || 0)}
                 </span>
-            </Link>
+                <div className="flex items-center justify-center w-4 h-4 rounded-full bg-primary/20 group-hover:bg-primary group-hover:text-white text-primary transition-colors">
+                    <Plus className="h-3 w-3" />
+                </div>
+            </button>
 
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -96,11 +104,11 @@ export function UserMenu() {
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {/* Wallet Balance in dropdown for mobile */}
-                    <DropdownMenuItem onClick={() => router.push('/wallet/deposit')} className="sm:hidden">
+                    <DropdownMenuItem onClick={() => setDepositOpen(true)} className="sm:hidden">
                         <Wallet className="mr-2 h-4 w-4 text-primary" />
                         <span className="font-semibold text-primary">{formatCurrency(user.walletBalance || 0)}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => router.push('/wallet/deposit')} className="hidden sm:flex">
+                    <DropdownMenuItem onClick={() => setDepositOpen(true)} className="hidden sm:flex">
                         <Wallet className="mr-2 h-4 w-4" />
                         <span>Add Funds</span>
                     </DropdownMenuItem>
@@ -130,6 +138,13 @@ export function UserMenu() {
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Deposit Dialog */}
+            <DepositDialog
+                open={depositOpen}
+                onOpenChange={setDepositOpen}
+                onDepositSuccess={() => refreshUser()}
+            />
         </div>
     );
 }

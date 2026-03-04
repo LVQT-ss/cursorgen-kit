@@ -35,5 +35,10 @@ export const categoriesApi = {
     // Delete category (Admin)
     async delete(id: string) {
         return apiClient.delete<any, ApiResponse<void>>(`/categories/${id}`);
-    }
+    },
+
+    // Reorder categories (Admin) - bulk update sortOrder
+    async reorder(items: { id: string; sortOrder: number }[]) {
+        return apiClient.patch<any, ApiResponse<any>>('/categories/reorder', items);
+    },
 };

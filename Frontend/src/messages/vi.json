@@ -45,6 +45,7 @@
         "haveAccount": "Đã có tài khoản?",
         "loginLink": "Đăng nhập ngay",
         "fullNameLabel": "Họ và tên",
-        "phoneLabel": "Số điện thoại (tùy chọn)"
+        "phoneLabel": "Số điện thoại (tùy chọn)",
+        "orContinueWith": "Hoặc đăng nhập bằng"
     }
 }

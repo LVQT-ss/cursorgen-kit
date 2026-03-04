@@ -68,7 +68,8 @@ apiClient.interceptors.response.use(
         const isAuthEndpoint = originalRequest.url?.includes('/auth/login') ||
             originalRequest.url?.includes('/auth/register') ||
             originalRequest.url?.includes('/auth/logout') ||
-            originalRequest.url?.includes('/auth/refresh');
+            originalRequest.url?.includes('/auth/refresh') ||
+            originalRequest.url?.includes('/auth/google');
 
         if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
             originalRequest._retry = true;

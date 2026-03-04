@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException, BadRequestException, forwardRef, Inject } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, forwardRef, Inject, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
+import { PayOSService } from '../payments/services/payos.service';
 import { CreateDepositDto } from './dto/create-deposit.dto';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { WalletFilterDto } from './dto/wallet-filter.dto';
@@ -8,10 +9,14 @@ import { WalletTransactionType } from '@prisma/client';
 
 @Injectable()
 export class WalletService {
+  private readonly logger = new Logger(WalletService.name);
+
   constructor(
     private prisma: PrismaService,
     @Inject(forwardRef(() => PaymentsService))
     private paymentsService: PaymentsService,
+    @Inject(forwardRef(() => PayOSService))
+    private payosService: PayOSService,
   ) { }
 
   async getWalletBalance(userId: string) {
@@ -260,5 +265,70 @@ export class WalletService {
       recentTransactions: recentCount,
       memberSince: user.createdAt,
     };
+  }
+
+  // =============================================
+  // PENDING DEPOSITS - show deposits awaiting webhook confirmation
+  // =============================================
+  async getPendingDeposits(userId: string) {
+    const thirtyMinAgo = new Date(Date.now() - 30 * 60 * 1000);
+
+    const deposits = await this.prisma.payment.findMany({
+      where: {
+        userId,
+        orderId: null, // Deposits have no orderId
+        status: 'PENDING',
+        createdAt: { gte: thirtyMinAgo }, // Only show last 30 min
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        amount: true,
+        method: true,
+        status: true,
+        payosOrderCode: true,
+        payosCheckoutUrl: true,
+        createdAt: true,
+      },
+    });
+
+    return deposits.map(d => ({
+      ...d,
+      amount: Number(d.amount),
+    }));
+  }
+
+  // Cancel a pending deposit (mark as FAILED)
+  async cancelDeposit(userId: string, paymentId: string) {
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        id: paymentId,
+        userId,
+        orderId: null,
+        status: 'PENDING',
+      },
+    });
+
+    if (!payment) {
+      throw new NotFoundException('Pending deposit not found');
+    }
+
+    // Mark as FAILED in DB first
+    await this.prisma.payment.update({
+      where: { id: paymentId },
+      data: { status: 'FAILED' },
+    });
+
+    // Also cancel on PayOS so the QR/checkout link is invalidated (best-effort)
+    if (payment.payosOrderCode) {
+      try {
+        await this.payosService.cancelPaymentLink(payment.payosOrderCode);
+      } catch (e) {
+        this.logger.warn(`Failed to cancel PayOS link for ${payment.payosOrderCode}: ${e.message}`);
+        // Don't fail the request - DB is already updated
+      }
+    }
+
+    return { success: true, message: 'Deposit cancelled' };
   }
 }

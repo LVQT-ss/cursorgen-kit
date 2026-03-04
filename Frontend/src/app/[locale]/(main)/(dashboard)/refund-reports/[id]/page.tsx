@@ -112,7 +112,7 @@ export default function RefundReportDetailPage() {
                         <div>
                             <span className="text-sm text-muted-foreground">{isVi ? 'Bằng chứng' : 'Evidence'}:</span>
                             <ul className="mt-1 space-y-1">
-                                {report.evidenceUrls.map((url, i) => (
+                                {report.evidenceUrls.map((url: string, i: number) => (
                                     <li key={i}>
                                         <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-sm">
                                             {url}

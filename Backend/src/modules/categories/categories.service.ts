@@ -129,9 +129,15 @@ export class CategoriesService {
       },
       include: {
         domainType: true,
+        parent: true,
         children: {
           where: { isActive: true },
           orderBy: { sortOrder: 'asc' },
+          include: {
+            _count: {
+              select: { products: true },
+            },
+          },
         },
         _count: {
           select: { products: true, services: true, skins: true },
@@ -196,6 +202,17 @@ export class CategoriesService {
       where: { id },
       data: updateData,
     });
+  }
+
+  async reorder(items: { id: string; sortOrder: number }[]) {
+    return this.prisma.$transaction(
+      items.map((item) =>
+        this.prisma.category.update({
+          where: { id: item.id },
+          data: { sortOrder: item.sortOrder },
+        }),
+      ),
+    );
   }
 
   async remove(id: string) {

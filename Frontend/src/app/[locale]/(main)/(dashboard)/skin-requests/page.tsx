@@ -29,7 +29,7 @@ export default function SkinRequestsPage() {
             },
       });
 
-      const requests = data || [];
+      const requests = Array.isArray(data) ? data : [];
 
       const { formatPrice } = useFormatPrice();
 

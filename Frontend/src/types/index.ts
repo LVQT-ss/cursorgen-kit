@@ -137,6 +137,8 @@ export interface Category {
     slugEn: string;
     image?: string;
     parentId?: string | null;
+    sortOrder?: number;
+    isActive?: boolean;
     domainTypeId?: string;
     domainType?: {
         id: string;

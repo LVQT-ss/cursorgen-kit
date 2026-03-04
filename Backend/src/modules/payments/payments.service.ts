@@ -1,11 +1,19 @@
-import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { PayOSService } from './services/payos.service';
 import { PayPalService } from './services/paypal.service';
 import { WalletService } from '../wallet/wallet.service';
+import * as crypto from 'crypto';
+
+// Constants
+const DEPOSIT_WINDOW_MS = 30 * 60 * 1000; // 30 minutes (extended from 15 for late payments)
+const MAX_DEPOSITS_PER_WINDOW = 5; // Max deposits (PENDING + recently FAILED) per window
+const MAX_DEPOSIT_AMOUNT = 50_000_000; // 50M VND max per deposit
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
   constructor(
     private prisma: PrismaService,
     private payosService: PayOSService,
@@ -63,9 +71,60 @@ export class PaymentsService {
     } else {
       // Deposit
       if (!paymentAmount) throw new BadRequestException('Amount required for deposit');
-      // Generate a temporary code for deposit (using timestamp)
-      orderCodeStr = Date.now().toString().slice(-10);
-      description = `Nap tien - ${userId.slice(-5)}`;
+
+      // Validate max amount
+      if (paymentAmount > MAX_DEPOSIT_AMOUNT) {
+        throw new BadRequestException(`Maximum deposit is ${MAX_DEPOSIT_AMOUNT.toLocaleString()} VND`);
+      }
+
+      const windowAgo = new Date(Date.now() - DEPOSIT_WINDOW_MS);
+
+      // Anti-spam: check for existing PENDING deposit first
+      const existingPending = await this.prisma.payment.findFirst({
+        where: {
+          userId,
+          orderId: null,
+          status: 'PENDING',
+          createdAt: { gte: windowAgo },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (existingPending) {
+        return {
+          paymentId: existingPending.id,
+          checkoutUrl: existingPending.payosCheckoutUrl || '',
+          qrCode: '',
+          orderCode: existingPending.payosOrderCode,
+          existing: true,
+        };
+      }
+
+      // Anti-spam: count ALL deposits (PENDING + FAILED) in window to prevent cancel→create spam
+      const recentDepositCount = await this.prisma.payment.count({
+        where: {
+          userId,
+          orderId: null,
+          createdAt: { gte: windowAgo },
+        },
+      });
+
+      if (recentDepositCount >= MAX_DEPOSITS_PER_WINDOW) {
+        throw new BadRequestException(
+          `Too many deposit attempts. Please wait before trying again. (max ${MAX_DEPOSITS_PER_WINDOW} per ${DEPOSIT_WINDOW_MS / 60000} minutes)`
+        );
+      }
+
+      // Generate unique orderCode using crypto (avoids collision)
+      orderCodeStr = crypto.randomInt(1_000_000_000, 9_999_999_999).toString();
+
+      // Fetch username for description (max 25 chars total)
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { fullName: true, email: true },
+      });
+      const userName = (user?.fullName || user?.email?.split('@')[0] || '').substring(0, 10);
+      description = `VibeSSR Nap tien ${userName}`.trim().substring(0, 25);
     }
 
     // Call Gateway
@@ -108,7 +167,7 @@ export class PaymentsService {
         userId,
         method,
         amount: paymentAmount!,
-        payosOrderCode: response.orderCode,
+        payosOrderCode: String(response.orderCode),
         payosCheckoutUrl: response.checkoutUrl,
         status: 'PENDING',
       },
@@ -178,7 +237,6 @@ export class PaymentsService {
     if (!payment || payment.status === 'SUCCESS') return { success: true };
 
     if (data.code !== '00') {
-      // Mark failed
       await this.prisma.payment.update({
         where: { id: payment.id },
         data: { status: 'FAILED' }
@@ -186,9 +244,13 @@ export class PaymentsService {
       return { success: true };
     }
 
-    // 3. Mark Success
-    await this.prisma.payment.update({
-      where: { id: payment.id },
+    // 3. OPTIMISTIC LOCKING: Only update if still PENDING
+    // This prevents double-credit when webhook + polling race
+    const updated = await this.prisma.payment.updateMany({
+      where: {
+        id: payment.id,
+        status: 'PENDING', // ← Optimistic lock: only succeed if still PENDING
+      },
       data: {
         status: 'SUCCESS',
         paidAt: new Date(),
@@ -196,9 +258,14 @@ export class PaymentsService {
       },
     });
 
-    // 4. Handle Logic
+    // If count === 0, another process already handled this payment
+    if (updated.count === 0) {
+      this.logger.warn(`Webhook: Payment ${payment.id} already processed (race avoided)`);
+      return { success: true };
+    }
+
+    // 4. Handle Logic (only reached by the winner of the race)
     if (payment.orderId) {
-      // Order Payment
       await this.prisma.order.update({
         where: { id: payment.orderId },
         data: {
@@ -206,7 +273,6 @@ export class PaymentsService {
           paidAt: new Date(),
         },
       });
-      // Delivery is handled by cron or another service
     } else {
       // Deposit Payment -> Credit Wallet
       await this.walletService.addToWallet(
@@ -217,6 +283,109 @@ export class PaymentsService {
     }
 
     return { success: true };
+  }
+
+  /**
+   * Confirm a single pending deposit by querying PayOS API directly.
+   * This is the FALLBACK when webhook doesn't arrive.
+   */
+  async confirmPendingDeposit(paymentId: string, userId: string): Promise<{ confirmed: boolean; status: string }> {
+    // 1. Find the pending payment
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        id: paymentId,
+        userId,
+        orderId: null, // deposits only
+        status: 'PENDING',
+      },
+    });
+
+    if (!payment) {
+      return { confirmed: false, status: 'NOT_FOUND' };
+    }
+
+    if (!payment.payosOrderCode) {
+      return { confirmed: false, status: 'NO_ORDER_CODE' };
+    }
+
+    // 2. Query PayOS API to check real status
+    const payosInfo = await this.payosService.getPaymentInfo(payment.payosOrderCode);
+
+    if (!payosInfo) {
+      return { confirmed: false, status: 'PAYOS_ERROR' };
+    }
+
+    // 3. Process based on PayOS status
+    // PayOS returns: PAID, PENDING, PROCESSING, CANCELLED, EXPIRED
+    if (payosInfo.status === 'PAID') {
+      // OPTIMISTIC LOCKING: Only update if still PENDING
+      // Prevents double-credit when webhook + polling race
+      const updated = await this.prisma.payment.updateMany({
+        where: {
+          id: payment.id,
+          status: 'PENDING', // ← Only succeed if still PENDING
+        },
+        data: {
+          status: 'SUCCESS',
+          paidAt: new Date(),
+          gatewayTransId: `payos-confirm-${payment.payosOrderCode}`,
+        },
+      });
+
+      if (updated.count === 0) {
+        // Another process already handled this → no double-credit
+        this.logger.warn(`Polling: Payment ${payment.id} already processed (race avoided)`);
+        return { confirmed: true, status: 'ALREADY_PROCESSED' };
+      }
+
+      // Credit wallet (only the winner reaches here)
+      await this.walletService.addToWallet(
+        payment.userId,
+        Number(payment.amount),
+        `Deposit via PayOS #${payment.payosOrderCode}`
+      );
+
+      return { confirmed: true, status: 'SUCCESS' };
+    } else if (payosInfo.status === 'CANCELLED' || payosInfo.status === 'EXPIRED') {
+      await this.prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: 'FAILED' },
+      });
+
+      return { confirmed: false, status: payosInfo.status };
+    }
+
+    // Still PENDING or PROCESSING
+    return { confirmed: false, status: payosInfo.status };
+  }
+
+  /**
+   * Batch-confirm all pending deposits for a user.
+   * Called by frontend during polling to catch any missed webhooks.
+   */
+  async confirmAllPendingDeposits(userId: string): Promise<{ results: Array<{ paymentId: string; status: string; confirmed: boolean }> }> {
+    const windowAgo = new Date(Date.now() - DEPOSIT_WINDOW_MS);
+
+    const pendingPayments = await this.prisma.payment.findMany({
+      where: {
+        userId,
+        orderId: null,
+        status: 'PENDING',
+        createdAt: { gte: windowAgo },
+      },
+    });
+
+    const results = [];
+    for (const payment of pendingPayments) {
+      try {
+        const result = await this.confirmPendingDeposit(payment.id, userId);
+        results.push({ paymentId: payment.id, ...result });
+      } catch (error) {
+        results.push({ paymentId: payment.id, confirmed: false, status: 'ERROR' });
+      }
+    }
+
+    return { results };
   }
 
   async handlePayPalWebhook(payload: any) {

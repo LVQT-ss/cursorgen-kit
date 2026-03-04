@@ -57,6 +57,9 @@ export const envSchema = z.object({
   TOPUP_SPREADSHEET_ID: z.string().optional(),
   SKINS_SPREADSHEET_ID: z.string().optional(),
 
+  // Google OAuth
+  GOOGLE_CLIENT_ID: z.string().optional(),
+
   // Frontend
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   ALLOWED_ORIGINS: z.string().default('http://localhost:3000'),

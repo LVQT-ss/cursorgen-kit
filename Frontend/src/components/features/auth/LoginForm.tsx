@@ -14,12 +14,12 @@ import { ApiErrorResponse } from '@/types';
 import axios from 'axios';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
-
 import { useTranslations } from 'next-intl';
+import { GoogleLogin } from '@react-oauth/google';
 
 export function LoginForm() {
     const t = useTranslations('Auth');
-    const { login, isLoading } = useAuthStore();
+    const { login, googleLogin, isLoading } = useAuthStore();
     const router = useRouter();
     const [showPassword, setShowPassword] = useState(false);
 
@@ -57,12 +57,29 @@ export function LoginForm() {
                         errorMessage = 'Tài khoản không tồn tại';
                     } else if (errorMessage === 'Account is disabled') {
                         errorMessage = 'Tài khoản đã bị vô hiệu hóa';
+                    } else if (errorMessage.includes('Google login')) {
+                        errorMessage = 'Tài khoản này sử dụng đăng nhập Google. Vui lòng dùng nút Google bên dưới.';
                     }
 
                     toast.error(errorMessage);
                 }
             } else {
                 toast.error('Có lỗi xảy ra, vui lòng thử lại');
+            }
+        }
+    };
+
+    const handleGoogleSuccess = async (credentialResponse: any) => {
+        try {
+            await googleLogin(credentialResponse.credential);
+            toast.success('Đăng nhập Google thành công');
+            router.push('/');
+        } catch (error: any) {
+            if (axios.isAxiosError(error)) {
+                const message = error.response?.data?.message || 'Đăng nhập Google thất bại';
+                toast.error(message);
+            } else {
+                toast.error('Có lỗi xảy ra khi đăng nhập Google');
             }
         }
     };
@@ -128,6 +145,31 @@ export function LoginForm() {
                 <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? '...' : t('loginButton')}
                 </Button>
+
+                {/* Divider */}
+                <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">
+                            {t('orContinueWith') || 'Hoặc'}
+                        </span>
+                    </div>
+                </div>
+
+                {/* Google Sign-In Button */}
+                <div className="flex justify-center" id="google-login-button">
+                    <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={() => toast.error('Google Sign-In failed')}
+                        theme="outline"
+                        size="large"
+                        width="100%"
+                        text="signin_with"
+                        shape="rectangular"
+                    />
+                </div>
 
                 <div className="text-center text-sm">
                     {t('noAccount')}{' '}

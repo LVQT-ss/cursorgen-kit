@@ -44,7 +44,7 @@ interface PayOSWebhookPayload {
 @Injectable()
 export class PayOSService {
   private readonly logger = new Logger(PayOSService.name);
-  private readonly baseUrl = 'https://api-merchant-sandbox.payos.vn';
+  private readonly baseUrl = 'https://api-merchant.payos.vn';
   private readonly maxRetries = 3;
   private readonly timeout = 10000; // 10 seconds
 
@@ -57,21 +57,34 @@ export class PayOSService {
   async createPaymentLink(dto: PayOSPaymentRequest): Promise<PayOSPaymentResponse> {
     const payosConfig = this.configService.get('payos');
 
-    // Generate signature
-    const signature = this.generateSignature({
-      orderCode: dto.orderCode,
+    // OrderCode must be a positive integer for PayOS
+    const orderCodeNum = parseInt(dto.orderCode, 10) || Math.floor(Date.now() / 1000);
+
+    const frontendUrl = this.configService.get('frontend.url') || this.configService.get('FRONTEND_URL') || 'http://localhost:3000';
+    const returnUrl = dto.returnUrl || `${frontendUrl}/wallet?status=success`;
+    const cancelUrl = dto.cancelUrl || `${frontendUrl}/wallet?status=cancel`;
+
+    // PayOS signature = HMAC-SHA256 of: amount={}&cancelUrl={}&description={}&orderCode={}&returnUrl={}
+    const signatureData = {
       amount: dto.amount,
+      cancelUrl,
       description: dto.description,
-    });
+      orderCode: orderCodeNum,
+      returnUrl,
+    };
+    const signature = this.generateSignature(signatureData);
 
     const payload = {
-      orderCode: dto.orderCode,
+      orderCode: orderCodeNum,
       amount: dto.amount,
       description: dto.description,
-      returnUrl: dto.returnUrl || 'https://dailyacc247.com/payment/success',
-      cancelUrl: dto.cancelUrl || 'https://dailyacc247.com/payment/cancel',
+      returnUrl,
+      cancelUrl,
       signature,
+      expiredAt: Math.floor(Date.now() / 1000) + 15 * 60, // 15 minutes from now
     };
+
+    this.logger.log(`PayOS payload: ${JSON.stringify(payload)}`);
 
     let lastError: Error;
 
@@ -90,12 +103,17 @@ export class PayOSService {
           }).pipe(
             timeout(this.timeout),
             catchError((error) => {
-              throw new BadRequestException(`PayOS API error: ${error.message}`);
+              // Log full error details from PayOS
+              const errorData = error.response?.data || error.message;
+              this.logger.error(`PayOS API raw error: ${JSON.stringify(errorData)}`);
+              throw new BadRequestException(`PayOS API error: ${JSON.stringify(errorData)}`);
             }),
           ),
         );
 
-        if (response.data.code !== 200) {
+        this.logger.log(`PayOS response: ${JSON.stringify(response.data)}`);
+
+        if (response.data.code !== '00' && response.data.code !== 200) {
           throw new BadRequestException(`PayOS error: ${response.data.desc}`);
         }
 
@@ -110,7 +128,7 @@ export class PayOSService {
 
       } catch (error) {
         lastError = error;
-        this.logger.error(`PayOS createPaymentLink failed (attempt ${attempt}):`, error.message);
+        this.logger.error(`PayOS createPaymentLink failed (attempt ${attempt}): ${error.message}`);
 
         // Don't retry on client errors (4xx)
         if (error.response?.status >= 400 && error.response?.status < 500) {
@@ -128,128 +146,52 @@ export class PayOSService {
     throw new InternalServerErrorException('Payment gateway temporarily unavailable. Please try again later.');
   }
 
-  async handleWebhook(payload: PayOSWebhookPayload): Promise<{ processed: boolean; success: boolean }> {
+  /**
+   * Query PayOS API to get payment status for a specific order code.
+   * This is the FALLBACK mechanism when webhook doesn't arrive
+   * (e.g., ngrok expired, network issue, etc.)
+   */
+  async getPaymentInfo(orderCode: string): Promise<{ status: string; amount: number; orderCode: string } | null> {
+    const payosConfig = this.configService.get('payos');
+
     try {
-      this.logger.log(`Processing PayOS webhook for order: ${payload.data.orderCode}`);
+      this.logger.log(`PayOS getPaymentInfo for orderCode: ${orderCode}`);
 
-      // 1. Verify webhook signature
-      const isValidSignature = this.verifyWebhookSignature(payload);
-      if (!isValidSignature) {
-        throw new BadRequestException('Invalid webhook signature');
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/v2/payment-requests/${orderCode}`, {
+          headers: {
+            'x-client-id': payosConfig.clientId,
+            'x-api-key': payosConfig.apiKey,
+            'Content-Type': 'application/json',
+          },
+          timeout: this.timeout,
+        }).pipe(
+          timeout(this.timeout),
+          catchError((error) => {
+            const errorData = error.response?.data || error.message;
+            this.logger.error(`PayOS getPaymentInfo error: ${JSON.stringify(errorData)}`);
+            throw error;
+          }),
+        ),
+      );
+
+      this.logger.log(`PayOS getPaymentInfo response: ${JSON.stringify(response.data)}`);
+
+      if (response.data.code === '00' && response.data.data) {
+        const data = response.data.data;
+        // PayOS status: PAID, PENDING, PROCESSING, CANCELLED, EXPIRED
+        return {
+          status: data.status,
+          amount: data.amount,
+          orderCode: String(data.orderCode),
+        };
       }
 
-      // 2. Check for duplicate processing (idempotency)
-      const existingPayment = await this.prisma.payment.findFirst({
-        where: { payosOrderCode: payload.data.orderCode },
-        include: { order: true },
-      });
-
-      if (existingPayment?.status === 'SUCCESS') {
-        this.logger.log(`Duplicate webhook for payment ${payload.data.orderCode}`);
-        return { processed: true, success: true };
-      }
-
-      // 3. Update payment status
-      await this.prisma.payment.updateMany({
-        where: { payosOrderCode: payload.data.orderCode },
-        data: {
-          status: payload.data.code === '00' ? 'SUCCESS' : 'FAILED',
-          gatewayTransId: payload.transactionId,
-          gatewayResponse: payload as any,
-          paidAt: payload.data.code === '00' ? new Date(payload.data.transactionDateTime) : null,
-        },
-      });
-
-      // 4. Get payment and order info
-      const payment = await this.prisma.payment.findFirst({
-        where: { payosOrderCode: payload.data.orderCode },
-        include: { order: true, user: true },
-      });
-
-      if (!payment) {
-        this.logger.error(`Payment not found for orderCode: ${payload.data.orderCode}`);
-        return { processed: false, success: false };
-      }
-
-      // 5. If payment successful, update order and trigger delivery
-      if (payload.data.code === '00') {
-        await this.handleSuccessfulPayment(payment);
-      }
-
-      this.logger.log(`PayOS webhook processed: ${payload.data.orderCode} - ${payload.data.code}`);
-      return { processed: true, success: payload.data.code === '00' };
-
+      return null;
     } catch (error) {
-      this.logger.error('PayOS webhook processing failed:', error);
-      throw error;
+      this.logger.error(`PayOS getPaymentInfo failed for ${orderCode}: ${error.message}`);
+      return null;
     }
-  }
-
-  private async handleSuccessfulPayment(payment: any): Promise<void> {
-    // Check if it's a Deposit or Order Payment
-    if (!payment.orderId) {
-      // DEPOSIT
-      await this.prisma.$transaction(async (tx) => {
-        // Update payment
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: { status: 'SUCCESS', paidAt: new Date() },
-        });
-
-        // Add to Wallet
-        // Use raw query or update user directly to avoid circular dependency loop if possible,
-        // OR use WalletService if injected.
-        // Since PayOSService is low level, injecting WalletService might be circular if WalletService injects PaymentsService.
-        // WalletService injects PaymentsService.
-        // PaymentsService injects PayOSService.
-        // PayOSService -> WalletService = Circular? 
-        // No, PaymentsService -> PayOSService. PayOSService is leaf?
-        // If I inject WalletService here, it's fine: PayOSService -> WalletService.
-        // WalletService -> PaymentsService -> PayOSService.
-        // Cycle: WalletService -> PaymentsService -> PayOSService -> WalletService. 
-        // Yes Circular.
-
-        // SOLUTION: Use Prisma to update wallet directly here. It's a "Deposit" logic.
-        // Ideally WalletService should handle it, but to avoid cycle, I can do it here or move Deposit logic to a common place.
-        // OR: PaymentsService handles the webhook logic (as controller) and calls PayOSService only for verification.
-        // That was my previous approach but verifyWebhookSignature was private.
-
-        // Best: Make verifyWebhookSignature PUBLIC in PayOSService, and keep logic in PaymentsService.
-      });
-      return;
-    }
-
-    // ORDER PAYMENT (Existing logic)
-    await this.prisma.$transaction(async (tx) => {
-      // ... existing ...
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: 'SUCCESS',
-          paidAt: new Date(),
-        },
-      });
-
-      await tx.order.update({
-        where: { id: payment.orderId },
-        data: {
-          status: 'PAID',
-          paidAt: new Date(),
-        },
-      });
-
-      await tx.deliveryLog.create({
-        data: {
-          orderId: payment.orderId,
-          paymentId: payment.id,
-          deliveredAt: new Date(),
-          deliveryType: 'INSTANT',
-          paypalShipped: false,
-          userIp: '127.0.0.1',
-          userAgent: 'PayOS Webhook',
-        },
-      });
-    });
   }
 
   // Expose for PaymentsService if needed, or keep private if logic stays here.
@@ -277,10 +219,57 @@ export class PayOSService {
       .map((key) => `${key}=${sortedData[key]}`)
       .join('&');
 
-    return require('crypto')
+    this.logger.log(`PayOS signature queryString: ${queryString}`);
+    this.logger.log(`PayOS checksumKey (first 8): ${payosConfig.checksumKey?.substring(0, 8)}...`);
+
+    const signature = require('crypto')
       .createHmac('sha256', payosConfig.checksumKey)
       .update(queryString)
       .digest('hex');
+
+    this.logger.log(`PayOS generated signature: ${signature}`);
+
+    return signature;
+  }
+
+  /**
+   * Cancel a PayOS payment link by orderCode.
+   * This invalidates the checkout URL and QR code so the user cannot pay.
+   */
+  async cancelPaymentLink(orderCode: string): Promise<boolean> {
+    const payosConfig = this.configService.get('payos');
+
+    try {
+      this.logger.log(`PayOS cancelPaymentLink for orderCode: ${orderCode}`);
+
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/v2/payment-requests/${orderCode}/cancel`,
+          { cancellationReason: 'User cancelled' },
+          {
+            headers: {
+              'x-client-id': payosConfig.clientId,
+              'x-api-key': payosConfig.apiKey,
+              'Content-Type': 'application/json',
+            },
+            timeout: this.timeout,
+          },
+        ).pipe(
+          timeout(this.timeout),
+          catchError((error) => {
+            const errorData = error.response?.data || error.message;
+            this.logger.error(`PayOS cancelPaymentLink error: ${JSON.stringify(errorData)}`);
+            throw error;
+          }),
+        ),
+      );
+
+      this.logger.log(`PayOS cancelPaymentLink response: ${JSON.stringify(response.data)}`);
+      return response.data.code === '00';
+    } catch (error) {
+      this.logger.error(`PayOS cancelPaymentLink failed for ${orderCode}: ${error.message}`);
+      return false; // Don't throw - cancel is best-effort
+    }
   }
 
   private delay(ms: number): Promise<void> {

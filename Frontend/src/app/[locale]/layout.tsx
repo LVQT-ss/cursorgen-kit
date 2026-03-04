@@ -3,12 +3,15 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
+import { GoogleAuthProvider } from '@/providers/GoogleAuthProvider';
 import { Toaster } from 'sonner';
 import { locales } from '@/navigation';
 import { notFound } from 'next/navigation';
 import { getMessages } from 'next-intl/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { InitSync } from '@/components/layout/InitSync';
+import { FloatingDepositBadge } from '@/components/features/wallet/FloatingDepositBadge';
+import { GlobalDepositDialog } from '@/components/features/wallet/GlobalDepositDialog';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -71,9 +74,13 @@ export default async function LocalizedLayout({
         <ThemeProvider>
           <NextIntlClientProvider locale={locale} messages={messages}>
             <QueryProvider>
-              <InitSync />
-              {children}
-              <Toaster position="top-center" duration={3000} closeButton richColors />
+              <GoogleAuthProvider>
+                <InitSync />
+                {children}
+                <FloatingDepositBadge />
+                <GlobalDepositDialog />
+                <Toaster position="top-center" duration={3000} closeButton richColors />
+              </GoogleAuthProvider>
             </QueryProvider>
           </NextIntlClientProvider>
         </ThemeProvider>

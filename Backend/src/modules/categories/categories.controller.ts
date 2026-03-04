@@ -72,6 +72,16 @@ export class CategoriesController {
     return this.categoriesService.findBySlug(slug);
   }
 
+  @Patch('reorder')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Reorder categories (Admin)' })
+  @ApiResponse({ status: 200, description: 'Categories reordered' })
+  reorder(@Body() items: { id: string; sortOrder: number }[]) {
+    return this.categoriesService.reorder(items);
+  }
+
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)

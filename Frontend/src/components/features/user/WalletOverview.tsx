@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,11 +12,17 @@ import {
     RefreshCcw,
     ShoppingBag,
     Wallet,
-    TrendingUp
+    TrendingUp,
+    Loader2,
+    Clock,
+    XCircle,
+    ExternalLink,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
+import { DepositDialog } from '@/components/features/wallet/DepositDialog';
+import { useAuthStore } from '@/stores/auth.store';
+import { type PendingDeposit } from '@/lib/api/wallet.api';
 
 interface Transaction {
     id: string;
@@ -30,6 +38,9 @@ interface WalletOverviewProps {
     balance: number;
     withdrawableAmount?: number;
     transactions: Transaction[];
+    pendingDeposits?: PendingDeposit[];
+    onCancelDeposit?: (paymentId: string) => Promise<void>;
+    isCancelling?: string | null; // paymentId being cancelled
 }
 
 const TYPE_CONFIG: Record<string, { icon: React.ElementType; color: string; bgColor: string; label: string; labelVi: string }> = {
@@ -63,11 +74,30 @@ const TYPE_CONFIG: Record<string, { icon: React.ElementType; color: string; bgCo
     },
 };
 
-export function WalletOverview({ balance, withdrawableAmount, transactions }: WalletOverviewProps) {
+export function WalletOverview({
+    balance,
+    withdrawableAmount,
+    transactions,
+    pendingDeposits = [],
+    onCancelDeposit,
+    isCancelling,
+}: WalletOverviewProps) {
     const locale = useLocale();
     const { formatPrice: formatCurrency } = useFormatPrice();
+    const [depositOpen, setDepositOpen] = useState(false);
+    const refreshUser = useAuthStore((s) => s.refreshUser);
 
     const getTypeConfig = (type: string) => TYPE_CONFIG[type] || TYPE_CONFIG.DEPOSIT;
+
+    // Calculate time elapsed for pending deposits
+    const getTimeAgo = (dateStr: string) => {
+        const diff = Date.now() - new Date(dateStr).getTime();
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return locale === 'vi' ? 'Vừa xong' : 'Just now';
+        if (mins < 60) return `${mins} ${locale === 'vi' ? 'phút trước' : 'min ago'}`;
+        const hours = Math.floor(mins / 60);
+        return `${hours} ${locale === 'vi' ? 'giờ trước' : 'hr ago'}`;
+    };
 
     return (
         <div className="space-y-6">
@@ -88,12 +118,10 @@ export function WalletOverview({ balance, withdrawableAmount, transactions }: Wa
                             {locale === 'vi' ? 'Có thể sử dụng để mua hàng' : 'Available for purchases'}
                         </p>
                         <div className="mt-4 flex gap-2">
-                            <Link href={`/${locale}/wallet/deposit`}>
-                                <Button size="sm">
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    {locale === 'vi' ? 'Nạp tiền' : 'Top Up'}
-                                </Button>
-                            </Link>
+                            <Button size="sm" onClick={() => setDepositOpen(true)}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {locale === 'vi' ? 'Nạp tiền' : 'Top Up'}
+                            </Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -115,6 +143,85 @@ export function WalletOverview({ balance, withdrawableAmount, transactions }: Wa
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Pending Deposits Section */}
+            {pendingDeposits.length > 0 && (
+                <div>
+                    <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                        <Clock className="h-5 w-5 text-amber-500" />
+                        {locale === 'vi' ? 'Đơn nạp đang chờ' : 'Pending Deposits'}
+                        <Badge variant="secondary" className="text-xs">
+                            {pendingDeposits.length}
+                        </Badge>
+                    </h3>
+
+                    <div className="space-y-3">
+                        {pendingDeposits.map((deposit) => (
+                            <div
+                                key={deposit.id}
+                                className="flex items-center justify-between p-4 border rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border-amber-200/50 dark:border-amber-800/30 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors"
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/50">
+                                        <Clock className="h-4 w-4 text-amber-600" />
+                                    </div>
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-medium">
+                                                {locale === 'vi' ? 'Nạp tiền qua' : 'Deposit via'} {deposit.method}
+                                            </span>
+                                            <Badge variant="outline" className="text-xs border-amber-400 text-amber-700 dark:text-amber-400">
+                                                {locale === 'vi' ? 'Đang chờ' : 'Pending'}
+                                            </Badge>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">
+                                            {getTimeAgo(deposit.createdAt)}
+                                            {deposit.payosOrderCode && (
+                                                <span className="ml-2 text-xs">#{deposit.payosOrderCode}</span>
+                                            )}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-3">
+                                    <span className="font-bold text-lg text-amber-700 dark:text-amber-400">
+                                        +{formatCurrency(deposit.amount)}
+                                    </span>
+                                    <div className="flex gap-1">
+                                        {deposit.payosCheckoutUrl && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 text-xs"
+                                                onClick={() => window.open(deposit.payosCheckoutUrl!, '_blank')}
+                                            >
+                                                <ExternalLink className="h-3 w-3 mr-1" />
+                                                {locale === 'vi' ? 'Thanh toán' : 'Pay'}
+                                            </Button>
+                                        )}
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                                            onClick={() => onCancelDeposit?.(deposit.id)}
+                                            disabled={isCancelling === deposit.id}
+                                        >
+                                            {isCancelling === deposit.id ? (
+                                                <Loader2 className="h-3 w-3 animate-spin" />
+                                            ) : (
+                                                <>
+                                                    <XCircle className="h-3 w-3 mr-1" />
+                                                    {locale === 'vi' ? 'Hủy' : 'Cancel'}
+                                                </>
+                                            )}
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {/* Transaction History */}
             <div>
@@ -181,6 +288,13 @@ export function WalletOverview({ balance, withdrawableAmount, transactions }: Wa
                     </div>
                 )}
             </div>
+
+            {/* Deposit Dialog */}
+            <DepositDialog
+                open={depositOpen}
+                onOpenChange={setDepositOpen}
+                onDepositSuccess={() => refreshUser()}
+            />
         </div>
     );
 }

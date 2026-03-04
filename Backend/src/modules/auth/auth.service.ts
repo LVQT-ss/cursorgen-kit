@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../database/prisma.service';
 import { CryptoService } from '../../common/crypto/crypto.service';
@@ -7,15 +7,25 @@ import { User, UserRole, UserStatus } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
+import { OAuth2Client } from 'google-auth-library';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private googleClient: OAuth2Client;
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private cryptoService: CryptoService,
     private configService: ConfigService,
-  ) { }
+  ) {
+    // Initialize Google OAuth client
+    this.googleClient = new OAuth2Client(
+      this.configService.get('GOOGLE_CLIENT_ID'),
+    );
+  }
 
   async register(dto: RegisterDto) {
     // Check if email already exists
@@ -40,6 +50,7 @@ export class AuthService {
         preferredLanguage: dto.preferredLanguage || 'VI',
         role: UserRole.CUSTOMER,
         status: UserStatus.ACTIVE,
+        provider: 'LOCAL',
       },
     });
 
@@ -63,6 +74,11 @@ export class AuthService {
 
     if (!user || user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Google-only users cannot login with password
+    if (!user.passwordHash) {
+      throw new UnauthorizedException('This account uses Google login. Please sign in with Google.');
     }
 
     // Verify password
@@ -93,6 +109,90 @@ export class AuthService {
     };
   }
 
+  /**
+   * Google Login - Verify id_token from client-side Google Sign-In
+   * Flow: Frontend gets credential via Google popup → sends to this endpoint → verify → issue JWT
+   */
+  async googleLogin(dto: GoogleLoginDto) {
+    try {
+      // 1. Verify Google id_token
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken: dto.credential,
+        audience: this.configService.get('GOOGLE_CLIENT_ID'),
+      });
+
+      const payload = ticket.getPayload();
+      if (!payload || !payload.email) {
+        throw new UnauthorizedException('Invalid Google token');
+      }
+
+      const { email, sub: googleId, name, picture } = payload;
+
+      // 2. Find existing user by googleId OR email
+      let user = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { googleId },
+            { email },
+          ],
+        },
+      });
+
+      if (user) {
+        // 3a. Existing user - link Google account if not yet linked
+        if (!user.googleId) {
+          user = await this.prisma.user.update({
+            where: { id: user.id },
+            data: {
+              googleId,
+              avatar: user.avatar || picture,
+              provider: user.provider === 'LOCAL' ? 'LOCAL' : 'GOOGLE',
+            },
+          });
+          this.logger.log(`Linked Google account to existing user: ${email}`);
+        }
+
+        // Check if user is active
+        if (user.status !== UserStatus.ACTIVE) {
+          throw new UnauthorizedException('Account is disabled');
+        }
+      } else {
+        // 3b. New user - create account without password
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            googleId,
+            fullName: name || email.split('@')[0],
+            avatar: picture,
+            provider: 'GOOGLE',
+            role: UserRole.CUSTOMER,
+            status: UserStatus.ACTIVE,
+            preferredLanguage: 'VI',
+          },
+        });
+        this.logger.log(`Created new Google user: ${email}`);
+      }
+
+      // 4. Generate JWT tokens
+      const tokens = await this.generateTokens(user);
+      await this.saveRefreshToken(user.id, tokens.refreshToken);
+
+      // 5. Update last login
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: new Date() },
+      });
+
+      return {
+        user: this.sanitizeUser(user),
+        ...tokens,
+      };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      this.logger.error('Google login failed:', error.message);
+      throw new UnauthorizedException('Google authentication failed');
+    }
+  }
 
   async refreshTokens(dto: RefreshTokenDto) {
     // Find and validate refresh token

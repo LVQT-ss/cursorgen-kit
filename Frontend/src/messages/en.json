@@ -45,7 +45,8 @@
         "haveAccount": "Already have an account?",
         "loginLink": "Login now",
         "fullNameLabel": "Full Name",
-        "phoneLabel": "Phone Number (optional)"
+        "phoneLabel": "Phone Number (optional)",
+        "orContinueWith": "Or continue with"
     },
     "Wallet": {
         "title": "My Wallet",

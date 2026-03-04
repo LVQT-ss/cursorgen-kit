@@ -31,7 +31,7 @@ export default function TopupRequestsPage() {
             },
       });
 
-      const requests = data || [];
+      const requests = Array.isArray(data) ? data : [];
 
       const { formatPrice } = useFormatPrice();
 
@@ -45,10 +45,10 @@ export default function TopupRequestsPage() {
                   <div className="space-y-6">
                         <div>
                               <h3 className="text-lg font-medium">
-                                    {locale === 'vi' ? 'Yêu cầu nạp tiền' : 'Topup Requests'}
+                                    {locale === 'vi' ? 'Nạp game' : 'Game Topup'}
                               </h3>
                               <p className="text-sm text-muted-foreground">
-                                    {locale === 'vi' ? 'Lịch sử các yêu cầu nạp tiền game' : 'Your game topup request history'}
+                                    {locale === 'vi' ? 'Lịch sử yêu cầu nạp tiền vào game' : 'Your game topup request history'}
                               </p>
                         </div>
                         <div className="space-y-4">
@@ -64,11 +64,11 @@ export default function TopupRequestsPage() {
             <div className="space-y-6">
                   <div>
                         <h3 className="text-lg font-medium">
-                              {locale === 'vi' ? 'Yêu cầu nạp tiền' : 'Topup Requests'}
+                              {locale === 'vi' ? 'Nạp game' : 'Game Topup'}
                         </h3>
                         <p className="text-sm text-muted-foreground">
                               {locale === 'vi'
-                                    ? 'Lịch sử các yêu cầu nạp tiền game và dịch vụ'
+                                    ? 'Lịch sử yêu cầu nạp tiền vào game và dịch vụ'
                                     : 'Your game topup and service request history'}
                         </p>
                   </div>

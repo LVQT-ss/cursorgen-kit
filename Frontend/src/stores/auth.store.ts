@@ -14,6 +14,7 @@ interface AuthState {
 
     // Actions
     login: (email: string, password: string) => Promise<void>;
+    googleLogin: (credential: string) => Promise<void>;
     register: (data: any) => Promise<void>;
     logout: () => void;
     setTokens: (tokens: Tokens) => void;
@@ -37,6 +38,26 @@ export const useAuthStore = create<AuthState>()(
                 set({ isLoading: true });
                 try {
                     const response = await authApi.login({ email, password });
+                    const { user, accessToken, refreshToken, wallet, notifications } = response.data as any;
+
+                    set({
+                        user,
+                        tokens: { accessToken, refreshToken },
+                        wallet,
+                        notifications: notifications || [],
+                        isAuthenticated: true,
+                        isLoading: false
+                    });
+                } catch (error) {
+                    set({ isLoading: false });
+                    throw error;
+                }
+            },
+
+            googleLogin: async (credential) => {
+                set({ isLoading: true });
+                try {
+                    const response = await authApi.googleLogin(credential);
                     const { user, accessToken, refreshToken, wallet, notifications } = response.data as any;
 
                     set({

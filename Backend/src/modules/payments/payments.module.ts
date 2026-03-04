@@ -16,6 +16,6 @@ import { DepositPromotionsModule } from '../deposit-promotions/deposit-promotion
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService, PayOSService, PayPalService],
-  exports: [PaymentsService],
+  exports: [PaymentsService, PayOSService],
 })
 export class PaymentsModule { }

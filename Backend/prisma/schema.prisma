@@ -191,13 +191,17 @@ model DomainType {
 model User {
   id           String     @id @default(cuid())
   email        String     @unique
-  passwordHash String     @map("password_hash")
+  passwordHash String?    @map("password_hash")
   fullName     String?    @map("full_name")
   phone        String?
   avatar       String?
   role         UserRole   @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
   permissions  String[]   @default([]) @map("permissions") // List of allowed sidebar/feature keys
+
+  // OAuth
+  googleId String? @unique @map("google_id")
+  provider String  @default("LOCAL") // LOCAL, GOOGLE
 
   // Wallet
   walletBalance Decimal @default(0) @map("wallet_balance") @db.Decimal(15, 2)
@@ -233,6 +237,7 @@ model User {
 
   @@index([email])
   @@index([status])
+  @@index([googleId])
   @@map("users")
 }
 

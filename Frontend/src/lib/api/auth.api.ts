@@ -13,6 +13,16 @@ export const authApi = {
         }>>('/auth/login', data);
     },
 
+    async googleLogin(credential: string) {
+        return apiClient.post<any, ApiResponse<{
+            user: User;
+            accessToken: string;
+            refreshToken: string;
+            wallet: any;
+            notifications: any[];
+        }>>('/auth/google', { credential });
+    },
+
     async register(data: RegisterFormData) {
         return apiClient.post<any, ApiResponse<{
             user: User;

@@ -3,6 +3,20 @@ import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
+// ─── SEO Helper: Generate meta tags & descriptions ───
+function generateSEO(p: { nameVi: string; nameEn: string; planNameVi: string; planNameEn: string; features: string[] }) {
+  const descVi = `Mua ${p.nameVi} giá rẻ nhất tại DailyAcc247. ${p.features.join('. ')}. Giao hàng nhanh, bảo hành FULL-TIME, thanh toán an toàn.`;
+  const descEn = `Buy ${p.nameEn} at best price on DailyAcc247. ${p.features.join('. ')}. Fast delivery, FULL-TIME warranty, secure payment.`;
+  return {
+    metaTitleVi: `${p.nameVi} Giá Rẻ | ${p.planNameVi} | DailyAcc247`.slice(0, 65),
+    metaTitleEn: `${p.nameEn} | ${p.planNameEn} | DailyAcc247`.slice(0, 65),
+    metaDescVi: descVi.slice(0, 160),
+    metaDescEn: descEn.slice(0, 160),
+    descriptionVi: descVi.slice(0, 500),
+    descriptionEn: descEn.slice(0, 500),
+  };
+}
+
 async function main() {
   console.log('🌱 Seeding database...');
 
@@ -293,6 +307,81 @@ async function main() {
     },
   });
 
+  const streamingCategory = await prisma.category.upsert({
+    where: { slugVi: 'tai-khoan-streaming' },
+    update: { domainTypeId: accountDomain.id },
+    create: {
+      slugVi: 'tai-khoan-streaming',
+      slugEn: 'streaming-accounts',
+      nameVi: 'Streaming & Giải Trí',
+      nameEn: 'Streaming & Entertainment',
+      descriptionVi: 'Tài khoản Spotify, YouTube, Netflix, Disney+, Apple Music...',
+      descriptionEn: 'Spotify, YouTube, Netflix, Disney+, Apple Music accounts...',
+      sortOrder: 5,
+      domainTypeId: accountDomain.id,
+    },
+  });
+
+  const educationCategory = await prisma.category.upsert({
+    where: { slugVi: 'tai-khoan-giao-duc' },
+    update: { domainTypeId: accountDomain.id },
+    create: {
+      slugVi: 'tai-khoan-giao-duc',
+      slugEn: 'education-accounts',
+      nameVi: 'Học Tập & Giáo Dục',
+      nameEn: 'Education & Learning',
+      descriptionVi: 'Udemy, Duolingo, Elsa, Coursera, LinkedIn Business, Skillshare...',
+      descriptionEn: 'Udemy, Duolingo, Elsa, Coursera, LinkedIn Business, Skillshare...',
+      sortOrder: 6,
+      domainTypeId: accountDomain.id,
+    },
+  });
+
+  const vpnCategory = await prisma.category.upsert({
+    where: { slugVi: 'vpn-bao-mat' },
+    update: { domainTypeId: accountDomain.id },
+    create: {
+      slugVi: 'vpn-bao-mat',
+      slugEn: 'vpn-security',
+      nameVi: 'VPN & Bảo Mật',
+      nameEn: 'VPN & Security',
+      descriptionVi: 'NordVPN, ExpressVPN, Surfshark, Cyberghost, IP Vanish...',
+      descriptionEn: 'NordVPN, ExpressVPN, Surfshark, Cyberghost, IP Vanish...',
+      sortOrder: 7,
+      domainTypeId: accountDomain.id,
+    },
+  });
+
+  const softwareCategory = await prisma.category.upsert({
+    where: { slugVi: 'phan-mem-tien-ich' },
+    update: { domainTypeId: accountDomain.id },
+    create: {
+      slugVi: 'phan-mem-tien-ich',
+      slugEn: 'software-utilities',
+      nameVi: 'Phần Mềm & Tiện Ích',
+      nameEn: 'Software & Utilities',
+      descriptionVi: 'Google Drive, iCloud, OneDrive, Zoom, Office 365, Vietmap...',
+      descriptionEn: 'Google Drive, iCloud, OneDrive, Zoom, Office 365, Vietmap...',
+      sortOrder: 8,
+      domainTypeId: accountDomain.id,
+    },
+  });
+
+  const licenseKeysCategory = await prisma.category.upsert({
+    where: { slugVi: 'key-ban-quyen' },
+    update: { domainTypeId: accountDomain.id },
+    create: {
+      slugVi: 'key-ban-quyen',
+      slugEn: 'license-keys',
+      nameVi: 'Key Bản Quyền',
+      nameEn: 'License Keys',
+      descriptionVi: 'Key Windows 10/11 Pro, Home, Office bản quyền chính hãng',
+      descriptionEn: 'Genuine Windows 10/11 Pro, Home, Office license keys',
+      sortOrder: 9,
+      domainTypeId: accountDomain.id,
+    },
+  });
+
   console.log('✅ Categories created');
 
   // ─── Cleanup old web dev categories & services ───
@@ -345,34 +434,34 @@ async function main() {
   // ─── Sample CS2 Skins ───
   const sampleSkins = [
     // Knives
-    { name: 'Butterfly Knife | Fade', marketHashName: '★ Butterfly Knife | Fade (Factory New)', weapon: 'Butterfly Knife', skinType: 'Fade', exterior: 'Factory New', statTrak: false, float: 0.0089, price: 45000000, rarity: 'Covert', categoryKey: 'knives', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi6caLU9mnxvagYMh1g87BOJcNpNqJAlu3IfHaB5QNGRof5On9eAZh1PH9jbcAexMzJzFNvfbzFlYwnfbEIm0Q7ouzk4OQka6sZ-2IlTkF6cYljLyW84ij0QK3_EBtZG_xcoHEdQ46NAnW_FjvkOy71JK_upnJyyRm7SkrtyqImBTgIE5IbOBmhvXHHgvJJH0IP-hUAA' },
-    { name: 'Karambit | Doppler', marketHashName: '★ Karambit | Doppler (Factory New)', weapon: 'Karambit', skinType: 'Doppler', exterior: 'Factory New', statTrak: false, float: 0.0112, price: 38000000, rarity: 'Covert', categoryKey: 'knives', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi6caLU9mnxvagYMh1g87BOJcNpNqJAlu3IfHaB5QNGRof5On9eAZh1PH9jbcAexMzJzFNvfbzFlYwnfbEdTsW4N_mgdqQkfDxN7rQklEM6cYhjLCV89uk0VCxrhA5amr1I4PGdg46ZwuW81W5xO_p0Z66upvPwSBhvCIn5H_D30vg4xaemGQ' },
-    { name: 'M9 Bayonet | Tiger Tooth', marketHashName: '★ M9 Bayonet | Tiger Tooth (Factory New)', weapon: 'M9 Bayonet', skinType: 'Tiger Tooth', exterior: 'Factory New', statTrak: false, float: 0.0234, price: 22000000, rarity: 'Covert', categoryKey: 'knives', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi6caLU9mnxvagYMh1g87BOJcNpNqJAlu3IfHaB5QNGRof5On9eAZh1PH9jbcAexMzJzFNvfbzFlZynfKeJm0Q7ouzlImSkPD3N76AklQI7cAgiLmX8YmhjADnr0ZrZG6lddWLMwFqM7TI5k-' },
+    { name: 'Butterfly Knife | Fade', marketHashName: '★ Butterfly Knife | Fade (Factory New)', weapon: 'Butterfly Knife', skinType: 'Fade', exterior: 'Factory New', statTrak: false, float: 0.0089, price: 45000000, rarity: 'Covert', categoryKey: 'knives', image: '' },
+    { name: 'Karambit | Doppler', marketHashName: '★ Karambit | Doppler (Factory New)', weapon: 'Karambit', skinType: 'Doppler', exterior: 'Factory New', statTrak: false, float: 0.0112, price: 38000000, rarity: 'Covert', categoryKey: 'knives', image: '' },
+    { name: 'M9 Bayonet | Tiger Tooth', marketHashName: '★ M9 Bayonet | Tiger Tooth (Factory New)', weapon: 'M9 Bayonet', skinType: 'Tiger Tooth', exterior: 'Factory New', statTrak: false, float: 0.0234, price: 22000000, rarity: 'Covert', categoryKey: 'knives', image: '' },
 
     // Gloves
-    { name: 'Sport Gloves | Pandora\'s Box', marketHashName: 'Sport Gloves | Pandora\'s Box (Minimal Wear)', weapon: 'Sport Gloves', skinType: 'Pandora\'s Box', exterior: 'Minimal Wear', statTrak: false, float: 0.1245, price: 55000000, rarity: 'Covert', categoryKey: 'gloves', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMzFzgZLOdC8h4-Ck9X1NrrQm1JcFOgDA-bqVpIn321DlrhQ5aG2nLILAcA48fovC-A' },
+    { name: 'Sport Gloves | Pandora\'s Box', marketHashName: 'Sport Gloves | Pandora\'s Box (Minimal Wear)', weapon: 'Sport Gloves', skinType: 'Pandora\'s Box', exterior: 'Minimal Wear', statTrak: false, float: 0.1245, price: 55000000, rarity: 'Covert', categoryKey: 'gloves', image: '' },
 
     // Rifles
-    { name: 'AK-47 | Asiimov', marketHashName: 'AK-47 | Asiimov (Field-Tested)', weapon: 'AK-47', skinType: 'Asiimov', exterior: 'Field-Tested', statTrak: false, float: 0.2567, price: 850000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYOFxfvkYb3Vx28AuMYm0uuYo9-g3gfkr0JvMmD0J46JN08Z' },
-    { name: 'AK-47 | Redline', marketHashName: 'AK-47 | Redline (Field-Tested)', weapon: 'AK-47', skinType: 'Redline', exterior: 'Field-Tested', statTrak: true, float: 0.1876, price: 450000, rarity: 'Classified', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzlYSEkvvkYb3Vx28FvsRy2LySoNms0VHi-hFqN2z6IYTEelI5ZF-D-Vbtw-_o0MK07JSbz3Z9-n51' },
-    { name: 'M4A4 | Howl', marketHashName: 'M4A4 | Howl (Factory New)', weapon: 'M4A4', skinType: 'Howl', exterior: 'Factory New', statTrak: false, float: 0.0456, price: 120000000, rarity: 'Contraband', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvbkYb3Vx28F68Yn0-2WoYqt0AWx_kM4amH0d4SScQ4-NF3R_FG_xr3s0JS7uJvMzCM2vHQk4yvUmkfhhBtLO7M' },
-    { name: 'M4A1-S | Hyper Beast', marketHashName: 'M4A1-S | Hyper Beast (Minimal Wear)', weapon: 'M4A1-S', skinType: 'Hyper Beast', exterior: 'Minimal Wear', statTrak: false, float: 0.0987, price: 380000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa6hx_LLNr3ux2dY781o27yVoY2h3AXlqkRlZ272LYHDclNqM97W-QW-xOfog5K96JvBzXY17CQj4HfezUDjhRxKb-Jmx' },
-    { name: 'AWP | Dragon Lore', marketHashName: 'AWP | Dragon Lore (Factory New)', weapon: 'AWP', skinType: 'Dragon Lore', exterior: 'Factory New', statTrak: false, float: 0.0123, price: 250000000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzla2hkvblYb3Vx28F68Mn3byXoYmt0AWx_BBtNW6nLNWJZFU_M1vR-VK8k--5hcPiuZ-fyXtl7ildWGJGwiGRlfXD' },
-    { name: 'AWP | Asiimov', marketHashName: 'AWP | Asiimov (Field-Tested)', weapon: 'AWP', skinType: 'Asiimov', exterior: 'Field-Tested', statTrak: false, float: 0.3211, price: 650000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlI-FkvbkYb3Vx28F6cYn27rEpYqt0QTl-UNrMG-nI4SRJlI3NF_T-FG_xeq905a06Z_NznAxuSQl5yvUmkfihxZMb-Jmx' },
-    { name: 'SSG 08 | Blood in the Water', marketHashName: 'SSG 08 | Blood in the Water (Minimal Wear)', weapon: 'SSG 08', skinType: 'Blood in the Water', exterior: 'Minimal Wear', statTrak: false, float: 0.0789, price: 320000, rarity: 'Covert', categoryKey: 'rifles', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvb0Yr7Qx2oD7MIhir-XoY2g3gfl-hBtNWCnLtWLMwA5' },
+    { name: 'AK-47 | Asiimov', marketHashName: 'AK-47 | Asiimov (Field-Tested)', weapon: 'AK-47', skinType: 'Asiimov', exterior: 'Field-Tested', statTrak: false, float: 0.2567, price: 850000, rarity: 'Covert', categoryKey: 'rifles', image: '' },
+    { name: 'AK-47 | Redline', marketHashName: 'AK-47 | Redline (Field-Tested)', weapon: 'AK-47', skinType: 'Redline', exterior: 'Field-Tested', statTrak: true, float: 0.1876, price: 450000, rarity: 'Classified', categoryKey: 'rifles', image: '' },
+    { name: 'M4A4 | Howl', marketHashName: 'M4A4 | Howl (Factory New)', weapon: 'M4A4', skinType: 'Howl', exterior: 'Factory New', statTrak: false, float: 0.0456, price: 120000000, rarity: 'Contraband', categoryKey: 'rifles', image: '' },
+    { name: 'M4A1-S | Hyper Beast', marketHashName: 'M4A1-S | Hyper Beast (Minimal Wear)', weapon: 'M4A1-S', skinType: 'Hyper Beast', exterior: 'Minimal Wear', statTrak: false, float: 0.0987, price: 380000, rarity: 'Covert', categoryKey: 'rifles', image: '' },
+    { name: 'AWP | Dragon Lore', marketHashName: 'AWP | Dragon Lore (Factory New)', weapon: 'AWP', skinType: 'Dragon Lore', exterior: 'Factory New', statTrak: false, float: 0.0123, price: 250000000, rarity: 'Covert', categoryKey: 'rifles', image: '' },
+    { name: 'AWP | Asiimov', marketHashName: 'AWP | Asiimov (Field-Tested)', weapon: 'AWP', skinType: 'Asiimov', exterior: 'Field-Tested', statTrak: false, float: 0.3211, price: 650000, rarity: 'Covert', categoryKey: 'rifles', image: '' },
+    { name: 'SSG 08 | Blood in the Water', marketHashName: 'SSG 08 | Blood in the Water (Minimal Wear)', weapon: 'SSG 08', skinType: 'Blood in the Water', exterior: 'Minimal Wear', statTrak: false, float: 0.0789, price: 320000, rarity: 'Covert', categoryKey: 'rifles', image: '' },
 
     // Pistols
-    { name: 'Desert Eagle | Blaze', marketHashName: 'Desert Eagle | Blaze (Factory New)', weapon: 'Desert Eagle', skinType: 'Blaze', exterior: 'Factory New', statTrak: false, float: 0.0034, price: 1200000, rarity: 'Restricted', categoryKey: 'pistols', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvblY-6IlUIJuMEgjbiU8Yqh2wDlqhFvam-lJ4fEdVJqN1nR_Fm7w-bo0ZC1u52a1zI97Q1F72Q' },
-    { name: 'USP-S | Kill Confirmed', marketHashName: 'USP-S | Kill Confirmed (Minimal Wear)', weapon: 'USP-S', skinType: 'Kill Confirmed', exterior: 'Minimal Wear', statTrak: true, float: 0.1123, price: 780000, rarity: 'Covert', categoryKey: 'pistols', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvb4YeOIw28IuJwg0rmVoYmt0AWx_kRtYm_6ctOScFI_YljX_FO-x-i808O7upnBzndrvXIg5H3VzEfi' },
-    { name: 'Glock-18 | Fade', marketHashName: 'Glock-18 | Fade (Factory New)', weapon: 'Glock-18', skinType: 'Fade', exterior: 'Factory New', statTrak: false, float: 0.0067, price: 3500000, rarity: 'Restricted', categoryKey: 'pistols', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJWzxa-hkvb0OL3Qx28F68Ym0LyXoYmt0QS3-kQ9Zm2lJNWLMwQ5Y1uBqFG5yOi710' },
+    { name: 'Desert Eagle | Blaze', marketHashName: 'Desert Eagle | Blaze (Factory New)', weapon: 'Desert Eagle', skinType: 'Blaze', exterior: 'Factory New', statTrak: false, float: 0.0034, price: 1200000, rarity: 'Restricted', categoryKey: 'pistols', image: '' },
+    { name: 'USP-S | Kill Confirmed', marketHashName: 'USP-S | Kill Confirmed (Minimal Wear)', weapon: 'USP-S', skinType: 'Kill Confirmed', exterior: 'Minimal Wear', statTrak: true, float: 0.1123, price: 780000, rarity: 'Covert', categoryKey: 'pistols', image: '' },
+    { name: 'Glock-18 | Fade', marketHashName: 'Glock-18 | Fade (Factory New)', weapon: 'Glock-18', skinType: 'Fade', exterior: 'Factory New', statTrak: false, float: 0.0067, price: 3500000, rarity: 'Restricted', categoryKey: 'pistols', image: '' },
 
     // SMGs
-    { name: 'UMP-45 | Primal Saber', marketHashName: 'UMP-45 | Primal Saber (Factory New)', weapon: 'UMP-45', skinType: 'Primal Saber', exterior: 'Factory New', statTrak: false, float: 0.0345, price: 120000, rarity: 'Classified', categoryKey: 'smgs', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYWFxvLLMrjuxlRf7v5007-Urd-g0Q' },
-    { name: 'MP9 | Hydra', marketHashName: 'MP9 | Hydra (Factory New)', weapon: 'MP9', skinType: 'Hydra', exterior: 'Factory New', statTrak: false, float: 0.0456, price: 85000, rarity: 'Restricted', categoryKey: 'smgs', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYWFxvLLMrjuxlRf7v5H37-Urd-g0Q' },
+    { name: 'UMP-45 | Primal Saber', marketHashName: 'UMP-45 | Primal Saber (Factory New)', weapon: 'UMP-45', skinType: 'Primal Saber', exterior: 'Factory New', statTrak: false, float: 0.0345, price: 120000, rarity: 'Classified', categoryKey: 'smgs', image: '' },
+    { name: 'MP9 | Hydra', marketHashName: 'MP9 | Hydra (Factory New)', weapon: 'MP9', skinType: 'Hydra', exterior: 'Factory New', statTrak: false, float: 0.0456, price: 85000, rarity: 'Restricted', categoryKey: 'smgs', image: '' },
 
     // Heavy
-    { name: 'Nova | Hyper Beast', marketHashName: 'Nova | Hyper Beast (Factory New)', weapon: 'Nova', skinType: 'Hyper Beast', exterior: 'Factory New', statTrak: false, float: 0.0234, price: 55000, rarity: 'Classified', categoryKey: 'heavy', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYqFxfukY7-JxFQAvJwn3OuVpI-t2lHm_0VrZWv6d4OVIQZqMF3R-Vm4x-a61sC7upucynBi6ygh5H3D30vg1E5Kb-Jmx' },
-    { name: 'MAG-7 | Bulldozer', marketHashName: 'MAG-7 | Bulldozer (Factory New)', weapon: 'MAG-7', skinType: 'Bulldozer', exterior: 'Factory New', statTrak: false, float: 0.0678, price: 120000, rarity: 'Restricted', categoryKey: 'heavy', image: 'https://community.fastly.steamstatic.com/economy/image/-9a81dlWLwJ2UXnSI5-tiZS7zrRYzEhi5o1Gl5OGpM73iDZP716ildOtMtyEJ_Pvbia_TH3nNRsA4OF9DSFev9n6t2ABQF6p1zCNjZe-i_PLMz5e7OHxdAJbJSzlYWFxvLLMrjuxlRf7v5H2r-Urd-g0Q' },
+    { name: 'Nova | Hyper Beast', marketHashName: 'Nova | Hyper Beast (Factory New)', weapon: 'Nova', skinType: 'Hyper Beast', exterior: 'Factory New', statTrak: false, float: 0.0234, price: 55000, rarity: 'Classified', categoryKey: 'heavy', image: '' },
+    { name: 'MAG-7 | Bulldozer', marketHashName: 'MAG-7 | Bulldozer (Factory New)', weapon: 'MAG-7', skinType: 'Bulldozer', exterior: 'Factory New', statTrak: false, float: 0.0678, price: 120000, rarity: 'Restricted', categoryKey: 'heavy', image: '' },
   ];
 
   // Helper to map category key to actual category ID
@@ -658,101 +747,326 @@ async function main() {
   }
   console.log(`✅ ${designProducts.length} Design/Licensed Tool products created (Divine Shop data)`);
 
-  // ─── Acc Reroll (thêm vào Reroll Accounts, BỎ QUA 8 game đã có trong import.data.ts REROLL_ACCOUNTS) ───
-  // Trùng (không thêm): Brown Dust 2, Project Sekai, Blue Archive, Nikke, Uma Musume, Solo Leveling, Gakuen Idolmaster, Jujutsu Kaisen
-  const rerollProductsNew = [
-    { sku: 'REROLL-FGO-JP', slugVi: 'acc-gem-fate-jp-reroll', slugEn: 'acc-gem-fate-jp-reroll', nameVi: 'Acc Gem Fate JP End/Starter - Đủ các loại xe', nameEn: 'Fate/Grand Order JP - Gem Acc End/Starter (All Types)', price: 49000 },
-    { sku: 'REROLL-BANDORI-JP', slugVi: 'acc-reroll-bang-dream-jp', slugEn: 'acc-reroll-bang-dream-jp', nameVi: 'BanG Dream! JP - Acc Reroll', nameEn: 'BanG Dream! JP - Reroll Account', price: 49000 },
-    { sku: 'REROLL-PCR', slugVi: 'acc-reroll-princess-connect', slugEn: 'acc-reroll-princess-connect', nameVi: 'Princess Connect Re:Dive - Acc Reroll', nameEn: 'Princess Connect Re:Dive - Reroll Account', price: 49000 },
-    { sku: 'REROLL-ALCHEMY', slugVi: 'acc-reroll-alchemy-stars', slugEn: 'acc-reroll-alchemy-stars', nameVi: 'Alchemy Stars - Acc Reroll', nameEn: 'Alchemy Stars - Reroll Account', price: 49000 },
-    { sku: 'REROLL-D4DJ', slugVi: 'acc-reroll-d4dj', slugEn: 'acc-reroll-d4dj', nameVi: 'D4DJ - Acc Reroll', nameEn: 'D4DJ - Reroll Account', price: 49000 },
-    { sku: 'REROLL-SLIME', slugVi: 'acc-reroll-slime-isekai', slugEn: 'acc-reroll-slime-isekai', nameVi: 'SLIME - ISEKAI Memories - Acc Reroll', nameEn: 'SLIME - ISEKAI Memories - Reroll Account', price: 49000 },
-    { sku: 'REROLL-AK', slugVi: 'acc-reroll-arknights', slugEn: 'acc-reroll-arknights', nameVi: 'Arknights - Acc Reroll', nameEn: 'Arknights - Reroll Account', price: 49000 },
-    { sku: 'REROLL-E7', slugVi: 'acc-reroll-epic-7', slugEn: 'acc-reroll-epic-7', nameVi: 'Epic 7 - Acc Reroll', nameEn: 'Epic 7 - Reroll Account', price: 49000 },
-    { sku: 'REROLL-MM', slugVi: 'acc-reroll-memento-mori', slugEn: 'acc-reroll-memento-mori', nameVi: 'Memento Mori - Acc Reroll', nameEn: 'Memento Mori - Reroll Account', price: 49000 },
-    { sku: 'REROLL-NC', slugVi: 'acc-reroll-neural-cloud', slugEn: 'acc-reroll-neural-cloud', nameVi: 'Neural Cloud - Acc Reroll', nameEn: 'Neural Cloud - Reroll Account', price: 49000 },
-    { sku: 'REROLL-WF', slugVi: 'acc-reroll-world-flipper', slugEn: 'acc-reroll-world-flipper', nameVi: 'World Flipper - Acc Reroll', nameEn: 'World Flipper - Reroll Account', price: 49000 },
-    { sku: 'REROLL-PMEX', slugVi: 'acc-reroll-pokemon-masters', slugEn: 'acc-reroll-pokemon-masters', nameVi: 'Pokemon Masters Ex - Acc Reroll', nameEn: 'Pokemon Masters Ex - Reroll Account', price: 49000 },
-    { sku: 'REROLL-ECHO', slugVi: 'acc-reroll-echocalypse', slugEn: 'acc-reroll-echocalypse', nameVi: 'Echocalypse - Acc Reroll', nameEn: 'Echocalypse - Reroll Account', price: 49000 },
-    { sku: 'REROLL-AG', slugVi: 'acc-reroll-artery-gear', slugEn: 'acc-reroll-artery-gear', nameVi: 'Artery Gear: Fusion - Acc Reroll', nameEn: 'Artery Gear: Fusion - Reroll Account', price: 49000 },
-    { sku: 'REROLL-HSR', slugVi: 'acc-reroll-honkai-star-rail', slugEn: 'acc-reroll-honkai-star-rail', nameVi: 'Honkai: Star Rail - Acc Reroll', nameEn: 'Honkai: Star Rail - Reroll Account', price: 49000 },
-    { sku: 'REROLL-TAKT', slugVi: 'acc-reroll-takt-op', slugEn: 'acc-reroll-takt-op', nameVi: 'takt op. Symphony - Acc Reroll', nameEn: 'takt op. Symphony - Reroll Account', price: 49000 },
-    { sku: 'REROLL-AGAZER', slugVi: 'acc-reroll-aether-gazer', slugEn: 'acc-reroll-aether-gazer', nameVi: 'Aether Gazer - Acc Reroll', nameEn: 'Aether Gazer - Reroll Account', price: 49000 },
-    { sku: 'REROLL-ROE', slugVi: 'acc-reroll-rise-of-eros', slugEn: 'acc-reroll-rise-of-eros', nameVi: 'Rise of Eros (18+) - Acc Reroll', nameEn: 'Rise of Eros (18+) - Reroll Account', price: 49000 },
-    { sku: 'REROLL-R1999', slugVi: 'acc-reroll-reverse-1999', slugEn: 'acc-reroll-reverse-1999', nameVi: 'Reverse: 1999 - Acc Reroll', nameEn: 'Reverse: 1999 - Reroll Account', price: 49000 },
-    { sku: 'REROLL-OP', slugVi: 'acc-reroll-outerplane', slugEn: 'acc-reroll-outerplane', nameVi: 'OUTERPLANE - Acc Reroll', nameEn: 'OUTERPLANE - Reroll Account', price: 49000 },
-    { sku: 'REROLL-HBR', slugVi: 'acc-reroll-heaven-burns-red', slugEn: 'acc-reroll-heaven-burns-red', nameVi: 'Heaven Burns Red - Acc Reroll', nameEn: 'Heaven Burns Red - Reroll Account', price: 49000 },
-    { sku: 'REROLL-DW', slugVi: 'acc-reroll-dolphin-wave', slugEn: 'acc-reroll-dolphin-wave', nameVi: 'Dolphin Wave - Acc Reroll', nameEn: 'Dolphin Wave - Reroll Account', price: 49000 },
-    { sku: 'REROLL-ASTER', slugVi: 'acc-reroll-aster-tatariqus', slugEn: 'acc-reroll-aster-tatariqus', nameVi: 'Aster Tatariqus - Acc Reroll', nameEn: 'Aster Tatariqus - Reroll Account', price: 49000 },
-    { sku: 'REROLL-IDOLPRIDE', slugVi: 'acc-reroll-idoly-pride', slugEn: 'acc-reroll-idoly-pride', nameVi: 'Idoly Pride - Acc Reroll', nameEn: 'Idoly Pride - Reroll Account', price: 49000 },
-    { sku: 'REROLL-HIGAN', slugVi: 'acc-reroll-higan-eruthyll', slugEn: 'acc-reroll-higan-eruthyll', nameVi: 'Higan: Eruthyll - Acc Reroll', nameEn: 'Higan: Eruthyll - Reroll Account', price: 49000 },
-    { sku: 'REROLL-WDS', slugVi: 'acc-reroll-world-dai-star', slugEn: 'acc-reroll-world-dai-star', nameVi: 'World Dai Star - Acc Reroll', nameEn: 'World Dai Star - Reroll Account', price: 49000 },
-    { sku: 'REROLL-TOG', slugVi: 'acc-reroll-tower-of-god', slugEn: 'acc-reroll-tower-of-god', nameVi: 'Tower of God New World - Acc Reroll', nameEn: 'Tower of God New World - Reroll Account', price: 49000 },
-    { sku: 'REROLL-LIMBUS', slugVi: 'acc-reroll-limbus-company', slugEn: 'acc-reroll-limbus-company', nameVi: 'Limbus Company - Acc Reroll', nameEn: 'Limbus Company - Reroll Account', price: 49000 },
-    { sku: 'REROLL-ASTRA', slugVi: 'acc-reroll-astra-knights', slugEn: 'acc-reroll-astra-knights', nameVi: 'ASTRA: Knights of Veda - Acc Reroll', nameEn: 'ASTRA: Knights of Veda - Reroll Account', price: 49000 },
-    { sku: 'REROLL-CGSS', slugVi: 'acc-reroll-idolmaster-cgss', slugEn: 'acc-reroll-idolmaster-cgss', nameVi: 'Idolmaster Cinderella Girls Starlight Stage - Acc Reroll', nameEn: 'Idolmaster Cinderella Girls Starlight Stage - Reroll Account', price: 49000 },
-    { sku: 'REROLL-DG', slugVi: 'acc-reroll-daraku-gear', slugEn: 'acc-reroll-daraku-gear', nameVi: 'Daraku Gear - Acc Reroll', nameEn: 'Daraku Gear - Reroll Account', price: 49000 },
-    { sku: 'REROLL-TENKAFU', slugVi: 'acc-reroll-tenkafuma', slugEn: 'acc-reroll-tenkafuma', nameVi: 'TenkafuMA - Acc Reroll', nameEn: 'TenkafuMA - Reroll Account', price: 49000 },
-    { sku: 'REROLL-ARKRECODE', slugVi: 'acc-reroll-ark-recode', slugEn: 'acc-reroll-ark-recode', nameVi: 'Ark Re:Code - Acc Reroll', nameEn: 'Ark Re:Code - Reroll Account', price: 49000 },
-    { sku: 'REROLL-CHERRY', slugVi: 'acc-reroll-cherry-tale', slugEn: 'acc-reroll-cherry-tale', nameVi: 'Cherry Tale - Acc Reroll', nameEn: 'Cherry Tale - Reroll Account', price: 49000 },
-    { sku: 'REROLL-PANGEA', slugVi: 'acc-reroll-pangea-odyssey', slugEn: 'acc-reroll-pangea-odyssey', nameVi: 'Pangea Odyssey - Acc Reroll', nameEn: 'Pangea Odyssey - Reroll Account', price: 49000 },
-    { sku: 'REROLL-WIHB', slugVi: 'acc-reroll-what-in-hell-is-bad', slugEn: 'acc-reroll-what-in-hell-is-bad', nameVi: 'What in Hell is Bad - Acc Reroll', nameEn: 'What in Hell is Bad - Reroll Account', price: 49000 },
-    { sku: 'REROLL-NUC', slugVi: 'acc-reroll-nu-carnival', slugEn: 'acc-reroll-nu-carnival', nameVi: 'NU: Carnival - Acc Reroll', nameEn: 'NU: Carnival - Reroll Account', price: 49000 },
-    { sku: 'REROLL-VR', slugVi: 'acc-reroll-velvet-react', slugEn: 'acc-reroll-velvet-react', nameVi: 'Velvet React - Acc Reroll', nameEn: 'Velvet React - Reroll Account', price: 49000 },
-    { sku: 'REROLL-NOCT', slugVi: 'acc-reroll-noctilucent', slugEn: 'acc-reroll-noctilucent', nameVi: 'Noctilucent: Before Dawn - Acc Reroll', nameEn: 'Noctilucent: Before Dawn - Reroll Account', price: 49000 },
-    { sku: 'REROLL-STARLUSTS', slugVi: 'acc-reroll-star-lusts', slugEn: 'acc-reroll-star-lusts', nameVi: 'Star Lusts - Acc Reroll', nameEn: 'Star Lusts - Reroll Account', price: 49000 },
-    { sku: 'REROLL-AS', slugVi: 'acc-reroll-alliance-sages', slugEn: 'acc-reroll-alliance-sages', nameVi: 'Alliance Sages - Acc Reroll', nameEn: 'Alliance Sages - Reroll Account', price: 49000 },
-    { sku: 'REROLL-INFNIKKI', slugVi: 'acc-reroll-infinity-nikki', slugEn: 'acc-reroll-infinity-nikki', nameVi: 'Infinity Nikki - Acc Reroll', nameEn: 'Infinity Nikki - Reroll Account', price: 49000 },
-    { sku: 'REROLL-GF2', slugVi: 'acc-reroll-girls-frontline-2', slugEn: 'acc-reroll-girls-frontline-2', nameVi: 'GIRLS FRONTLINE 2 - Acc Reroll', nameEn: 'GIRLS FRONTLINE 2 - Reroll Account', price: 49000 },
+  // ─── Streaming & Entertainment Products (EmpireTech data) ───
+  const streamingProducts = [
+    { sku: 'SPOTIFY-FAM-ADD', slugVi: 'spotify-premium-add-family', slugEn: 'spotify-premium-add-family', nameVi: 'Spotify Premium chính chủ add family', nameEn: 'Spotify Premium Add Family', price: 180000, originalPrice: 280000, planType: 'upgrade', planNameVi: '6T/12T', planNameEn: '6M/12M', thumbnail: '', features: ['Spotify Premium chính chủ', 'Add vào Family Plan', '6 tháng hoặc 12 tháng'] },
+    { sku: 'SPOTIFY-PERSONAL', slugVi: 'spotify-premium-ca-nhan', slugEn: 'spotify-premium-personal', nameVi: 'Spotify Premium chính chủ cá nhân ổn định', nameEn: 'Spotify Premium Personal Stable', price: 260000, originalPrice: 360000, planType: 'private', planNameVi: '6T/12T', planNameEn: '6M/12M', thumbnail: '', features: ['Spotify Premium cá nhân', 'Ổn định, chính chủ', '6 tháng hoặc 12 tháng'] },
+    { sku: 'SPOTIFY-FAM-5', slugVi: 'fam-spotify-5-thanh-vien', slugEn: 'spotify-family-5-members', nameVi: 'Fam Spotify 5 thành viên', nameEn: 'Spotify Family 5 Members', price: 200000, originalPrice: 630000, planType: 'shared', planNameVi: 'Family 5 TV', planNameEn: 'Family 5 Members', thumbnail: '', features: ['Spotify Family 5 thành viên', 'Premium cho cả nhóm'] },
+    { sku: 'YOUTUBE-PREMIUM', slugVi: 'youtube-premium-chinh-chu', slugEn: 'youtube-premium-owner', nameVi: 'Youtube Premium chính chủ', nameEn: 'YouTube Premium Owner', price: 185000, originalPrice: 180000, planType: 'upgrade', planNameVi: '6T/12T', planNameEn: '6M/12M', thumbnail: '', features: ['YouTube Premium chính chủ', 'Không quảng cáo', 'YouTube Music Premium'] },
+    { sku: 'YOUTUBE-PREMIUM-PRIVATE', slugVi: 'youtube-premium-cap-san-rieng-tu', slugEn: 'youtube-premium-private', nameVi: 'Youtube Premium cấp sẵn riêng tư', nameEn: 'YouTube Premium Private Account', price: 149000, originalPrice: null, planType: 'shared', planNameVi: 'Cấp sẵn', planNameEn: 'Pre-made', thumbnail: '', features: ['YouTube Premium cấp sẵn', 'Tài khoản riêng tư'] },
+    { sku: 'NETFLIX-SLOT', slugVi: 'netflix-slot-family-1-slot', slugEn: 'netflix-family-slot', nameVi: 'Netflix Slot Family 1 SLOT XIN CÁ NHÂN', nameEn: 'Netflix Family 1 Slot Personal', price: 100000, originalPrice: null, planType: 'shared', planNameVi: '1 tháng', planNameEn: '1 Month', thumbnail: '', features: ['Netflix Family 1 Slot', 'Xin cá nhân'] },
+    { sku: 'VIEON-VIP', slugVi: 'vieon-vip-chinh-chu', slugEn: 'vieon-vip-owner', nameVi: 'Vieon VIP chính chủ', nameEn: 'Vieon VIP Owner', price: 160000, originalPrice: null, planType: 'private', planNameVi: '6 tháng', planNameEn: '6 Months', thumbnail: '', features: ['Vieon VIP chính chủ', '6 tháng sử dụng'] },
+    { sku: 'VIEON-HBO', slugVi: 'vieon-hbo-chinh-chu', slugEn: 'vieon-hbo-owner', nameVi: 'Vieon HBO chính chủ', nameEn: 'Vieon HBO Owner', price: 260000, originalPrice: null, planType: 'private', planNameVi: '6 tháng', planNameEn: '6 Months', thumbnail: '', features: ['Vieon HBO chính chủ', '6 tháng'] },
+    { sku: 'VIEON-ALLACCESS', slugVi: 'vieon-all-access', slugEn: 'vieon-all-access', nameVi: 'Vieon All Access', nameEn: 'Vieon All Access', price: 310000, originalPrice: 500000, planType: 'private', planNameVi: '3T/6T', planNameEn: '3M/6M', thumbnail: '', features: ['Vieon All Access', '3 tháng hoặc 6 tháng'] },
+    { sku: 'VIEON-HBO-MAX', slugVi: 'vieon-vip-hbo-max-cap-san', slugEn: 'vieon-hbo-max-premade', nameVi: 'VIEON VIP HBO Max cấp sẵn', nameEn: 'Vieon VIP HBO Max Pre-made', price: 150000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', thumbnail: '', features: ['VIEON VIP HBO Max', 'Cấp sẵn 12 tháng'] },
+    { sku: 'KPLUS-TRONVEN', slugVi: 'k-plus-tron-ven-2-man', slugEn: 'kplus-full-2-screens', nameVi: 'K+ trọn vẹn xem 2 màn cùng lúc', nameEn: 'K+ Full 2 Screens Simultaneous', price: 400000, originalPrice: 600000, planType: 'private', planNameVi: '3T/6T', planNameEn: '3M/6M', thumbnail: '', features: ['K+ trọn vẹn', 'Xem 2 màn cùng lúc'] },
+    { sku: 'MYTV-SCTV', slugVi: 'mytv-goi-sctv', slugEn: 'mytv-sctv-package', nameVi: 'MyTV gói SCTV', nameEn: 'MyTV SCTV Package', price: 170000, originalPrice: null, planType: 'shared', planNameVi: '6 tháng', planNameEn: '6 Months', thumbnail: '', features: ['MyTV gói SCTV', '6 tháng'] },
+    { sku: 'MYTV-SPORT', slugVi: 'mytv-goi-sport', slugEn: 'mytv-sport-package', nameVi: 'MyTV gói Sport', nameEn: 'MyTV Sport Package', price: 155000, originalPrice: null, planType: 'shared', planNameVi: '1 tháng', planNameEn: '1 Month', thumbnail: '', features: ['MyTV gói Sport', '1 tháng'] },
+    { sku: 'AMAZON-PRIME', slugVi: 'amazon-prime-videos', slugEn: 'amazon-prime-videos', nameVi: 'Amazon Prime Videos', nameEn: 'Amazon Prime Videos', price: 115000, originalPrice: 145000, planType: 'shared', planNameVi: '3T/6T', planNameEn: '3M/6M', thumbnail: '', features: ['Amazon Prime Videos', '3 tháng hoặc 6 tháng'] },
+    { sku: 'SLING-TV', slugVi: 'sling-tv-blue-organ', slugEn: 'sling-tv-blue-organ', nameVi: 'Sling TV (BLUE VÀ ORGAN)', nameEn: 'Sling TV (Blue & Orange)', price: 200000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', thumbnail: '', features: ['Sling TV Blue và Orange', '12 tháng'] },
+    { sku: 'WWE-NETWORK', slugVi: 'wwe-network', slugEn: 'wwe-network', nameVi: 'WWE-Network', nameEn: 'WWE Network', price: 210000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', thumbnail: '', features: ['WWE Network Premium', '12 tháng'] },
+    { sku: 'NBA-LEAGUEPASS', slugVi: 'nba-league-pass-premium', slugEn: 'nba-league-pass-premium', nameVi: 'NBA League Pass PREMIUM', nameEn: 'NBA League Pass Premium', price: 260000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', thumbnail: '', features: ['NBA League Pass Premium', '12 tháng'] },
+    { sku: 'TIDAL-HIFI', slugVi: 'tidal-hifi-plus-chinh-chu', slugEn: 'tidal-hifi-plus-owner', nameVi: 'Tidal Hifi Plus chính chủ', nameEn: 'Tidal HiFi Plus Owner', price: 310000, originalPrice: 450000, planType: 'private', planNameVi: '6T/12T', planNameEn: '6M/12M', thumbnail: '', features: ['Tidal HiFi Plus chính chủ', 'Âm thanh chất lượng cao'] },
+    { sku: 'SOUNDCLOUD-GO', slugVi: 'soundcloud-cap-san', slugEn: 'soundcloud-premade', nameVi: 'SoundCloud cấp sẵn', nameEn: 'SoundCloud Pre-made', price: 330000, originalPrice: null, planType: 'shared', planNameVi: '6 tháng', planNameEn: '6 Months', thumbnail: '', features: ['SoundCloud Go+', '6 tháng'] },
+    { sku: 'APPLE-MUSIC', slugVi: 'apple-music-chinh-chu', slugEn: 'apple-music-owner', nameVi: 'Apple Music 6 tháng/12 tháng chính chủ', nameEn: 'Apple Music Owner 6M/12M', price: 200000, originalPrice: 250000, planType: 'private', planNameVi: '6T/12T', planNameEn: '6M/12M', thumbnail: '', features: ['Apple Music chính chủ', '6 tháng hoặc 12 tháng'] },
+    { sku: 'YOUSICIAN-PREMIUM', slugVi: 'yousician-premium-cap-san', slugEn: 'yousician-premium-premade', nameVi: 'YOUSICIAN PREMIUM cấp sẵn', nameEn: 'Yousician Premium Pre-made', price: 200000, originalPrice: 330000, planType: 'shared', planNameVi: '6T/12T', planNameEn: '6M/12M', thumbnail: '', features: ['Yousician Premium', 'Học nhạc cụ online'] },
+    { sku: 'DISNEY-PLUS', slugVi: 'disney-plus-cap-san', slugEn: 'disney-plus-premade', nameVi: 'Disney Plus cấp sẵn', nameEn: 'Disney+ Pre-made', price: 230000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', thumbnail: '', features: ['Disney+ Premium', '12 tháng'] },
+    { sku: 'IQUIYI', slugVi: 'iquiyi-cap-san', slugEn: 'iqiyi-premade', nameVi: 'Iquiyi cấp sẵn', nameEn: 'iQIYI Pre-made', price: 139000, originalPrice: null, planType: 'shared', planNameVi: '12T/1T', planNameEn: '12M/1M', thumbnail: '', features: ['iQIYI VIP', '12 tháng hoặc 1 tháng'] },
   ];
 
-  for (const r of rerollProductsNew) {
-    const gameVi = r.nameVi.replace(/\s*-\s*Acc Reroll$/, '').trim().slice(0, 40);
-    const gameEn = r.nameEn.replace(/\s*-\s*Reroll Account$/, '').trim().slice(0, 35);
-    const metaTitleVi = ((gameVi.startsWith('Acc ') ? `Mua ${gameVi}` : `Acc Reroll ${gameVi}`) + ' Giá Rẻ | DailyAcc247').slice(0, 65);
-    const metaTitleEn = `${gameEn} Reroll Account | DailyAcc247`.slice(0, 65);
-    const metaDescVi = `Mua acc reroll ${gameVi} giá rẻ nhất thị trường. Giao hàng nhanh, bảo hành đổi trả. Hơn 50 game gacha JP/Global tại DailyAcc247 - uy tín #1.`.slice(0, 160);
-    const metaDescEn = `Buy ${gameEn} reroll account cheap. Fast delivery, warranty included. 50+ gacha games JP/Global at DailyAcc247. Best prices.`.slice(0, 160);
-    const descVi = `Tài khoản reroll ${r.nameVi} - Giá rẻ nhất thị trường. Acc chất lượng, SSR/SSR+ sẵn. Giao hàng nhanh 5-15 phút, bảo hành đổi trả. Hỗ trợ server JP/Global.`;
-    const descEn = `Reroll account for ${r.nameEn} - Best prices. Quality accounts with SSR/SSR+ ready. Fast delivery 5-15 min, warranty. JP/Global server support.`;
-
+  for (const sp of streamingProducts) {
     await prisma.product.upsert({
-      where: { sku: r.sku },
+      where: { sku: sp.sku },
+      update: { price: sp.price, originalPrice: sp.originalPrice, planType: sp.planType, planNameVi: sp.planNameVi, planNameEn: sp.planNameEn, gameInfo: { features: sp.features } },
+      create: {
+        sku: sp.sku, slugVi: sp.slugVi, slugEn: sp.slugEn, nameVi: sp.nameVi, nameEn: sp.nameEn,
+        ...generateSEO(sp),
+        price: sp.price, originalPrice: sp.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: streamingCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: sp.thumbnail, planType: sp.planType, planNameVi: sp.planNameVi, planNameEn: sp.planNameEn,
+        gameInfo: { features: sp.features },
+      },
+    });
+  }
+  console.log(`✅ ${streamingProducts.length} Streaming products created`);
+
+  // ─── Education & Learning Products (EmpireTech data) ───
+  const educationProducts = [
+    { sku: 'UDEMY-BIZ', slugVi: 'udemy-business-cap-san', slugEn: 'udemy-business-premade', nameVi: 'Udemy Business cấp sẵn', nameEn: 'Udemy Business Pre-made', price: 350000, originalPrice: null, planType: 'shared', planNameVi: '6 tháng', planNameEn: '6 Months', features: ['Udemy Business', 'Truy cập toàn bộ khoá học', '6 tháng'] },
+    { sku: 'QUIZLET-PREMIUM', slugVi: 'quizlet-premium-chinh-chu', slugEn: 'quizlet-premium-owner', nameVi: 'Quizlet Premium chính chủ', nameEn: 'Quizlet Premium Owner', price: 190000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Quizlet Premium chính chủ', '12 tháng'] },
+    { sku: 'ELSA-PREMIUM', slugVi: 'elsa-premium-chinh-chu', slugEn: 'elsa-premium-owner', nameVi: 'Elsa Premium chính chủ', nameEn: 'ELSA Premium Owner', price: 510000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['ELSA Premium chính chủ', 'Luyện phát âm tiếng Anh AI', '12 tháng'] },
+    { sku: 'ELSA-PRO', slugVi: 'elsa-pro-chinh-chu', slugEn: 'elsa-pro-owner', nameVi: 'Elsa Pro chính chủ', nameEn: 'ELSA Pro Owner', price: 420000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['ELSA Pro chính chủ', 'Luyện phát âm tiếng Anh', '12 tháng'] },
+    { sku: 'DUOLINGO-SUPER', slugVi: 'duolingo-super-chinh-chu', slugEn: 'duolingo-super-owner', nameVi: 'Duolingo Super chính chủ cá nhân', nameEn: 'Duolingo Super Personal Owner', price: 170000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Duolingo Super chính chủ', 'Không quảng cáo', '12 tháng'] },
+    { sku: 'DUOLINGO-FAM-5', slugVi: 'fam-duolingo-5-thanh-vien', slugEn: 'duolingo-family-5-members', nameVi: 'Fam Duolingo 5 thành viên', nameEn: 'Duolingo Family 5 Members', price: 500000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Duolingo Family 5 thành viên', '12 tháng'] },
+    { sku: 'CODEACADEMY', slugVi: 'code-academy-cap-san', slugEn: 'codecademy-premade', nameVi: 'Code Academy cấp sẵn', nameEn: 'Codecademy Pre-made', price: 250000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Codecademy Pro', 'Học lập trình online', '12 tháng'] },
+    { sku: 'DATACAMP', slugVi: 'data-camp-cap-san', slugEn: 'datacamp-premade', nameVi: 'Data Camp cấp sẵn', nameEn: 'DataCamp Pre-made', price: 250000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['DataCamp Premium', 'Học Data Science', '12 tháng'] },
+    { sku: 'SKILLSHARE', slugVi: 'skillshare-cap-san', slugEn: 'skillshare-premade', nameVi: 'Skillshare cấp sẵn', nameEn: 'Skillshare Pre-made', price: 250000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Skillshare Premium', 'Khoá học sáng tạo', '12 tháng'] },
+    { sku: 'MASTERCLASS', slugVi: 'master-class-cap-san', slugEn: 'masterclass-premade', nameVi: 'Master Class cấp sẵn', nameEn: 'MasterClass Pre-made', price: 250000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['MasterClass Premium', 'Học từ chuyên gia', '12 tháng'] },
+    { sku: 'TURNITIN', slugVi: 'turnitin-chinh-chu', slugEn: 'turnitin-owner', nameVi: 'Turnitin chính chủ', nameEn: 'Turnitin Owner', price: 200000, originalPrice: 280000, planType: 'private', planNameVi: '6T/12T', planNameEn: '6M/12M', features: ['Turnitin chính chủ', 'Kiểm tra đạo văn', '6 tháng hoặc 12 tháng'] },
+    { sku: 'COURSERA-BIZ', slugVi: 'coursera-business-chinh-chu', slugEn: 'coursera-business-owner', nameVi: 'Coursera Business chính chủ', nameEn: 'Coursera Business Owner', price: 250000, originalPrice: 450000, planType: 'private', planNameVi: '3T/6T', planNameEn: '3M/6M', features: ['Coursera Business chính chủ', 'Truy cập toàn bộ khoá học', '3 tháng hoặc 6 tháng'] },
+    { sku: 'LINKEDIN-BIZ', slugVi: 'linkedin-business-chinh-chu', slugEn: 'linkedin-business-owner', nameVi: 'Linkedin Business chính chủ', nameEn: 'LinkedIn Business Owner', price: 900000, originalPrice: 1650000, planType: 'private', planNameVi: '6T/12T', planNameEn: '6M/12M', features: ['LinkedIn Business chính chủ', 'LinkedIn Learning', 'InMail Credits', '6 tháng hoặc 12 tháng'] },
+  ];
+
+  for (const ep of educationProducts) {
+    await prisma.product.upsert({
+      where: { sku: ep.sku },
+      update: { price: ep.price, originalPrice: ep.originalPrice, planType: ep.planType, planNameVi: ep.planNameVi, planNameEn: ep.planNameEn, gameInfo: { features: ep.features } },
+      create: {
+        sku: ep.sku, slugVi: ep.slugVi, slugEn: ep.slugEn, nameVi: ep.nameVi, nameEn: ep.nameEn,
+        ...generateSEO(ep),
+        price: ep.price, originalPrice: ep.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: educationCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: ep.planType, planNameVi: ep.planNameVi, planNameEn: ep.planNameEn,
+        gameInfo: { features: ep.features },
+      },
+    });
+  }
+  console.log(`✅ ${educationProducts.length} Education products created`);
+
+  // ─── AI & Productivity Products (EmpireTech data - additions) ───
+  const aiExtraProducts = [
+    { sku: 'GPT-UPGRADE-CC', slugVi: 'gpt-nang-cap-chinh-chu', slugEn: 'gpt-upgrade-owner', nameVi: 'GPT nâng cấp chính chủ', nameEn: 'GPT Upgrade Owner', price: 390000, originalPrice: null, planType: 'upgrade', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Nâng cấp GPT chính chủ', '1 tháng'] },
+    { sku: 'GRAMMARLY-AI', slugVi: 'grammarly-cap-san-co-ai', slugEn: 'grammarly-premade-ai', nameVi: 'Grammarly cấp sẵn (Có AI)', nameEn: 'Grammarly Pre-made (with AI)', price: 149000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Grammarly Premium + AI', 'Kiểm tra ngữ pháp', 'Viết lại với AI', '12 tháng'] },
+    { sku: 'QUILLBOT-PREMIUM', slugVi: 'quillbot-premium-cap-san', slugEn: 'quillbot-premium-premade', nameVi: 'Quillbot Premium cấp sẵn', nameEn: 'QuillBot Premium Pre-made', price: 110000, originalPrice: 150000, planType: 'shared', planNameVi: '6T/12T', planNameEn: '6M/12M', features: ['QuillBot Premium', 'Paraphrase không giới hạn', '6 tháng hoặc 12 tháng'] },
+    { sku: 'NOTION-EDU', slugVi: 'notion-edu-chinh-chu', slugEn: 'notion-edu-owner', nameVi: 'Notion Edu chính chủ', nameEn: 'Notion Edu Owner', price: 330000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Notion Edu chính chủ', 'Vĩnh viễn'] },
+    { sku: 'GEMINI-ADVANCED', slugVi: 'gemini-ai-advanced-add-mail', slugEn: 'gemini-ai-advanced-add-mail', nameVi: 'Gemini AI Advanced add mail chính chủ', nameEn: 'Gemini AI Advanced Add Mail Owner', price: 200000, originalPrice: null, planType: 'upgrade', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Gemini AI Advanced', 'Add mail chính chủ', '12 tháng'] },
+    { sku: 'CHEGG-CC', slugVi: 'chegg-chinh-chu', slugEn: 'chegg-owner', nameVi: 'Chegg chính chủ', nameEn: 'Chegg Owner', price: 250000, originalPrice: null, planType: 'private', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Chegg chính chủ', 'Giải bài tập online', '1 tháng'] },
+    { sku: 'QUIZIZZ-PREMIUM', slugVi: 'quizizz-premium-chinh-chu', slugEn: 'quizizz-premium-owner', nameVi: 'Quizizz Premium chính chủ', nameEn: 'Quizizz Premium Owner', price: 300000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Quizizz Premium chính chủ', '12 tháng'] },
+    { sku: 'TRADINGVIEW-PREMIUM', slugVi: 'tradingview-premium-chinh-chu', slugEn: 'tradingview-premium-owner', nameVi: 'Tradingview Premium chính chủ (3 gói)', nameEn: 'TradingView Premium Owner (3 tiers)', price: 160000, originalPrice: 180000, planType: 'private', planNameVi: '1T (Essential/Plus)', planNameEn: '1M (Essential/Plus)', features: ['TradingView Premium chính chủ', '3 gói: Essential, Plus, Premium', '1 tháng'] },
+    { sku: 'POE-UPGRADE', slugVi: 'poe-nang-chinh-chu', slugEn: 'poe-upgrade-owner', nameVi: 'Poe nâng chính chủ', nameEn: 'Poe Upgrade Owner', price: 360000, originalPrice: null, planType: 'upgrade', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Poe nâng cấp chính chủ', 'Truy cập GPT-4, Claude, Gemini', '1 tháng'] },
+    { sku: 'PORNHUB-PREMIUM', slugVi: 'pornhub-premium-cap-san', slugEn: 'pornhub-premium-premade', nameVi: 'Pornhub Premium cấp sẵn', nameEn: 'Pornhub Premium Pre-made', price: 149000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Pornhub Premium', '12 tháng'] },
+    { sku: 'GALAXY-VIP', slugVi: 'galaxy-vip-cap-san', slugEn: 'galaxy-vip-premade', nameVi: 'Galaxy VIP cấp sẵn', nameEn: 'Galaxy VIP Pre-made', price: 200000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Galaxy VIP', '12 tháng'] },
+  ];
+
+  for (const ai of aiExtraProducts) {
+    await prisma.product.upsert({
+      where: { sku: ai.sku },
+      update: { price: ai.price, originalPrice: ai.originalPrice, planType: ai.planType, planNameVi: ai.planNameVi, planNameEn: ai.planNameEn, gameInfo: { features: ai.features } },
+      create: {
+        sku: ai.sku, slugVi: ai.slugVi, slugEn: ai.slugEn, nameVi: ai.nameVi, nameEn: ai.nameEn,
+        ...generateSEO(ai),
+        price: ai.price, originalPrice: ai.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: aiCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: ai.planType, planNameVi: ai.planNameVi, planNameEn: ai.planNameEn,
+        gameInfo: { features: ai.features },
+      },
+    });
+  }
+  console.log(`✅ ${aiExtraProducts.length} AI/Productivity extra products created`);
+
+  // ─── VPN & Security Products (EmpireTech data) ───
+  const vpnProducts = [
+    { sku: 'HMA-VPN', slugVi: 'hma-vpn-cap-san', slugEn: 'hma-vpn-premade', nameVi: 'HMA VPN cấp sẵn', nameEn: 'HMA VPN Pre-made', price: 40000, originalPrice: 150000, planType: 'shared', planNameVi: '1T/12T', planNameEn: '1M/12M', features: ['HMA VPN', '1 tháng hoặc 12 tháng'] },
+    { sku: 'EXPRESS-VPN', slugVi: 'express-vpn-cap-san', slugEn: 'expressvpn-premade', nameVi: 'Express VPN cấp sẵn', nameEn: 'ExpressVPN Pre-made', price: 40000, originalPrice: 150000, planType: 'shared', planNameVi: '1T/12T', planNameEn: '1M/12M', features: ['ExpressVPN Premium', '1 tháng hoặc 12 tháng'] },
+    { sku: 'NORD-VPN', slugVi: 'nord-vpn-cap-san', slugEn: 'nordvpn-premade', nameVi: 'NORD VPN cấp sẵn', nameEn: 'NordVPN Pre-made', price: 110000, originalPrice: 150000, planType: 'shared', planNameVi: '6T/12T', planNameEn: '6M/12M', features: ['NordVPN Premium', '6 tháng hoặc 12 tháng'] },
+    { sku: 'CF-WARP-VPN', slugVi: 'cloudflare-1111-vpn-chinh-chu', slugEn: 'cloudflare-warp-vpn-owner', nameVi: 'Cloudflare 1.1.1.1 VPN chính chủ', nameEn: 'Cloudflare 1.1.1.1 WARP+ Owner', price: 120000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Cloudflare 1.1.1.1 WARP+', 'Vĩnh viễn'] },
+    { sku: 'TUNNELBEAR-VPN', slugVi: 'tunnel-bear-vpn-cap-san', slugEn: 'tunnelbear-vpn-premade', nameVi: 'Tunnel Bear VPN cấp sẵn', nameEn: 'TunnelBear VPN Pre-made', price: 150000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['TunnelBear VPN', '12 tháng'] },
+    { sku: 'CYBERGHOST-VPN', slugVi: 'cyberghost-vpn-cap-san', slugEn: 'cyberghost-vpn-premade', nameVi: 'Cyberghost VPN cấp sẵn', nameEn: 'CyberGhost VPN Pre-made', price: 200000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['CyberGhost VPN', '12 tháng'] },
+    { sku: 'IPVANISH-VPN', slugVi: 'ip-vanish-vpn', slugEn: 'ipvanish-vpn', nameVi: 'IP VANISH VPN', nameEn: 'IPVanish VPN', price: 150000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['IPVanish VPN', '12 tháng'] },
+    { sku: 'SURFSHARK-VPN', slugVi: 'surfshark-vpn-cap-san', slugEn: 'surfshark-vpn-premade', nameVi: 'Surfshark VPN cấp sẵn', nameEn: 'Surfshark VPN Pre-made', price: 90000, originalPrice: null, planType: 'shared', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Surfshark VPN', '1 tháng'] },
+  ];
+
+  for (const vp of vpnProducts) {
+    await prisma.product.upsert({
+      where: { sku: vp.sku },
+      update: { price: vp.price, originalPrice: vp.originalPrice, planType: vp.planType, planNameVi: vp.planNameVi, planNameEn: vp.planNameEn, gameInfo: { features: vp.features } },
+      create: {
+        sku: vp.sku, slugVi: vp.slugVi, slugEn: vp.slugEn, nameVi: vp.nameVi, nameEn: vp.nameEn,
+        ...generateSEO(vp),
+        price: vp.price, originalPrice: vp.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: vpnCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: vp.planType, planNameVi: vp.planNameVi, planNameEn: vp.planNameEn,
+        gameInfo: { features: vp.features },
+      },
+    });
+  }
+  console.log(`✅ ${vpnProducts.length} VPN products created`);
+
+  // ─── Software & Utilities Products (EmpireTech data) ───
+  const softwareProducts = [
+    { sku: 'FPT-SMAX', slugVi: 'fpt-smax-chinh-chu', slugEn: 'fpt-smax-owner', nameVi: 'FPT Smax chính chủ', nameEn: 'FPT Smax Owner', price: 125000, originalPrice: null, planType: 'private', planNameVi: '4 tháng', planNameEn: '4 Months', features: ['FPT Smax chính chủ', '4 tháng'] },
+    { sku: 'TINDER-GOLD', slugVi: 'tinder-gold-chinh-chu', slugEn: 'tinder-gold-owner', nameVi: 'Tinder Gold chính chủ', nameEn: 'Tinder Gold Owner', price: 300000, originalPrice: null, planType: 'private', planNameVi: '6 tháng', planNameEn: '6 Months', features: ['Tinder Gold chính chủ', '6 tháng'] },
+    { sku: 'TINDER-PLATINUM', slugVi: 'tinder-platinum-chinh-chu', slugEn: 'tinder-platinum-owner', nameVi: 'Tinder Plantium chính chủ', nameEn: 'Tinder Platinum Owner', price: 450000, originalPrice: null, planType: 'private', planNameVi: '6 tháng', planNameEn: '6 Months', features: ['Tinder Platinum chính chủ', '6 tháng'] },
+    { sku: 'TRUECALLER', slugVi: 'truecaller-chinh-chu', slugEn: 'truecaller-owner', nameVi: 'TrueCaller chính chủ', nameEn: 'TrueCaller Owner', price: 160000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['TrueCaller Premium', '12 tháng'] },
+    { sku: 'GOOGLE-MEET-2TB', slugVi: 'google-meet-chinh-chu-tang-2tb', slugEn: 'google-meet-owner-2tb', nameVi: 'Google Meet chính chủ tặng kèm 2TB', nameEn: 'Google Meet Owner + 2TB', price: 200000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Google Meet chính chủ', 'Tặng kèm 2TB Google Drive', '12 tháng'] },
+    { sku: 'ICLOUD-400GB', slugVi: 'dung-luong-icloud-400gb-slot-le', slugEn: 'icloud-400gb-slot', nameVi: 'Dung lượng iCloud 400GB chính chủ slot lẻ', nameEn: 'iCloud 400GB Owner Single Slot', price: 530000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['iCloud 400GB', 'Chính chủ slot lẻ', '12 tháng'] },
+    { sku: 'ICLOUD-2TB-FAM', slugVi: 'fam-icloud-2tb-toan-quyen', slugEn: 'icloud-2tb-family-full', nameVi: 'Fam iCloud 2TB sử dụng toàn quyền', nameEn: 'iCloud 2TB Family Full Access', price: 1500000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['iCloud 2TB Family', 'Sử dụng toàn quyền', '12 tháng'] },
+    { sku: 'ONEDRIVE-1TB', slugVi: 'dung-luong-onedrive-microsoft-1tb', slugEn: 'onedrive-microsoft-1tb', nameVi: 'Dung lượng OneDrive (Microsoft) 1TB', nameEn: 'OneDrive Microsoft 1TB', price: 150000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['OneDrive 1TB', '12 tháng'] },
+    { sku: 'GDRIVE-2TB', slugVi: 'dung-luong-google-drive-2tb', slugEn: 'google-drive-2tb', nameVi: 'Dung lượng Google Driver chính chủ 2TB', nameEn: 'Google Drive Owner 2TB', price: 200000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Google Drive 2TB', 'Chính chủ', '12 tháng'] },
+    { sku: 'GDRIVE-5TB', slugVi: 'dung-luong-google-drive-5tb', slugEn: 'google-drive-5tb', nameVi: 'Dung lượng Google Driver chính chủ 5TB', nameEn: 'Google Drive Owner 5TB', price: 230000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Google Drive 5TB', 'Chính chủ', '12 tháng'] },
+    { sku: 'GDRIVE-10TB', slugVi: 'dung-luong-google-drive-10tb', slugEn: 'google-drive-10tb', nameVi: 'Dung lượng Google Driver chính chủ 10TB', nameEn: 'Google Drive Owner 10TB', price: 310000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Google Drive 10TB', 'Chính chủ', '12 tháng'] },
+    { sku: 'GOOGLE-ONE-2TB-FAM', slugVi: 'fam-google-one-2tb-5-nguoi', slugEn: 'google-one-2tb-family-5', nameVi: 'Fam Google One 2TB NGUYÊN FAM 5 NGƯỜI', nameEn: 'Google One 2TB Family 5 Members', price: 330000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Google One 2TB', 'Family 5 người', '12 tháng'] },
+    { sku: 'OFFICE-365', slugVi: 'office-microsoft-365-chinh-chu', slugEn: 'office-microsoft-365-owner', nameVi: 'Office Microsoft 365 chính chủ', nameEn: 'Office Microsoft 365 Owner', price: 150000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Microsoft 365', 'Word, Excel, PowerPoint, Outlook', '12 tháng'] },
+    { sku: 'VBEE-AI', slugVi: 'vbee-ai-giong-noi', slugEn: 'vbee-ai-voice', nameVi: 'Vbee AI giọng nói', nameEn: 'Vbee AI Voice', price: 230000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Vbee AI giọng nói', 'Text to Speech', '12 tháng'] },
+    { sku: 'EXITLAG', slugVi: 'exitlag-chinh-chu', slugEn: 'exitlag-owner', nameVi: 'Exitlag chính chủ', nameEn: 'ExitLag Owner', price: 200000, originalPrice: null, planType: 'private', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['ExitLag chính chủ', 'Giảm lag game', '1 tháng'] },
+    { sku: 'ZOOM-PRO-300', slugVi: 'zoom-pro-300-member-chinh-chu', slugEn: 'zoom-pro-300-member-owner', nameVi: 'ZOOM PRO 300 member chính chủ', nameEn: 'Zoom Pro 300 Members Owner', price: 400000, originalPrice: null, planType: 'private', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Zoom Pro 300 member', 'Chính chủ', '1 tháng'] },
+    { sku: 'ZOOM-PRO-100', slugVi: 'zoom-pro-100-member-chinh-chu', slugEn: 'zoom-pro-100-member-owner', nameVi: 'ZOOM PRO 100 member chính chủ', nameEn: 'Zoom Pro 100 Members Owner', price: 110000, originalPrice: 600000, planType: 'private', planNameVi: '1T/12T', planNameEn: '1M/12M', features: ['Zoom Pro 100 member', 'Chính chủ', '1 tháng hoặc 12 tháng'] },
+    { sku: 'VIETMAP-CAR', slugVi: 'phan-mem-vietmap-cho-xe-o-to', slugEn: 'vietmap-car-navigation', nameVi: 'Phần Mềm Vietmap cho xe ô tô', nameEn: 'Vietmap Car Navigation', price: 449000, originalPrice: null, planType: 'private', planNameVi: '1 năm', planNameEn: '1 Year', features: ['Vietmap cho xe ô tô', 'Bản đồ dẫn đường', '1 năm'] },
+    { sku: 'FILMORA12-VV', slugVi: 'tai-khoan-filmora-12-vinh-vien', slugEn: 'filmora-12-lifetime-account', nameVi: 'Tài khoản Wondershare Filmora 12 (vĩnh viên)', nameEn: 'Wondershare Filmora 12 Lifetime Account', price: 500000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Filmora 12 vĩnh viễn', 'Edit video chuyên nghiệp'] },
+  ];
+
+  for (const sw of softwareProducts) {
+    await prisma.product.upsert({
+      where: { sku: sw.sku },
+      update: { price: sw.price, originalPrice: sw.originalPrice, planType: sw.planType, planNameVi: sw.planNameVi, planNameEn: sw.planNameEn, gameInfo: { features: sw.features } },
+      create: {
+        sku: sw.sku, slugVi: sw.slugVi, slugEn: sw.slugEn, nameVi: sw.nameVi, nameEn: sw.nameEn,
+        ...generateSEO(sw),
+        price: sw.price, originalPrice: sw.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: softwareCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: sw.planType, planNameVi: sw.planNameVi, planNameEn: sw.planNameEn,
+        gameInfo: { features: sw.features },
+      },
+    });
+  }
+  console.log(`✅ ${softwareProducts.length} Software/Utilities products created`);
+
+  // ─── License Keys Products (EmpireTech data) ───
+  const licenseKeyProducts = [
+    { sku: 'WIN-PRO-KEY', slugVi: 'key-window-10-11-pro-ban-quyen', slugEn: 'windows-10-11-pro-license-key', nameVi: 'Key Window 10/11 Pro bản quyền', nameEn: 'Windows 10/11 Pro License Key', price: 150000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Windows 10/11 Pro', 'Key bản quyền chính hãng', 'Vĩnh viễn'] },
+    { sku: 'WIN-HOME-KEY', slugVi: 'key-window-10-11-home-oem-ban-quyen', slugEn: 'windows-10-11-home-oem-key', nameVi: 'Key Window 10/11 Home-OEM bản quyền', nameEn: 'Windows 10/11 Home OEM Key', price: 120000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Windows 10/11 Home OEM', 'Key bản quyền', 'Vĩnh viễn'] },
+    { sku: 'WIN-RETAIL-KEY', slugVi: 'key-win-retail-ho-tro-chuyen-home-pro', slugEn: 'windows-retail-home-to-pro-key', nameVi: 'Key Win retail hỗ trợ chuyển HOME>PRO', nameEn: 'Windows Retail Key Home to Pro', price: 190000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Windows Retail Key', 'Chuyển Home sang Pro', 'Vĩnh viễn'] },
+  ];
+
+  for (const lk of licenseKeyProducts) {
+    await prisma.product.upsert({
+      where: { sku: lk.sku },
+      update: { price: lk.price, originalPrice: lk.originalPrice, planType: lk.planType, planNameVi: lk.planNameVi, planNameEn: lk.planNameEn, gameInfo: { features: lk.features } },
+      create: {
+        sku: lk.sku, slugVi: lk.slugVi, slugEn: lk.slugEn, nameVi: lk.nameVi, nameEn: lk.nameEn,
+        ...generateSEO(lk),
+        price: lk.price, originalPrice: lk.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: licenseKeysCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: lk.planType, planNameVi: lk.planNameVi, planNameEn: lk.planNameEn,
+        gameInfo: { features: lk.features },
+      },
+    });
+  }
+  console.log(`✅ ${licenseKeyProducts.length} License Key products created`);
+
+  // ─── Acc Reroll: Game Sub-Categories + Products ───
+  // Each game becomes a CHILD CATEGORY under accRerollCategory for gacha-style browsing
+  // URL pattern: /tai-khoan/[game-slug] → shows products for that game
+  const rerollGames = [
+    // ── Top Revenue / Most Popular ──
+    { slugVi: 'fate-grand-order-jp', slugEn: 'fate-grand-order-jp', nameVi: 'Fate/Grand Order JP', nameEn: 'Fate/Grand Order JP', sku: 'REROLL-FGO-JP', price: 49000, image: '' },
+    { slugVi: 'honkai-star-rail', slugEn: 'honkai-star-rail-reroll', nameVi: 'Honkai: Star Rail', nameEn: 'Honkai: Star Rail', sku: 'REROLL-HSR', price: 49000, image: '' },
+    { slugVi: 'arknights', slugEn: 'arknights', nameVi: 'Arknights', nameEn: 'Arknights', sku: 'REROLL-AK', price: 49000, image: '' },
+    { slugVi: 'epic-seven', slugEn: 'epic-seven', nameVi: 'Epic Seven', nameEn: 'Epic Seven', sku: 'REROLL-E7', price: 49000, image: '' },
+    { slugVi: 'reverse-1999', slugEn: 'reverse-1999', nameVi: 'Reverse: 1999', nameEn: 'Reverse: 1999', sku: 'REROLL-R1999', price: 49000, image: '' },
+    { slugVi: 'infinity-nikki', slugEn: 'infinity-nikki', nameVi: 'Infinity Nikki', nameEn: 'Infinity Nikki', sku: 'REROLL-INFNIKKI', price: 49000, image: '' },
+    { slugVi: 'girls-frontline-2', slugEn: 'girls-frontline-2', nameVi: 'GIRLS FRONTLINE 2', nameEn: 'GIRLS FRONTLINE 2', sku: 'REROLL-GF2', price: 49000, image: '' },
+    { slugVi: 'limbus-company', slugEn: 'limbus-company', nameVi: 'Limbus Company', nameEn: 'Limbus Company', sku: 'REROLL-LIMBUS', price: 49000, image: '' },
+    { slugVi: 'princess-connect', slugEn: 'princess-connect', nameVi: 'Princess Connect Re:Dive', nameEn: 'Princess Connect Re:Dive', sku: 'REROLL-PCR', price: 49000, image: '' },
+    { slugVi: 'memento-mori', slugEn: 'memento-mori', nameVi: 'Memento Mori', nameEn: 'Memento Mori', sku: 'REROLL-MM', price: 49000, image: '' },
+    { slugVi: 'aether-gazer', slugEn: 'aether-gazer', nameVi: 'Aether Gazer', nameEn: 'Aether Gazer', sku: 'REROLL-AGAZER', price: 49000, image: '' },
+    { slugVi: 'heaven-burns-red', slugEn: 'heaven-burns-red', nameVi: 'Heaven Burns Red', nameEn: 'Heaven Burns Red', sku: 'REROLL-HBR', price: 49000, image: '' },
+    // ── Mid-tier Popular ──
+    { slugVi: 'outerplane', slugEn: 'outerplane', nameVi: 'OUTERPLANE', nameEn: 'OUTERPLANE', sku: 'REROLL-OP', price: 49000, image: '' },
+    { slugVi: 'pokemon-masters', slugEn: 'pokemon-masters', nameVi: 'Pokemon Masters Ex', nameEn: 'Pokemon Masters Ex', sku: 'REROLL-PMEX', price: 49000, image: '' },
+    { slugVi: 'bang-dream-jp', slugEn: 'bang-dream-jp', nameVi: 'BanG Dream! JP', nameEn: 'BanG Dream! JP', sku: 'REROLL-BANDORI-JP', price: 49000, image: '' },
+    { slugVi: 'neural-cloud', slugEn: 'neural-cloud', nameVi: 'Neural Cloud', nameEn: 'Neural Cloud', sku: 'REROLL-NC', price: 49000, image: '' },
+    { slugVi: 'tower-of-god', slugEn: 'tower-of-god', nameVi: 'Tower of God New World', nameEn: 'Tower of God New World', sku: 'REROLL-TOG', price: 49000, image: '' },
+    { slugVi: 'alchemy-stars', slugEn: 'alchemy-stars', nameVi: 'Alchemy Stars', nameEn: 'Alchemy Stars', sku: 'REROLL-ALCHEMY', price: 49000, image: '' },
+    { slugVi: 'astra-knights', slugEn: 'astra-knights', nameVi: 'ASTRA: Knights of Veda', nameEn: 'ASTRA: Knights of Veda', sku: 'REROLL-ASTRA', price: 49000, image: '' },
+    { slugVi: 'echocalypse', slugEn: 'echocalypse', nameVi: 'Echocalypse', nameEn: 'Echocalypse', sku: 'REROLL-ECHO', price: 49000, image: '' },
+    { slugVi: 'd4dj', slugEn: 'd4dj', nameVi: 'D4DJ', nameEn: 'D4DJ', sku: 'REROLL-D4DJ', price: 49000, image: '' },
+    { slugVi: 'artery-gear', slugEn: 'artery-gear', nameVi: 'Artery Gear: Fusion', nameEn: 'Artery Gear: Fusion', sku: 'REROLL-AG', price: 49000, image: '' },
+    { slugVi: 'idolmaster-cgss', slugEn: 'idolmaster-cgss', nameVi: 'Idolmaster CGSS', nameEn: 'Idolmaster CGSS', sku: 'REROLL-CGSS', price: 49000, image: '' },
+    { slugVi: 'takt-op-symphony', slugEn: 'takt-op-symphony', nameVi: 'takt op. Symphony', nameEn: 'takt op. Symphony', sku: 'REROLL-TAKT', price: 49000, image: '' },
+    // ── Niche / Smaller ──
+    { slugVi: 'slime-isekai', slugEn: 'slime-isekai', nameVi: 'SLIME - ISEKAI Memories', nameEn: 'SLIME - ISEKAI Memories', sku: 'REROLL-SLIME', price: 49000, image: '' },
+    { slugVi: 'world-flipper', slugEn: 'world-flipper', nameVi: 'World Flipper', nameEn: 'World Flipper', sku: 'REROLL-WF', price: 49000, image: '' },
+    { slugVi: 'idoly-pride', slugEn: 'idoly-pride', nameVi: 'Idoly Pride', nameEn: 'Idoly Pride', sku: 'REROLL-IDOLPRIDE', price: 49000, image: '' },
+    { slugVi: 'higan-eruthyll', slugEn: 'higan-eruthyll', nameVi: 'Higan: Eruthyll', nameEn: 'Higan: Eruthyll', sku: 'REROLL-HIGAN', price: 49000, image: '' },
+    { slugVi: 'world-dai-star', slugEn: 'world-dai-star', nameVi: 'World Dai Star', nameEn: 'World Dai Star', sku: 'REROLL-WDS', price: 49000, image: '' },
+    { slugVi: 'dolphin-wave', slugEn: 'dolphin-wave', nameVi: 'Dolphin Wave', nameEn: 'Dolphin Wave', sku: 'REROLL-DW', price: 49000, image: '' },
+    { slugVi: 'nu-carnival', slugEn: 'nu-carnival', nameVi: 'NU: Carnival', nameEn: 'NU: Carnival', sku: 'REROLL-NUC', price: 49000, image: '' },
+    { slugVi: 'rise-of-eros', slugEn: 'rise-of-eros', nameVi: 'Rise of Eros (18+)', nameEn: 'Rise of Eros (18+)', sku: 'REROLL-ROE', price: 49000, image: '' },
+    { slugVi: 'aster-tatariqus', slugEn: 'aster-tatariqus', nameVi: 'Aster Tatariqus', nameEn: 'Aster Tatariqus', sku: 'REROLL-ASTER', price: 49000, image: '' },
+    { slugVi: 'daraku-gear', slugEn: 'daraku-gear', nameVi: 'Daraku Gear', nameEn: 'Daraku Gear', sku: 'REROLL-DG', price: 49000, image: '' },
+    { slugVi: 'tenkafuma', slugEn: 'tenkafuma', nameVi: 'TenkafuMA', nameEn: 'TenkafuMA', sku: 'REROLL-TENKAFU', price: 49000, image: '' },
+    { slugVi: 'ark-recode', slugEn: 'ark-recode', nameVi: 'Ark Re:Code', nameEn: 'Ark Re:Code', sku: 'REROLL-ARKRECODE', price: 49000, image: '' },
+    { slugVi: 'cherry-tale', slugEn: 'cherry-tale', nameVi: 'Cherry Tale', nameEn: 'Cherry Tale', sku: 'REROLL-CHERRY', price: 49000, image: '' },
+    { slugVi: 'pangea-odyssey', slugEn: 'pangea-odyssey', nameVi: 'Pangea Odyssey', nameEn: 'Pangea Odyssey', sku: 'REROLL-PANGEA', price: 49000, image: '' },
+    { slugVi: 'what-in-hell-is-bad', slugEn: 'what-in-hell-is-bad', nameVi: 'What in Hell is Bad', nameEn: 'What in Hell is Bad', sku: 'REROLL-WIHB', price: 49000, image: '' },
+    { slugVi: 'velvet-react', slugEn: 'velvet-react', nameVi: 'Velvet React', nameEn: 'Velvet React', sku: 'REROLL-VR', price: 49000, image: '' },
+    { slugVi: 'noctilucent', slugEn: 'noctilucent', nameVi: 'Noctilucent: Before Dawn', nameEn: 'Noctilucent: Before Dawn', sku: 'REROLL-NOCT', price: 49000, image: '' },
+    { slugVi: 'star-lusts', slugEn: 'star-lusts', nameVi: 'Star Lusts', nameEn: 'Star Lusts', sku: 'REROLL-STARLUSTS', price: 49000, image: '' },
+    { slugVi: 'alliance-sages', slugEn: 'alliance-sages', nameVi: 'Alliance Sages', nameEn: 'Alliance Sages', sku: 'REROLL-AS', price: 49000, image: '' },
+  ];
+
+  for (let i = 0; i < rerollGames.length; i++) {
+    const g = rerollGames[i];
+    const descVi = `Mua acc reroll ${g.nameVi} giá rẻ nhất. Acc Reroll, Starter, End-game sẵn. Giao hàng 5-15 phút, bảo hành đổi trả.`;
+    const descEn = `Buy ${g.nameEn} reroll accounts cheap. Reroll, Starter, End-game accounts ready. Fast delivery 5-15 min, warranty.`;
+
+    // Create game as child category under Acc Reroll (find by either slug to avoid unique conflicts)
+    let gameCat = await prisma.category.findFirst({
+      where: { OR: [{ slugVi: g.slugVi }, { slugEn: g.slugEn }] },
+    });
+    if (gameCat) {
+      gameCat = await prisma.category.update({
+        where: { id: gameCat.id },
+        data: {
+          parentId: accRerollCategory.id,
+          domainTypeId: accountDomain.id,
+          nameVi: g.nameVi,
+          nameEn: g.nameEn,
+          slugVi: g.slugVi,
+          slugEn: g.slugEn,
+          image: g.image || null,
+        },
+      });
+    } else {
+      gameCat = await prisma.category.create({
+        data: {
+          slugVi: g.slugVi,
+          slugEn: g.slugEn,
+          nameVi: g.nameVi,
+          nameEn: g.nameEn,
+          descriptionVi: descVi,
+          descriptionEn: descEn,
+          image: g.image || null,
+          sortOrder: i + 1,
+          parentId: accRerollCategory.id,
+          domainTypeId: accountDomain.id,
+        },
+      });
+    }
+
+    // Create a sample "Acc Reroll" product under this game category
+    await prisma.product.upsert({
+      where: { sku: g.sku },
       update: {
-        price: r.price,
-        categoryId: accRerollCategory.id,
-        descriptionVi: descVi,
-        descriptionEn: descEn,
-        metaTitleVi,
-        metaTitleEn,
-        metaDescVi,
-        metaDescEn,
+        price: g.price,
+        categoryId: gameCat.id,
       },
       create: {
-        sku: r.sku,
-        slugVi: r.slugVi,
-        slugEn: r.slugEn,
-        nameVi: r.nameVi,
-        nameEn: r.nameEn,
-        descriptionVi: descVi,
-        descriptionEn: descEn,
-        metaTitleVi,
-        metaTitleEn,
-        metaDescVi,
-        metaDescEn,
-        price: r.price,
+        sku: g.sku,
+        slugVi: `acc-reroll-${g.slugVi}`,
+        slugEn: `acc-reroll-${g.slugEn}`,
+        nameVi: `${g.nameVi} - Acc Reroll`,
+        nameEn: `${g.nameEn} - Reroll Account`,
+        descriptionVi: `Tài khoản reroll ${g.nameVi} - SSR/SSR+ sẵn. Giao nhanh 5-15 phút, bảo hành.`,
+        descriptionEn: `Reroll account for ${g.nameEn} - SSR/SSR+ ready. Fast delivery 5-15 min, warranty.`,
+        metaTitleVi: `Acc Reroll ${g.nameVi} Giá Rẻ | DailyAcc247`.slice(0, 65),
+        metaTitleEn: `${g.nameEn} Reroll Account | DailyAcc247`.slice(0, 65),
+        metaDescVi: `Mua acc reroll ${g.nameVi} giá rẻ nhất. Giao hàng nhanh, bảo hành đổi trả. 50+ gacha games tại DailyAcc247.`.slice(0, 160),
+        metaDescEn: `Buy ${g.nameEn} reroll account cheap. Fast delivery, warranty. 50+ gacha games at DailyAcc247.`.slice(0, 160),
+        price: g.price,
         type: 'GAME_ACCOUNT',
-        categoryId: accRerollCategory.id,
+        categoryId: gameCat.id,
         status: 'ACTIVE',
         stockCount: 99,
         planType: 'reroll',
         planNameVi: 'Acc Reroll',
         planNameEn: 'Reroll Account',
-        gameInfo: { gameName: r.nameEn, features: ['Acc reroll chất lượng', 'Giá rẻ nhất', 'Bảo hành'] },
+        gameInfo: { gameName: g.nameEn, features: ['Acc reroll chất lượng', 'Giá rẻ nhất', 'Bảo hành'] },
       },
     });
   }
-  console.log(`✅ ${rerollProductsNew.length} Acc Reroll products added to Reroll Accounts (8 duplicates skipped - đã có trong import)`);
+  console.log(`✅ ${rerollGames.length} Reroll game categories + products created (child of Acc Reroll)`);
 
   // 🗑️ Cleanup old duplicate/misplaced services
   const oldSlugsVi = ['nap-rp-lien-minh', 'nap-da-genshin', 'nap-honkai-star-rail', 'nang-cap-chatgpt', 'acc-netflix-premium'];
@@ -1290,7 +1604,7 @@ async function main() {
         statTrak: false,
         float: 0.25,
         isAvailable: true,
-        image: 'https://cdn.dailyacc247.com/skins/ak-asiimov.jpg',
+        image: '',
         categoryId: skinsCategory.id,
       },
     });

@@ -82,6 +82,18 @@ export default function AdminCategoriesPage() {
         }
     };
 
+    const handleReorder = async (parentId: string | null, childIds: string[]) => {
+        try {
+            const items = childIds.map((id, index) => ({ id, sortOrder: index + 1 }));
+            await categoriesApi.reorder(items);
+            toast.success('Đã cập nhật thứ tự');
+            fetchCategories();
+        } catch (error) {
+            console.error('Failed to reorder', error);
+            toast.error('Failed to reorder categories');
+        }
+    };
+
     // Filter tree categories by search query
     const filterTree = (cats: Category[], query: string): Category[] => {
         if (!query) return cats;
@@ -112,7 +124,7 @@ export default function AdminCategoriesPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Categories</h1>
-                    <p className="text-muted-foreground">Manage product categories and hierarchy.</p>
+                    <p className="text-muted-foreground">Manage product categories and hierarchy. Use ↑↓ arrows to reorder.</p>
                 </div>
                 <Button onClick={handleCreate}>
                     <Plus className="mr-2 h-4 w-4" />
@@ -151,6 +163,7 @@ export default function AdminCategoriesPage() {
                     categories={filteredCategories}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
+                    onReorder={handleReorder}
                 />
             )}
 

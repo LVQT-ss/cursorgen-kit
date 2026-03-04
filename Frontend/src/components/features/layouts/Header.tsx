@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, Search, ShieldCheck, X, Wallet, ArrowLeft } from 'lucide-react';
+import { Menu, Search, ShieldCheck, X, Wallet, ArrowLeft, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from '@/components/ui/sheet';
@@ -16,6 +16,7 @@ import { LanguageToggle } from './LanguageToggle';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDomainTypes } from '@/hooks/useCachedCategories';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
+import { usePendingDepositStore } from '@/stores/pending-deposit.store';
 
 export function Header() {
     const pathname = usePathname();
@@ -23,9 +24,20 @@ export function Header() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const openDepositDialog = usePendingDepositStore((s) => s.openDialog);
 
-    const { user, isAuthenticated, wallet } = useAuthStore();
-    const walletBalance = wallet?.balance ?? user?.walletBalance ?? 0;
+    const { user, isAuthenticated, wallet, refreshUser } = useAuthStore();
+    // Use user.walletBalance (persisted) as primary, wallet.balance (session-only) as fallback
+    const walletBalance = user?.walletBalance ?? wallet?.balance ?? 0;
+
+    // Auto-refresh user on mount to sync wallet balance from DB
+    const hasRefreshed = useRef(false);
+    useEffect(() => {
+        if (isAuthenticated && !hasRefreshed.current) {
+            hasRefreshed.current = true;
+            refreshUser();
+        }
+    }, [isAuthenticated, refreshUser]);
 
     // Dynamic navigation from domain types
     const { data: domainTypes } = useDomainTypes();
@@ -203,15 +215,18 @@ export function Header() {
                         </>
                     )}
 
-                    {/* Mobile: Wallet Balance (show if authenticated) */}
+                    {/* Mobile: Wallet Balance + Deposit button */}
                     {isAuthenticated && (
-                        <Link
-                            href="/wallet"
-                            className="flex items-center gap-1 text-xs font-medium text-primary md:hidden px-2 py-1 rounded-md bg-primary/10"
+                        <button
+                            onClick={openDepositDialog}
+                            className="flex items-center gap-1 text-xs font-medium text-primary md:hidden px-2 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors group"
                         >
                             <Wallet className="h-3.5 w-3.5" />
                             <span>{formatBalance(walletBalance)}</span>
-                        </Link>
+                            <div className="flex items-center justify-center w-3.5 h-3.5 rounded-full bg-primary/20 group-hover:bg-primary group-hover:text-white text-primary transition-colors">
+                                <Plus className="h-2.5 w-2.5" />
+                            </div>
+                        </button>
                     )}
 
                     {/* Language Toggle - Always visible */}
