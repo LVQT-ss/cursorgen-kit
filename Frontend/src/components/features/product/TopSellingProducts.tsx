@@ -84,7 +84,7 @@ export const TopSellingProducts = memo(function TopSellingProducts({
             <div className="flex items-center justify-between mb-4 sm:mb-5">
                 <div className="flex items-center gap-2">
                     <Flame className="w-5 h-5 text-orange-500" />
-                    <h2 className="text-lg sm:text-xl font-bold tracking-tight">
+                    <h2 className="text-lg sm:text-xl font-bold font-heading tracking-tight">
                         {sectionTitle}
                     </h2>
                 </div>

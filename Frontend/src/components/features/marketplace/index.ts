@@ -11,3 +11,4 @@ export { PromoBanners } from './PromoBanners';
 export { FilterTags } from './FilterTags';
 export { default as CategoryGrid } from './CategoryGrid';
 export { WebDevCard } from './WebDevCard';
+export { ServiceShowcase } from './ServiceShowcase';

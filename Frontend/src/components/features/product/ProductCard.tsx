@@ -142,7 +142,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
 
     return (
         <Link href={productUrl} className="block h-full">
-            <div className="group h-full flex flex-col bg-white dark:bg-card rounded-sm overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5 border border-border/50">
+            <div className="product-card group h-full flex flex-col bg-card rounded-2xl overflow-hidden border border-border/50 relative">
                 {/* Image Container */}
                 <div className={`relative aspect-video overflow-hidden ${isLogoProduct ? 'bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900' : 'bg-muted'}`}>
                     <Image
@@ -179,10 +179,13 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                         </div>
                     )}
 
+                    {/* Shimmer overlay */}
+                    <div className="product-card-shimmer" />
+
                     {/* Plan Badge - Bottom Left */}
                     {hasPlans && (
-                        <div className="absolute bottom-1 left-1">
-                            <div className="bg-purple-500/90 text-white text-[9px] font-medium px-1.5 py-0.5 rounded-sm">
+                        <div className="absolute bottom-1.5 left-1.5">
+                            <div className="bg-purple-500/90 text-white text-[9px] font-medium px-2 py-0.5 rounded-md backdrop-blur-sm">
                                 {product.children!.length} {t.plans}
                             </div>
                         </div>
@@ -199,14 +202,14 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                 </div>
 
                 {/* Content */}
-                <div className="p-2 flex flex-col flex-1">
+                <div className="p-3 flex flex-col flex-1">
                     {/* Product Name */}
-                    <h3 className="text-xs sm:text-sm font-normal line-clamp-2 min-h-[2.5rem] leading-tight text-foreground mb-1">
+                    <h3 className="text-sm font-semibold line-clamp-2 min-h-[2.5rem] leading-snug text-foreground mb-1.5">
                         {product.name}
                     </h3>
 
                     {/* Star Rating & Comment Count */}
-                    <div className="flex items-center gap-1 mb-1">
+                    <div className="flex items-center gap-1.5 mb-2">
                         <div className="flex items-center gap-px">
                             {[1, 2, 3, 4, 5].map((star) => (
                                 <svg
@@ -219,7 +222,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                                 </svg>
                             ))}
                         </div>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-[11px] text-muted-foreground">
                             {(product.averageRating || 0) > 0
                                 ? `${product.averageRating!.toFixed(1)} (${product._count?.comments || 0})`
                                 : `(${product._count?.comments || 0})`
@@ -231,7 +234,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                     {/* Price Row + Add to Cart */}
                     <div className="flex items-center justify-between gap-1 mt-auto">
                         <div className="flex items-baseline gap-1 flex-wrap min-w-0">
-                            <span className="text-[#E11D48] font-bold text-sm sm:text-base">
+                            <span className="text-[#E11D48] font-extrabold text-sm sm:text-base tracking-tight">
                                 {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
                             </span>
                             {product.originalPrice && displayPrice > 0 && product.originalPrice > displayPrice && (
@@ -243,9 +246,9 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                         <button
                             onClick={handleAddToCart}
                             disabled={isOutOfStock}
-                            className={`flex-shrink-0 p-1.5 rounded transition-all ${isOutOfStock
+                            className={`flex-shrink-0 p-1.5 rounded-lg transition-all duration-200 ${isOutOfStock
                                 ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                                : 'bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.95]'
+                                : 'bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 active:scale-[0.95]'
                                 }`}
                             title={isOutOfStock ? t.outOfStock : t.addToCart}
                         >

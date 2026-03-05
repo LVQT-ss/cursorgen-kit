@@ -3,7 +3,17 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, Search, ShieldCheck, X, Wallet, ArrowLeft, Plus } from 'lucide-react';
+import { Menu, Search, X, Wallet, ArrowLeft, Plus } from 'lucide-react';
+
+function BrandLogo({ className = 'h-5 w-5' }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 32 32" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="32" height="32" rx="8" className="fill-primary" />
+            <path d="M8 12.5C8 10.567 9.567 9 11.5 9H16L12 16H16L10 23L12 17H8V12.5Z" fill="white" opacity="0.9" />
+            <path d="M16 9H20.5C22.433 9 24 10.567 24 12.5V17H20L24 10L20 20H24L18 23L16 16L20 16L16 9Z" fill="white" opacity="0.6" />
+        </svg>
+    );
+}
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from '@/components/ui/sheet';
@@ -114,7 +124,8 @@ export function Header() {
                                     className="flex items-center gap-2 font-bold text-xl mb-6"
                                     onClick={() => setMobileMenuOpen(false)}
                                 >
-                                    <ShieldCheck className="h-6 w-6" /> DailyAcc247
+                                    <BrandLogo className="h-7 w-7" />
+                                    <span className="font-heading">DailyAcc247</span>
                                 </Link>
 
                                 {/* Navigation */}
@@ -148,8 +159,8 @@ export function Header() {
                         href="/"
                         className={`flex items-center gap-1.5 font-bold shrink-0 ${isProductDetailPage ? 'hidden md:flex' : ''}`}
                     >
-                        <ShieldCheck className="h-5 w-5" />
-                        <span className="hidden sm:inline text-lg">DailyAcc247</span>
+                        <BrandLogo className="h-6 w-6" />
+                        <span className="hidden sm:inline text-lg font-heading tracking-tight">DailyAcc247</span>
                     </Link>
                 </div>
 

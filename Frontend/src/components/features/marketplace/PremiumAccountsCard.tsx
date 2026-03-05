@@ -1,137 +1,159 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Gamepad2, Flame, Key, CreditCard, Crosshair, Facebook, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Sparkles, ChevronLeft, ChevronRight, Package, Shield, Zap } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLocale } from 'next-intl';
 
 interface CarouselItem {
     id: number;
-    title: string;
-    subtitle: string;
-    description: string;
-    icon: typeof Gamepad2;
-    iconColor: string;
+    titleVi: string;
+    titleEn: string;
+    descVi: string;
+    descEn: string;
+    emoji: string;
     accentColor: string;
     gradientFrom: string;
     gradientTo: string;
     href: string;
-    stats: string;
+    statsVi: string;
+    statsEn: string;
+    bgImage: string;
 }
 
 const carouselItems: CarouselItem[] = [
     {
         id: 1,
-        title: 'Acc Game Gacha',
-        subtitle: 'Premium Accounts',
-        description: 'Genshin, HSR, Wuthering Waves & more',
-        icon: Gamepad2,
-        iconColor: '#0EA5E9',
+        titleVi: 'Tài Khoản AI',
+        titleEn: 'AI Accounts',
+        descVi: 'ChatGPT Plus, Claude Pro, Gemini, Perplexity',
+        descEn: 'ChatGPT Plus, Claude Pro, Gemini, Perplexity',
+        emoji: '🤖',
+        accentColor: '#10B981',
+        gradientFrom: '#10B981',
+        gradientTo: '#059669',
+        href: '/accounts',
+        statsVi: '200+ sản phẩm',
+        statsEn: '200+ products',
+        bgImage: '/images/cards/hero_ai.png',
+    },
+    {
+        id: 2,
+        titleVi: 'Streaming & Giải Trí',
+        titleEn: 'Streaming & Entertainment',
+        descVi: 'Spotify, Netflix, YouTube Premium, Disney+',
+        descEn: 'Spotify, Netflix, YouTube Premium, Disney+',
+        emoji: '🎵',
+        accentColor: '#8B5CF6',
+        gradientFrom: '#8B5CF6',
+        gradientTo: '#7C3AED',
+        href: '/accounts',
+        statsVi: 'Giá tốt nhất',
+        statsEn: 'Best price',
+        bgImage: '/images/cards/hero_streaming.png',
+    },
+    {
+        id: 3,
+        titleVi: 'Game & Reroll',
+        titleEn: 'Games & Reroll',
+        descVi: 'Genshin, HSR, Wuthering Waves & hơn 20 game',
+        descEn: 'Genshin, HSR, Wuthering Waves & 20+ games',
+        emoji: '🎮',
         accentColor: '#0EA5E9',
         gradientFrom: '#0EA5E9',
         gradientTo: '#0284C7',
         href: '/accounts/game-accounts',
-        stats: '10,000+',
-    },
-    {
-        id: 2,
-        title: 'Acc Steam',
-        subtitle: 'Premium Games',
-        description: 'CSGO Prime, GTA V, Rust & more',
-        icon: Flame,
-        iconColor: '#EF4444',
-        accentColor: '#EF4444',
-        gradientFrom: '#EF4444',
-        gradientTo: '#DC2626',
-        href: '/accounts/steam-accounts',
-        stats: '3,200+',
-    },
-    {
-        id: 3,
-        title: 'Key Game',
-        subtitle: 'Activation Keys',
-        description: 'Steam, Origin, Epic Games keys',
-        icon: Key,
-        iconColor: '#F59E0B',
-        accentColor: '#F59E0B',
-        gradientFrom: '#F59E0B',
-        gradientTo: '#D97706',
-        href: '/accounts/game-keys',
-        stats: '2,500+',
+        statsVi: '10,000+ acc',
+        statsEn: '10,000+ accounts',
+        bgImage: '/images/cards/hero_games.png',
     },
     {
         id: 4,
-        title: 'Nạp Gacha',
-        subtitle: 'Top-up Services',
-        description: 'Genesis Crystals, Stellar Jade',
-        icon: CreditCard,
-        iconColor: '#10B981',
-        accentColor: '#10B981',
-        gradientFrom: '#10B981',
-        gradientTo: '#059669',
-        href: '/services/topup',
-        stats: 'Best Rate',
+        titleVi: 'Phần Mềm & VPN',
+        titleEn: 'Software & VPN',
+        descVi: 'NordVPN, Office 365, Adobe CC, Canva Pro',
+        descEn: 'NordVPN, Office 365, Adobe CC, Canva Pro',
+        emoji: '🔒',
+        accentColor: '#F59E0B',
+        gradientFrom: '#F59E0B',
+        gradientTo: '#D97706',
+        href: '/accounts',
+        statsVi: 'Bảo hành',
+        statsEn: 'Warranty',
+        bgImage: '/images/cards/hero_software.png',
     },
     {
         id: 5,
-        title: 'Skins CS2',
-        subtitle: 'Trade & Buy',
-        description: 'AWP, AK-47, Knife skins 0% fees',
-        icon: Crosshair,
-        iconColor: '#FBBF24',
-        accentColor: '#FBBF24',
-        gradientFrom: '#FBBF24',
-        gradientTo: '#F59E0B',
-        href: '/skins/cs2-skins',
-        stats: '10,000+',
-    },
-    {
-        id: 6,
-        title: 'Facebook Services',
-        subtitle: 'Social Boost',
-        description: 'Followers, likes, shares boost',
-        icon: Facebook,
-        iconColor: '#3B82F6',
-        accentColor: '#3B82F6',
-        gradientFrom: '#3B82F6',
-        gradientTo: '#2563EB',
-        href: '/services/social',
-        stats: 'Fast',
+        titleVi: 'Nạp Game',
+        titleEn: 'Game Top-up',
+        descVi: 'Genesis Crystals, Stellar Jade, UC, Diamond',
+        descEn: 'Genesis Crystals, Stellar Jade, UC, Diamond',
+        emoji: '💎',
+        accentColor: '#EF4444',
+        gradientFrom: '#EF4444',
+        gradientTo: '#DC2626',
+        href: '/services/topup',
+        statsVi: 'Tức thì',
+        statsEn: 'Instant',
+        bgImage: '/images/cards/hero_topup.png',
     },
 ];
 
+const TYPING_PRODUCTS = ['ChatGPT Plus', 'Spotify Premium', 'Netflix 4K', 'NordVPN', 'Canva Pro', 'YouTube Premium'];
+
 export function PremiumAccountsCard() {
+    const locale = useLocale() as 'vi' | 'en';
+    const isVi = locale === 'vi';
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    const [typingText, setTypingText] = useState('');
+    const [typingIndex, setTypingIndex] = useState(0);
+    const [isDeleting, setIsDeleting] = useState(false);
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
+    // Auto-slide
     const startAutoSlide = useCallback(() => {
         if (intervalRef.current) clearInterval(intervalRef.current);
         intervalRef.current = setInterval(() => {
             setCurrentIndex((prev) => (prev + 1) % carouselItems.length);
-        }, 4000);
+        }, 5000);
     }, []);
 
     useEffect(() => {
-        if (!isPaused) {
-            startAutoSlide();
-        } else {
-            if (intervalRef.current) clearInterval(intervalRef.current);
-        }
-        return () => {
-            if (intervalRef.current) clearInterval(intervalRef.current);
-        };
+        if (!isPaused) startAutoSlide();
+        else if (intervalRef.current) clearInterval(intervalRef.current);
+        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
     }, [isPaused, startAutoSlide]);
+
+    // Typewriter effect
+    useEffect(() => {
+        const word = TYPING_PRODUCTS[typingIndex];
+        const timer = setTimeout(() => {
+            if (!isDeleting) {
+                setTypingText(word.slice(0, typingText.length + 1));
+                if (typingText.length === word.length) {
+                    setTimeout(() => setIsDeleting(true), 1800);
+                }
+            } else {
+                setTypingText(word.slice(0, typingText.length - 1));
+                if (typingText.length === 0) {
+                    setIsDeleting(false);
+                    setTypingIndex((prev) => (prev + 1) % TYPING_PRODUCTS.length);
+                }
+            }
+        }, isDeleting ? 40 : 80);
+        return () => clearTimeout(timer);
+    }, [typingText, isDeleting, typingIndex]);
 
     const nextSlide = () => {
         setCurrentIndex((prev) => (prev + 1) % carouselItems.length);
-        // Reset timer
         if (!isPaused) startAutoSlide();
     };
 
     const prevSlide = () => {
         setCurrentIndex((prev) => (prev - 1 + carouselItems.length) % carouselItems.length);
-        // Reset timer
         if (!isPaused) startAutoSlide();
     };
 
@@ -142,10 +164,37 @@ export function PremiumAccountsCard() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="relative overflow-hidden rounded-lg lg:rounded-2xl bg-card border border-border h-full min-h-[140px] lg:min-h-[280px] transition-colors"
+            className="relative overflow-hidden rounded-lg lg:rounded-2xl h-full min-h-[180px] lg:min-h-[300px] transition-colors hero-gradient"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
+            {/* AI-Generated Background Image */}
+            <AnimatePresence mode="popLayout">
+                <motion.div
+                    key={`bg-${currentItem.id}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 0.80 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.6 }}
+                    className="absolute inset-0 z-0"
+                >
+                    <Image
+                        src={currentItem.bgImage}
+                        alt=""
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        priority
+                    />
+                </motion.div>
+            </AnimatePresence>
+
+            {/* Dot Pattern Overlay */}
+            <div className="absolute inset-0 hero-dots pointer-events-none z-[1]" />
+
+            {/* Dark Scrim for text readability */}
+            <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/60 via-black/30 to-black/20 pointer-events-none" />
+
             {/* Progress Bar */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-transparent z-20">
                 {!isPaused && (
@@ -153,81 +202,124 @@ export function PremiumAccountsCard() {
                         key={currentIndex}
                         initial={{ width: "0%" }}
                         animate={{ width: "100%" }}
-                        transition={{ duration: 4, ease: "linear" }}
-                        className="h-full"
+                        transition={{ duration: 5, ease: "linear" }}
+                        className="h-full rounded-full"
                         style={{ backgroundColor: currentItem.accentColor }}
                     />
                 )}
             </div>
 
-            {/* Background gradient */}
+            {/* Animated Background Orb */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <div className="absolute -right-20 -top-20 w-40 lg:w-64 h-40 lg:h-64 rounded-full blur-3xl opacity-20" style={{ backgroundColor: currentItem.accentColor }} />
+                <motion.div
+                    key={`orb-${currentItem.id}`}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 0.15, scale: 1 }}
+                    transition={{ duration: 0.5 }}
+                    className="absolute -right-10 -top-10 w-48 lg:w-80 h-48 lg:h-80 rounded-full blur-3xl"
+                    style={{ backgroundColor: currentItem.accentColor }}
+                />
+                <div className="absolute -left-10 -bottom-10 w-32 lg:w-48 h-32 lg:h-48 rounded-full blur-3xl opacity-10"
+                    style={{ backgroundColor: currentItem.gradientTo }} />
             </div>
 
             {/* Content */}
-            <div className="relative z-10 flex flex-col h-full p-3 lg:p-6 pt-4 lg:pt-7">
-                {/* Badge */}
-                <motion.div
-                    key={`badge-${currentItem.id}`}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="inline-flex w-fit items-center gap-1 lg:gap-1.5 px-2 lg:px-3 py-0.5 lg:py-1 rounded-full bg-primary/10 text-primary text-[8px] lg:text-xs font-semibold uppercase tracking-wider mb-2 lg:mb-4"
-                >
-                    <span className="w-1 lg:w-1.5 h-1 lg:h-1.5 rounded-full bg-primary animate-pulse" />
-                    {currentItem.subtitle}
-                </motion.div>
+            <div className="relative z-10 flex flex-col h-full p-4 lg:p-8 pt-5 lg:pt-8">
+                {/* Top: Brand badge */}
+                <div className="flex items-center justify-between mb-3 lg:mb-5">
+                    <motion.div
+                        key={`badge-${currentItem.id}`}
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="inline-flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-4 py-1 lg:py-1.5 rounded-full text-[9px] lg:text-xs font-bold uppercase tracking-wider backdrop-blur-md"
+                        style={{
+                            backgroundColor: `${currentItem.accentColor}30`,
+                            color: '#ffffff',
+                            border: `1px solid ${currentItem.accentColor}50`,
+                            textShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                        }}
+                    >
+                        <span className="text-sm lg:text-base">{currentItem.emoji}</span>
+                        {isVi ? currentItem.titleVi : currentItem.titleEn}
+                    </motion.div>
 
-                {/* Main content */}
-                <div className="flex-1 flex flex-col justify-center min-h-[60px] lg:min-h-[120px]">
+                    <div className="hidden lg:flex items-center gap-1.5">
+                        {carouselItems.map((_, i) => (
+                            <button
+                                key={i}
+                                onClick={() => { setCurrentIndex(i); if (!isPaused) startAutoSlide(); }}
+                                className="transition-all duration-300"
+                            >
+                                <div className={`rounded-full transition-all duration-300 ${i === currentIndex ? 'w-6 h-2' : 'w-2 h-2'}`}
+                                    style={{ backgroundColor: i === currentIndex ? '#ffffff' : 'rgba(255,255,255,0.4)' }}
+                                />
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Middle: Main content */}
+                <div className="flex-1 flex flex-col justify-center">
                     <AnimatePresence mode="popLayout" initial={false}>
                         <motion.div
                             key={`content-${currentItem.id}`}
-                            initial={{ opacity: 0, x: 20 }}
+                            initial={{ opacity: 0, x: 30 }}
                             animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -20, position: 'absolute' }}
-                            transition={{ duration: 0.3 }}
+                            exit={{ opacity: 0, x: -30, position: 'absolute' }}
+                            transition={{ duration: 0.35 }}
                         >
-                            <h2 className="text-foreground text-lg lg:text-3xl font-bold leading-tight mb-1 lg:mb-2">
-                                Dominate Your<br />
-                                <span style={{ color: currentItem.accentColor }}>Next Match</span>
+                            <h2 className="text-xl lg:text-4xl font-extrabold leading-tight mb-1.5 lg:mb-3 text-white tracking-tight" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
+                                {isVi ? 'Mua ' : 'Buy '}
+                                <span className="typewriter-cursor inline-block min-w-[100px] lg:min-w-[220px]" style={{ borderColor: '#ffffff' }}>
+                                    {typingText}
+                                </span>
+                                <br />
+                                <span style={{ background: `linear-gradient(135deg, ${currentItem.gradientFrom}, #ffffff)`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                                    {isVi ? 'Chính Hãng — Giá Tốt' : 'Authentic — Best Price'}
+                                </span>
                             </h2>
 
-                            {/* Icons row */}
-                            <div className="flex items-center gap-1 lg:gap-2 mb-1 lg:mb-3">
-                                {[Gamepad2, Flame, Key, CreditCard].map((Icon, idx) => (
-                                    <div key={idx} className="w-5 h-5 lg:w-8 lg:h-8 rounded-full bg-muted flex items-center justify-center">
-                                        <Icon className="w-2.5 h-2.5 lg:w-4 lg:h-4 text-muted-foreground" />
+                            <p className="text-white/80 text-[10px] lg:text-sm max-w-md" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>
+                                {isVi ? currentItem.descVi : currentItem.descEn}
+                            </p>
+
+                            {/* Mini features */}
+                            <div className="flex items-center gap-3 lg:gap-5 mt-2 lg:mt-4">
+                                {[
+                                    { icon: Zap, textVi: 'Giao tức thì', textEn: 'Instant' },
+                                    { icon: Shield, textVi: 'Bảo hành', textEn: 'Warranty' },
+                                    { icon: Sparkles, textVi: currentItem.statsVi, textEn: currentItem.statsEn },
+                                ].map((feat, idx) => (
+                                    <div key={idx} className="flex items-center gap-1 text-[8px] lg:text-xs text-white/70" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
+                                        <feat.icon className="w-3 h-3 lg:w-3.5 lg:h-3.5 text-white/80" />
+                                        <span>{isVi ? feat.textVi : feat.textEn}</span>
                                     </div>
                                 ))}
                             </div>
-
-                            <p className="text-muted-foreground text-[9px] lg:text-sm">
-                                <span className="text-foreground font-semibold">{currentItem.stats}</span> Accounts
-                            </p>
                         </motion.div>
                     </AnimatePresence>
                 </div>
 
-                {/* Footer */}
-                <div className="flex items-center justify-between mt-2 lg:mt-4">
+                {/* Footer: CTA + Nav */}
+                <div className="flex items-center justify-between mt-3 lg:mt-5">
                     <Link href={currentItem.href}>
                         <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            className="group flex items-center gap-1 lg:gap-2 px-3 lg:px-5 py-1.5 lg:py-2.5 bg-primary text-primary-foreground text-[9px] lg:text-sm font-semibold rounded-md lg:rounded-lg"
+                            whileHover={{ scale: 1.03 }}
+                            whileTap={{ scale: 0.97 }}
+                            className="group flex items-center gap-1.5 lg:gap-2 px-4 lg:px-6 py-2 lg:py-2.5 text-white text-[10px] lg:text-sm font-bold rounded-lg lg:rounded-xl glow-button"
+                            style={{ background: `linear-gradient(135deg, ${currentItem.gradientFrom}, ${currentItem.gradientTo})` }}
                         >
-                            View Accounts
+                            {isVi ? 'Mua Ngay' : 'Buy Now'}
                             <ArrowRight className="w-3 h-3 lg:w-4 lg:h-4 transition-transform group-hover:translate-x-0.5" />
                         </motion.button>
                     </Link>
 
                     <div className="flex items-center gap-1 lg:gap-2">
-                        <button onClick={prevSlide} className="w-6 h-6 lg:w-8 lg:h-8 rounded-full bg-muted hover:bg-accent flex items-center justify-center transition-colors">
-                            <ChevronLeft className="w-3 h-3 lg:w-4 lg:h-4 text-muted-foreground" />
+                        <button onClick={prevSlide} className="w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center transition-colors border border-white/20">
+                            <ChevronLeft className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-white" />
                         </button>
-                        <button onClick={nextSlide} className="w-6 h-6 lg:w-8 lg:h-8 rounded-full bg-muted hover:bg-accent flex items-center justify-center transition-colors">
-                            <ChevronRight className="w-3 h-3 lg:w-4 lg:h-4 text-muted-foreground" />
+                        <button onClick={nextSlide} className="w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center transition-colors border border-white/20">
+                            <ChevronRight className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-white" />
                         </button>
                     </div>
                 </div>

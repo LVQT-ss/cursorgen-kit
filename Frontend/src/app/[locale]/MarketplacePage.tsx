@@ -17,6 +17,7 @@ import {
     PromoBanners,
     FilterTags,
     WebDevCard,
+    ServiceShowcase,
 } from '@/components/features/marketplace';
 import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
 import { RecentlyViewedProducts } from '@/components/features/product/RecentlyViewedProducts';
@@ -109,6 +110,9 @@ export function MarketplacePage() {
                 >
                     <PromoBanners />
                 </motion.section>
+
+                {/* All Services Showcase */}
+                <ServiceShowcase />
 
                 {/* Category Section - Sidebar + 3 Columns */}
                 <Suspense fallback={null}>

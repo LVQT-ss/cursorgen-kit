@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
@@ -13,7 +13,8 @@ import { InitSync } from '@/components/layout/InitSync';
 import { FloatingDepositBadge } from '@/components/features/wallet/FloatingDepositBadge';
 import { GlobalDepositDialog } from '@/components/features/wallet/GlobalDepositDialog';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-heading', weight: ['500', '600', '700', '800'] });
 
 export const metadata: Metadata = {
   title: {
@@ -70,7 +71,7 @@ export default async function LocalizedLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className={`${inter.className} antialiased`} suppressHydrationWarning>
+      <body className={`${inter.className} ${jakarta.variable} antialiased`} suppressHydrationWarning>
         <ThemeProvider>
           <NextIntlClientProvider locale={locale} messages={messages}>
             <QueryProvider>

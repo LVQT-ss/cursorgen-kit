@@ -272,7 +272,7 @@ export function ServiceOrderForm() {
                   router.push(`/${locale}/login`);
                   return;
             }
-            setStep(s => s + 1);
+            setStep((s: number) => s + 1);
       };
 
       const submitMutation = useMutation({
@@ -731,7 +731,7 @@ export function ServiceOrderForm() {
 
                   {/* Navigation Buttons */}
                   <div className="flex justify-between">
-                        <Button variant="outline" onClick={() => setStep(s => Math.max(1, s - 1))} disabled={step === 1}>
+                        <Button variant="outline" onClick={() => setStep((s: number) => Math.max(1, s - 1))} disabled={step === 1}>
                               <ArrowLeft className="h-4 w-4 mr-2" /> {t(locale, 'Quay lại', 'Back')}
                         </Button>
 

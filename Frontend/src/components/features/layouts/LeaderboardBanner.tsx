@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
 import { Trophy, Crown, Medal, Star, Flame, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
@@ -40,11 +40,11 @@ const mockLeaderboardData: LeaderboardData = {
 
 export function LeaderboardBanner() {
     const { formatPrice: formatCurrency } = useFormatPrice();
-    // TODO: Replace with actual API call
-    // const { data } = useQuery({
-    //     queryKey: ['leaderboard-banner'],
-    //     queryFn: () => leaderboardApi.getTopUsers(),
-    // });
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
 
     const data = mockLeaderboardData;
 
@@ -81,10 +81,12 @@ export function LeaderboardBanner() {
     // Duplicate items for seamless loop
     const duplicatedItems = [...items, ...items];
 
+    if (!mounted) return null;
+
     return (
         <Link href="/leaderboard" className="block cursor-pointer">
             <div className="w-full bg-gradient-to-r from-[#0EA5E9]/5 via-[#0EA5E9]/10 to-[#0EA5E9]/5 dark:from-[#0EA5E9]/10 dark:via-[#0EA5E9]/20 dark:to-[#0EA5E9]/10 border-b border-[#E2E8F0] dark:border-[#27272A] overflow-hidden transition-colors hover:from-[#0EA5E9]/10 hover:via-[#0EA5E9]/15 hover:to-[#0EA5E9]/10 dark:hover:from-[#0EA5E9]/15 dark:hover:via-[#0EA5E9]/25 dark:hover:to-[#0EA5E9]/15">
-                <div className="relative flex overflow-hidden">
+                <div className="relative flex overflow-hidden marquee-fade">
                     <div className="animate-marquee flex whitespace-nowrap py-2">
                         {duplicatedItems.map((item, index) => {
                             const Icon = item.icon;
@@ -108,3 +110,4 @@ export function LeaderboardBanner() {
         </Link>
     );
 }
+

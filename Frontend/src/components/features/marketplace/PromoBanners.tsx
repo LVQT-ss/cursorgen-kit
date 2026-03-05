@@ -1,15 +1,18 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Zap, Crown, Music, Tv, Bot, Sparkles, Gift, TrendingUp } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { useLocale } from 'next-intl';
 
 interface PromoBanner {
     id: number;
     title: string;
-    subtitle: string;
+    subtitleVi: string;
+    subtitleEn: string;
     price?: string;
-    icon: typeof Zap;
+    illustration: string;
     gradient: string;
     href: string;
 }
@@ -18,46 +21,52 @@ const promoBanners: PromoBanner[] = [
     {
         id: 1,
         title: 'Spotify',
-        subtitle: '1 Tháng',
+        subtitleVi: '1 Tháng Premium',
+        subtitleEn: '1 Month Premium',
         price: '29K',
-        icon: Music,
+        illustration: '/images/cards/promo_spotify.png',
         gradient: 'from-[#1DB954] to-[#191414]',
         href: '/services/spotify',
     },
     {
         id: 2,
         title: 'Netflix',
-        subtitle: '4K Premium',
+        subtitleVi: '4K Premium',
+        subtitleEn: '4K Premium',
         price: '49K',
-        icon: Tv,
+        illustration: '/images/cards/promo_netflix.png',
         gradient: 'from-[#E50914] to-[#831010]',
         href: '/services/netflix',
     },
     {
         id: 3,
         title: 'ChatGPT',
-        subtitle: 'Plus 1 Month',
+        subtitleVi: 'Plus 1 Tháng',
+        subtitleEn: 'Plus 1 Month',
         price: '99K',
-        icon: Bot,
+        illustration: '/images/cards/promo_chatgpt.png',
         gradient: 'from-[#10A37F] to-[#0D8A6A]',
         href: '/services/chatgpt',
     },
     {
         id: 4,
         title: 'Gift Card',
-        subtitle: 'Steam/Google',
+        subtitleVi: 'Steam / Google',
+        subtitleEn: 'Steam / Google',
         price: 'Hot',
-        icon: Gift,
-        gradient: 'from-[#0EA5E9] to-[#0284C7]',
+        illustration: '/images/cards/promo_giftcard.png',
+        gradient: 'from-[#6366F1] to-[#4F46E5]',
         href: '/giftcard',
     },
 ];
 
 export function PromoBanners() {
+    const locale = useLocale();
+    const isVi = locale === 'vi';
+
     return (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
             {promoBanners.map((banner, index) => {
-                const Icon = banner.icon;
                 return (
                     <Link key={banner.id} href={banner.href}>
                         <motion.div
@@ -67,21 +76,32 @@ export function PromoBanners() {
                             whileHover={{ y: -4, scale: 1.02 }}
                             className={`relative overflow-hidden rounded-xl lg:rounded-2xl bg-gradient-to-br ${banner.gradient} p-3 lg:p-5 shadow-lg cursor-pointer h-full min-h-[80px] lg:min-h-[120px]`}
                         >
-                            {/* Glow effect */}
+                            {/* AI-Generated Illustration */}
+                            <div className="absolute right-0 top-0 bottom-0 w-[45%] opacity-30">
+                                <Image
+                                    src={banner.illustration}
+                                    alt=""
+                                    fill
+                                    className="object-cover object-center"
+                                    sizes="120px"
+                                />
+                            </div>
+
+                            {/* Glow effects */}
                             <div className="absolute -right-4 -top-4 w-20 lg:w-32 h-20 lg:h-32 bg-white/10 rounded-full blur-2xl" />
+                            <div className="absolute -left-8 -bottom-8 w-16 lg:w-24 h-16 lg:h-24 bg-white/5 rounded-full blur-xl" />
 
                             <div className="relative z-10 flex flex-col h-full justify-between">
-                                <div className="flex items-start justify-between">
-                                    <div>
-                                        <h3 className="text-white text-sm lg:text-xl font-bold">{banner.title}</h3>
-                                        <p className="text-white/70 text-[9px] lg:text-sm">{banner.subtitle}</p>
-                                    </div>
-                                    <Icon className="w-5 h-5 lg:w-8 lg:h-8 text-white/80" />
+                                <div>
+                                    <h3 className="text-white text-sm lg:text-xl font-extrabold">{banner.title}</h3>
+                                    <p className="text-white/70 text-[9px] lg:text-sm">
+                                        {isVi ? banner.subtitleVi : banner.subtitleEn}
+                                    </p>
                                 </div>
                                 {banner.price && (
                                     <div className="mt-2 lg:mt-4">
-                                        <span className="inline-flex items-center gap-1 px-2 lg:px-3 py-0.5 lg:py-1 bg-white/20 backdrop-blur-sm rounded-full text-white text-[10px] lg:text-sm font-bold">
-                                            <Sparkles className="w-2.5 h-2.5 lg:w-4 lg:h-4" />
+                                        <span className="inline-flex items-center gap-1 px-2.5 lg:px-3.5 py-0.5 lg:py-1.5 bg-white/20 backdrop-blur-sm rounded-full text-white text-[10px] lg:text-sm font-bold border border-white/10">
+                                            <Sparkles className="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5" />
                                             {banner.price}
                                         </span>
                                     </div>
