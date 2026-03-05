@@ -256,6 +256,11 @@ export default function HomePage() {
                         title={t.topServices}
                         viewAllHref={`/${locale}/services`}
                     />
+                    <TopSellingProducts
+                        domainCode="SOCIAL_SERVICE"
+                        title={locale === 'vi' ? 'Dịch Vụ MXH Bán Chạy' : 'Top Social Media Services'}
+                        viewAllHref={`/${locale}/social-services`}
+                    />
                 </div>
             </section>
         </div>

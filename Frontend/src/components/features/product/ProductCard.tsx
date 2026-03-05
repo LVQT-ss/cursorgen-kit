@@ -246,9 +246,9 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
                         <button
                             onClick={handleAddToCart}
                             disabled={isOutOfStock}
-                            className={`flex-shrink-0 p-1.5 rounded-lg transition-all duration-200 ${isOutOfStock
+                            className={`flex-shrink-0 p-2 rounded-xl transition-all duration-200 ${isOutOfStock
                                 ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                                : 'bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 active:scale-[0.95]'
+                                : 'bg-primary text-primary-foreground hover:brightness-110 hover:shadow-lg hover:shadow-primary/30 active:scale-[0.90]'
                                 }`}
                             title={isOutOfStock ? t.outOfStock : t.addToCart}
                         >

@@ -39,7 +39,7 @@ export function useDomainTypes() {
 }
 
 // Helper to get categories by domain code
-export function useCategoriesByDomain(domainCode: 'ACCOUNT' | 'SERVICE' | 'SKIN') {
+export function useCategoriesByDomain(domainCode: 'ACCOUNT' | 'SERVICE' | 'SOCIAL_SERVICE' | 'SKIN') {
     return useQuery({
         queryKey: ['categories', 'by-domain', domainCode],
         queryFn: async () => {

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, Search, X, Wallet, ArrowLeft, Plus } from 'lucide-react';
+import { Menu, Search, X, Wallet, ArrowLeft, Plus, ChevronDown } from 'lucide-react';
 
 function BrandLogo({ className = 'h-5 w-5' }: { className?: string }) {
     return (
@@ -18,6 +18,12 @@ function BrandLogo({ className = 'h-5 w-5' }: { className?: string }) {
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { UserMenu } from './UserMenu';
 import { CartDrawer } from '@/components/features/cart/CartDrawer';
 import { NotificationDropdown } from '@/components/features/support/NotificationDropdown';
@@ -64,6 +70,11 @@ export function Header() {
         return [...dynamicLinks, { name: 'Blog', href: '/blog' }];
     }, [domainTypes, locale]);
 
+    // Split nav: show first 5 items, rest go into "More" dropdown
+    const MAX_VISIBLE_NAV = 5;
+    const visibleNav = navigation.slice(0, MAX_VISIBLE_NAV);
+    const overflowNav = navigation.slice(MAX_VISIBLE_NAV);
+
     // Check if we're on a product detail page (3+ segments after locale)
     const pathSegments = pathname?.split('/').filter(Boolean) || [];
     const isProductDetailPage = pathSegments.length >= 4; // locale/domain/category/product
@@ -88,9 +99,9 @@ export function Header() {
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="container flex h-14 items-center justify-between gap-2">
+            <div className="container flex h-14 items-center gap-2 overflow-hidden">
                 {/* Left: Back button (product detail) or Logo */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                     {/* Mobile: Back button on product detail, nothing otherwise */}
                     {isProductDetailPage ? (
                         <Button
@@ -165,21 +176,43 @@ export function Header() {
                 </div>
 
                 {/* Center: Desktop Navigation */}
-                <nav className="hidden md:flex items-center gap-4 text-sm">
-                    {navigation.map((item) => (
+                <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs lg:text-sm shrink-0">
+                    {visibleNav.map((item) => (
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`transition-colors hover:text-foreground/80 whitespace-nowrap ${pathname === item.href ? 'text-foreground font-medium' : 'text-foreground/60'
+                            className={`transition-colors hover:text-foreground/80 whitespace-nowrap px-1.5 py-1 rounded-md hover:bg-accent/50 ${pathname === item.href ? 'text-foreground font-medium' : 'text-foreground/60'
                                 }`}
                         >
                             {item.name}
                         </Link>
                     ))}
+                    {overflowNav.length > 0 && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button className="flex items-center gap-0.5 transition-colors hover:text-foreground/80 whitespace-nowrap px-1.5 py-1 rounded-md hover:bg-accent/50 text-foreground/60">
+                                    {locale === 'vi' ? 'Thêm' : 'More'}
+                                    <ChevronDown className="h-3 w-3" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" className="min-w-[160px]">
+                                {overflowNav.map((item) => (
+                                    <DropdownMenuItem key={item.href} asChild>
+                                        <Link
+                                            href={item.href}
+                                            className={`w-full cursor-pointer ${pathname === item.href ? 'font-medium text-primary' : ''}`}
+                                        >
+                                            {item.name}
+                                        </Link>
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
                 </nav>
 
                 {/* Right: Actions */}
-                <div className="flex items-center gap-1 sm:gap-2">
+                <div className="flex items-center gap-1 shrink-0">
                     {/* Search - Icon on mobile, input on desktop */}
                     {searchOpen ? (
                         <div className="absolute inset-x-0 top-0 z-50 flex h-14 items-center gap-2 bg-background px-4 border-b">
@@ -214,7 +247,7 @@ export function Header() {
                                 <Input
                                     type="search"
                                     placeholder="Search..."
-                                    className="h-9 w-[180px] lg:w-[240px] pl-8"
+                                    className="h-9 w-[140px] lg:w-[180px] xl:w-[220px] pl-8"
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') {
                                             const query = e.currentTarget.value;

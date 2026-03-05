@@ -40,14 +40,14 @@ export function FilterTags() {
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: 0.2 + index * 0.03 }}
-                        whileHover={{ scale: 1.05 }}
+                        whileHover={{ scale: 1.06, y: -1 }}
                         whileTap={{ scale: 0.95 }}
-                        className={`flex items-center gap-1.5 lg:gap-2 px-3 lg:px-5 py-1.5 lg:py-2.5 rounded-full text-[10px] lg:text-sm font-medium whitespace-nowrap transition-all ${tag.active
-                            ? 'bg-gradient-to-r from-primary to-[#F97316] text-white shadow-lg shadow-primary/25'
-                            : 'bg-card border border-border text-muted-foreground hover:border-primary hover:text-primary'
+                        className={`flex items-center gap-1.5 lg:gap-2 px-4 lg:px-6 py-2 lg:py-3 rounded-xl text-[10px] lg:text-sm font-semibold font-heading whitespace-nowrap transition-all duration-200 ${tag.active
+                            ? 'bg-gradient-to-r from-primary via-[#E11D68] to-[#F97316] text-white shadow-lg shadow-primary/30'
+                            : 'bg-card border-2 border-border text-muted-foreground hover:border-primary/40 hover:text-primary hover:shadow-[0_0_12px_rgba(var(--primary),0.1)]'
                             }`}
                     >
-                        <Icon className="w-3 h-3 lg:w-4 lg:h-4" />
+                        <Icon className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
                         {isVi ? tag.nameVi : tag.nameEn}
                     </motion.button>
                 );

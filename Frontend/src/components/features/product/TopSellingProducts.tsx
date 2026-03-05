@@ -91,10 +91,10 @@ export const TopSellingProducts = memo(function TopSellingProducts({
                 {viewAllHref && (
                     <Link
                         href={viewAllHref}
-                        className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 transition-colors font-medium"
+                        className="flex items-center gap-1.5 text-sm text-primary font-semibold px-4 py-1.5 rounded-full bg-primary/8 hover:bg-primary/15 hover:shadow-sm transition-all duration-200 active:scale-[0.97]"
                     >
                         {t.viewAll}
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                     </Link>
                 )}
             </div>

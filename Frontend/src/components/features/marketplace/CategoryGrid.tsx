@@ -10,6 +10,7 @@ import { useDomainTypes } from '@/hooks/useCachedCategories';
 const domainIcons: Record<string, typeof Package> = {
     ACCOUNT: Package,
     SERVICE: Wrench,
+    SOCIAL_SERVICE: Wrench,
     SKIN: Palette,
     WEBAPP: Globe,
 };
@@ -17,6 +18,7 @@ const domainIcons: Record<string, typeof Package> = {
 const domainColors: Record<string, { color: string; bgColor: string }> = {
     ACCOUNT: { color: '#0EA5E9', bgColor: '#F0F9FF' },
     SERVICE: { color: '#F59E0B', bgColor: '#FFFBEB' },
+    SOCIAL_SERVICE: { color: '#A855F7', bgColor: '#FAF5FF' },
     SKIN: { color: '#10B981', bgColor: '#ECFDF5' },
     WEBAPP: { color: '#06B6D4', bgColor: '#ECFEFF' },
 };

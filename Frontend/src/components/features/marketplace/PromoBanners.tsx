@@ -40,6 +40,26 @@ const promoBanners: PromoBanner[] = [
     },
     {
         id: 3,
+        title: 'CS2 Boosting',
+        subtitleVi: 'Armory Pass • Level • Coin',
+        subtitleEn: 'Armory Pass • Level • Coin',
+        price: 'New',
+        illustration: '/images/cards/promo_chatgpt.png',
+        gradient: 'from-[#DC2626] to-[#991B1B]',
+        href: '/topup',
+    },
+    {
+        id: 4,
+        title: 'Facebook',
+        subtitleVi: 'Like • Follow • Kháng Page',
+        subtitleEn: 'Likes • Follows • Appeals',
+        price: 'Hot',
+        illustration: '/images/cards/promo_giftcard.png',
+        gradient: 'from-[#1877F2] to-[#0C5DC9]',
+        href: '/services',
+    },
+    {
+        id: 5,
         title: 'ChatGPT',
         subtitleVi: 'Plus 1 Tháng',
         subtitleEn: 'Plus 1 Month',
@@ -49,14 +69,14 @@ const promoBanners: PromoBanner[] = [
         href: '/services/chatgpt',
     },
     {
-        id: 4,
+        id: 6,
         title: 'Gift Card',
         subtitleVi: 'Steam / Google',
         subtitleEn: 'Steam / Google',
         price: 'Hot',
         illustration: '/images/cards/promo_giftcard.png',
         gradient: 'from-[#6366F1] to-[#4F46E5]',
-        href: '/giftcard',
+        href: '/gift-cards',
     },
 ];
 
@@ -65,7 +85,7 @@ export function PromoBanners() {
     const isVi = locale === 'vi';
 
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 lg:gap-3">
             {promoBanners.map((banner, index) => {
                 return (
                     <Link key={banner.id} href={banner.href}>
@@ -100,8 +120,8 @@ export function PromoBanners() {
                                 </div>
                                 {banner.price && (
                                     <div className="mt-2 lg:mt-4">
-                                        <span className="inline-flex items-center gap-1 px-2.5 lg:px-3.5 py-0.5 lg:py-1.5 bg-white/20 backdrop-blur-sm rounded-full text-white text-[10px] lg:text-sm font-bold border border-white/10">
-                                            <Sparkles className="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5" />
+                                        <span className="inline-flex items-center gap-1.5 px-3 lg:px-4 py-1 lg:py-2 bg-white/15 backdrop-blur-md rounded-xl text-white text-[11px] lg:text-sm font-bold border border-white/20 shadow-lg">
+                                            <Sparkles className="w-3 h-3 lg:w-4 lg:h-4" />
                                             {banner.price}
                                         </span>
                                     </div>

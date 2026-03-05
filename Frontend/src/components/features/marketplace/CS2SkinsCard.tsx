@@ -50,19 +50,19 @@ export function CS2SkinsCard() {
                     <div className="flex items-center gap-1.5 lg:gap-2">
                         <Link href="/skins/marketplace">
                             <motion.button
-                                whileHover={{ scale: 1.03 }}
-                                whileTap={{ scale: 0.97 }}
-                                className="group flex items-center gap-1 px-3 lg:px-5 py-1.5 lg:py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[8px] lg:text-xs font-bold rounded-lg shadow-lg shadow-amber-500/20"
+                                whileHover={{ scale: 1.05, y: -1 }}
+                                whileTap={{ scale: 0.95 }}
+                                className="group flex items-center gap-1.5 px-4 lg:px-6 py-2 lg:py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] lg:text-sm font-bold font-heading rounded-xl shadow-lg shadow-amber-500/25 tracking-wide"
                             >
                                 Marketplace
-                                <ArrowRight className="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 transition-transform group-hover:translate-x-0.5" />
+                                <ArrowRight className="w-3 h-3 lg:w-4 lg:h-4 transition-transform group-hover:translate-x-1" />
                             </motion.button>
                         </Link>
                         <Link href="/skins/trade">
                             <motion.button
-                                whileHover={{ scale: 1.03 }}
-                                whileTap={{ scale: 0.97 }}
-                                className="px-3 lg:px-5 py-1.5 lg:py-2 bg-secondary text-secondary-foreground text-[8px] lg:text-xs font-semibold rounded-lg border border-border hover:bg-accent transition-colors"
+                                whileHover={{ scale: 1.05, y: -1 }}
+                                whileTap={{ scale: 0.95 }}
+                                className="px-4 lg:px-6 py-2 lg:py-2.5 bg-card/80 backdrop-blur-sm text-foreground text-[9px] lg:text-sm font-semibold font-heading rounded-xl border-2 border-border hover:border-amber-400/50 hover:shadow-[0_0_15px_rgba(245,158,11,0.15)] transition-all duration-200"
                             >
                                 Trade Bot
                             </motion.button>

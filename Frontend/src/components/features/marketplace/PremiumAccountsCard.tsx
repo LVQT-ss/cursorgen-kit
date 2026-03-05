@@ -304,22 +304,25 @@ export function PremiumAccountsCard() {
                 <div className="flex items-center justify-between mt-3 lg:mt-5">
                     <Link href={currentItem.href}>
                         <motion.button
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.97 }}
-                            className="group flex items-center gap-1.5 lg:gap-2 px-4 lg:px-6 py-2 lg:py-2.5 text-white text-[10px] lg:text-sm font-bold rounded-lg lg:rounded-xl glow-button"
-                            style={{ background: `linear-gradient(135deg, ${currentItem.gradientFrom}, ${currentItem.gradientTo})` }}
+                            whileHover={{ scale: 1.05, y: -2 }}
+                            whileTap={{ scale: 0.95 }}
+                            className="group flex items-center gap-1.5 lg:gap-2.5 px-5 lg:px-8 py-2.5 lg:py-3 text-white text-[10px] lg:text-sm font-bold font-heading rounded-xl lg:rounded-2xl shadow-lg tracking-wide uppercase"
+                            style={{
+                                background: `linear-gradient(135deg, ${currentItem.gradientFrom}, ${currentItem.gradientTo})`,
+                                boxShadow: `0 4px 15px ${currentItem.gradientFrom}40, 0 8px 30px ${currentItem.gradientFrom}20`,
+                            }}
                         >
                             {isVi ? 'Mua Ngay' : 'Buy Now'}
-                            <ArrowRight className="w-3 h-3 lg:w-4 lg:h-4 transition-transform group-hover:translate-x-0.5" />
+                            <ArrowRight className="w-3 h-3 lg:w-4 lg:h-4 transition-transform group-hover:translate-x-1" />
                         </motion.button>
                     </Link>
 
                     <div className="flex items-center gap-1 lg:gap-2">
-                        <button onClick={prevSlide} className="w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center transition-colors border border-white/20">
-                            <ChevronLeft className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-white" />
+                        <button onClick={prevSlide} className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-white/10 hover:bg-white/25 backdrop-blur-md flex items-center justify-center transition-all duration-200 border border-white/15 hover:border-white/30 hover:scale-105 active:scale-95">
+                            <ChevronLeft className="w-3.5 h-3.5 lg:w-4.5 lg:h-4.5 text-white" />
                         </button>
-                        <button onClick={nextSlide} className="w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-sm flex items-center justify-center transition-colors border border-white/20">
-                            <ChevronRight className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-white" />
+                        <button onClick={nextSlide} className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-white/10 hover:bg-white/25 backdrop-blur-md flex items-center justify-center transition-all duration-200 border border-white/15 hover:border-white/30 hover:scale-105 active:scale-95">
+                            <ChevronRight className="w-3.5 h-3.5 lg:w-4.5 lg:h-4.5 text-white" />
                         </button>
                     </div>
                 </div>

@@ -75,7 +75,7 @@ export default function CategoryPage() {
                   const data = (res as any)?.data || res;
                   return Array.isArray(data) ? data : (data?.data || []);
             },
-            enabled: !!category?.id && (domainCode === 'SERVICE' || domainCode === 'WEBAPP'),
+            enabled: !!category?.id && (domainCode === 'SERVICE' || domainCode === 'SOCIAL_SERVICE' || domainCode === 'WEBAPP'),
       });
 
       // Fetch skins for this category (SKIN domain)
@@ -604,7 +604,7 @@ export default function CategoryPage() {
                                           </div>
 
                                           {/* Filter + Sort row */}
-                                          {domainCode === 'ACCOUNT' && (
+                                          {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && (
                                                 <div className="flex items-center gap-3 flex-shrink-0">
                                                       {/* Product count */}
                                                       <span className="text-sm text-muted-foreground hidden sm:inline">
@@ -630,7 +630,7 @@ export default function CategoryPage() {
                                     </div>
 
                                     {/* Active Filter Tags (shown below header) */}
-                                    {domainCode === 'ACCOUNT' && activeFilterCount > 0 && (
+                                    {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && activeFilterCount > 0 && (
                                           <motion.div
                                                 initial={{ opacity: 0, height: 0 }}
                                                 animate={{ opacity: 1, height: 'auto' }}
@@ -703,7 +703,7 @@ export default function CategoryPage() {
                                                 domainCode={domainCode}
                                                 categorySlug={categorySlug}
                                                 title={locale === 'vi' ? 'Bán chạy trong danh mục này' : 'Best Sellers in This Category'}
-                                                limit={10}
+                                                limit={5}
                                           />
                                     </div>
                               )}
@@ -714,52 +714,67 @@ export default function CategoryPage() {
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ duration: 0.4, delay: 0.1 }}
                               >
-                                    {/* ACCOUNT domain: Show products */}
-                                    {domainCode === 'ACCOUNT' && (
+                                    {/* ACCOUNT / DIGITAL_SERVICE domain: Show products */}
+                                    {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && (
                                           <ProductGrid products={productList} isLoading={productsLoading} />
                                     )}
 
                                     {/* SERVICE domain: Show services */}
-                                    {domainCode === 'SERVICE' && (
-                                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                                                {servicesLoading ? (
-                                                      [...Array(6)].map((_, i) => (
-                                                            <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
-                                                      ))
-                                                ) : (services || []).length > 0 ? (
-                                                      (services || []).map((service: any) => (
-                                                            <Link
-                                                                  key={service.id}
-                                                                  href={`/${domainSlug}/${categorySlug}/${getSlug(service)}`}
-                                                                  className="block group"
-                                                            >
-                                                                  <div className="rounded-xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1">
-                                                                        {service.image && (
-                                                                              <div className="aspect-video bg-muted overflow-hidden">
-                                                                                    <img
-                                                                                          src={service.image}
-                                                                                          alt={getName(service)}
-                                                                                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                                                                    />
+                                    {(domainCode === 'SERVICE' || domainCode === 'SOCIAL_SERVICE') && (
+                                          <>
+                                                {/* Services (GameTopupService) */}
+                                                {(servicesLoading || (services || []).length > 0) && (
+                                                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                                            {servicesLoading ? (
+                                                                  [...Array(6)].map((_, i) => (
+                                                                        <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
+                                                                  ))
+                                                            ) : (
+                                                                  (services || []).map((service: any) => (
+                                                                        <Link
+                                                                              key={service.id}
+                                                                              href={`/${domainSlug}/${categorySlug}/${getSlug(service)}`}
+                                                                              className="block group"
+                                                                        >
+                                                                              <div className="rounded-xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1">
+                                                                                    {service.image && (
+                                                                                          <div className="aspect-video bg-muted overflow-hidden">
+                                                                                                <img
+                                                                                                      src={service.image}
+                                                                                                      alt={getName(service)}
+                                                                                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                                                                />
+                                                                                          </div>
+                                                                                    )}
+                                                                                    <div className="p-4">
+                                                                                          <h3 className="font-semibold group-hover:text-primary transition-colors">
+                                                                                                {getName(service)}
+                                                                                          </h3>
+                                                                                          <p className="text-sm text-muted-foreground mt-1">
+                                                                                                {service.pricingOptions?.length || 0} options available
+                                                                                          </p>
+                                                                                    </div>
                                                                               </div>
-                                                                        )}
-                                                                        <div className="p-4">
-                                                                              <h3 className="font-semibold group-hover:text-primary transition-colors">
-                                                                                    {getName(service)}
-                                                                              </h3>
-                                                                              <p className="text-sm text-muted-foreground mt-1">
-                                                                                    {service.pricingOptions?.length || 0} options available
-                                                                              </p>
-                                                                        </div>
-                                                                  </div>
-                                                            </Link>
-                                                      ))
-                                                ) : (
-                                                      <div className="col-span-full text-center py-12 text-muted-foreground">
+                                                                        </Link>
+                                                                  ))
+                                                            )}
+                                                      </div>
+                                                )}
+
+                                                {/* Regular products (e.g. Steam Wallet cards) */}
+                                                {(productsLoading || productList.length > 0) && (
+                                                      <div className="mt-6">
+                                                            <ProductGrid products={productList} isLoading={productsLoading} />
+                                                      </div>
+                                                )}
+
+                                                {/* No items at all */}
+                                                {!servicesLoading && !productsLoading && (services || []).length === 0 && productList.length === 0 && (
+                                                      <div className="text-center py-12 text-muted-foreground">
                                                             No services available in this category yet.
                                                       </div>
                                                 )}
-                                          </div>
+                                          </>
                                     )}
 
                                     {/* SKIN domain: Show skins */}

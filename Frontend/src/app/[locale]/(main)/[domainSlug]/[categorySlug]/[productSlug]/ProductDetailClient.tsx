@@ -87,21 +87,12 @@ export function ProductDetailClient({ productSlug, initialProduct }: ProductDeta
                         </nav>
                   </div>
 
-                  {/* Top selling in same category - right after breadcrumb, before product detail */}
-                  {domainCode && (
-                        <div className="container">
-                              <TopSellingProducts
-                                    domainCode={domainCode}
-                                    categorySlug={categorySlug}
-                                    title={ct.topSelling}
-                                    limit={5}
-                              />
-                        </div>
-                  )}
 
                   {/* Render based on domain type */}
-                  {domainCode === 'ACCOUNT' && <AccountDetailView slug={productSlug} initialProduct={initialProduct} />}
-                  {domainCode === 'SERVICE' && <ServiceDetailView slug={productSlug} />}
+                  {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && <AccountDetailView slug={productSlug} initialProduct={initialProduct} />}
+                  {(domainCode === 'SERVICE' || domainCode === 'SOCIAL_SERVICE') && (
+                        <ServiceDetailView slug={productSlug} fallback={<AccountDetailView slug={productSlug} initialProduct={initialProduct} />} />
+                  )}
                   {domainCode === 'SKIN' && <SkinDetailView slug={productSlug} />}
                   {!domainCode && <LoadingView />}
 
@@ -110,6 +101,14 @@ export function ProductDetailClient({ productSlug, initialProduct }: ProductDeta
                         <div className="container">
                               {/* Recently viewed products */}
                               <RecentlyViewedProducts excludeId={productSlug} limit={10} />
+
+                              {/* Best selling in same category */}
+                              <TopSellingProducts
+                                    domainCode={domainCode}
+                                    categorySlug={categorySlug}
+                                    title={ct.topSelling}
+                                    limit={5}
+                              />
 
                               {/* Cross-domain promotion */}
                               <CrossDomainPromotion currentDomainCode={domainCode} limit={5} />
@@ -201,7 +200,7 @@ function AccountDetailView({ slug, initialProduct }: { slug: string; initialProd
       );
 }
 
-function ServiceDetailView({ slug }: { slug: string }) {
+function ServiceDetailView({ slug, fallback }: { slug: string; fallback?: React.ReactNode }) {
       const { locale } = useRouteResolver();
 
       const { data: service, isLoading, error } = useQuery({
@@ -217,6 +216,8 @@ function ServiceDetailView({ slug }: { slug: string }) {
       if (isLoading) return <LoadingView />;
 
       if (error || !service) {
+            // If fallback provided (e.g. AccountDetailView for regular products under SERVICE domain), use it
+            if (fallback) return <>{fallback}</>;
             return (
                   <div className="container py-20 text-center">
                         <h1 className="text-2xl font-bold">Service Not Found</h1>

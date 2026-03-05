@@ -34,6 +34,9 @@ const topSellingTexts = {
         topAI: 'Tài Khoản AI Bán Chạy',
         topServices: 'Dịch Vụ Bán Chạy',
         topSkins: 'Skin Bán Chạy',
+        topGiftCards: '🎁 Gift Card Nổi Bật',
+        topFacebook: '📱 Dịch Vụ Facebook & MXH',
+        topStreaming: '🎵 Streaming & Giải Trí',
     },
     en: {
         topAccounts: 'Top Selling Accounts',
@@ -41,6 +44,9 @@ const topSellingTexts = {
         topAI: 'Top Selling AI Accounts',
         topServices: 'Top Selling Services',
         topSkins: 'Top Selling Skins',
+        topGiftCards: '🎁 Featured Gift Cards',
+        topFacebook: '📱 Facebook & Social Services',
+        topStreaming: '🎵 Streaming & Entertainment',
     },
 };
 
@@ -101,7 +107,7 @@ export function MarketplacePage() {
                     </div>
                 </motion.section>
 
-                {/* Promo Banners - Spotify, Netflix, ChatGPT, Gift Card */}
+                {/* Promo Banners - Spotify, Netflix, CS2 Boosting, Facebook, ChatGPT, Gift Card */}
                 <motion.section
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -134,6 +140,16 @@ export function MarketplacePage() {
             <div className="container pb-4 lg:pb-8">
                 {/* Recently Viewed - shown first if user has history */}
                 <RecentlyViewedProducts limit={10} />
+
+                {/* Steam Wallet & Game Services are already under SERVICE domain */}
+
+                {/* Facebook & Social Services — SOCIAL_SERVICE domain */}
+                <TopSellingProducts
+                    domainCode="SOCIAL_SERVICE"
+                    title={t.topFacebook}
+                    viewAllHref={`/${locale}/social-services`}
+                />
+
                 <TopSellingProducts
                     domainCode="ACCOUNT"
                     title={t.topAccounts}
@@ -146,11 +162,20 @@ export function MarketplacePage() {
                     viewAllHref={`/${locale}/accounts/reroll-accounts`}
                 />
                 <TopSellingProducts
-                    domainCode="ACCOUNT"
+                    domainCode="DIGITAL_SERVICE"
                     categorySlug="ai-accounts"
                     title={t.topAI}
-                    viewAllHref={`/${locale}/accounts/ai-accounts`}
+                    viewAllHref={`/${locale}/digital-services/ai-accounts`}
                 />
+
+                {/* Streaming — New! */}
+                <TopSellingProducts
+                    domainCode="DIGITAL_SERVICE"
+                    categorySlug="streaming-accounts"
+                    title={t.topStreaming}
+                    viewAllHref={`/${locale}/digital-services/streaming-accounts`}
+                />
+
                 <TopSellingProducts
                     domainCode="SERVICE"
                     title={t.topServices}

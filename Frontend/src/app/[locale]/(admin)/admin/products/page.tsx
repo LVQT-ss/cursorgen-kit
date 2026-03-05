@@ -25,6 +25,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { productsApi } from '@/lib/api/products.api';
 import { categoriesApi } from '@/lib/api/categories.api';
+import { domainTypesApi, type DomainType } from '@/lib/api/domain-types.api';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { AccountImportModal } from '@/components/features/admin/products/AccountImportModal';
@@ -42,14 +43,29 @@ export default function AdminProductsPage() {
     const [expandedRows, setExpandedRows] = React.useState<Set<string>>(new Set());
     const [search, setSearch] = React.useState('');
     const [selectedCategoryId, setSelectedCategoryId] = React.useState<string>('');
+    const [selectedDomainCode, setSelectedDomainCode] = React.useState<string>('ALL');
 
-    // Fetch ACCOUNT domain categories dynamically for filter tabs
-    const { data: categoryTabs } = useQuery({
-        queryKey: ['admin-product-categories'],
+    // Fetch domain types for domain selector
+    const { data: domainTypes } = useQuery({
+        queryKey: ['admin-domain-types'],
         queryFn: async () => {
-            const res = await categoriesApi.getAll({ domainTypeCode: 'ACCOUNT' });
+            const res = await domainTypesApi.getAll();
+            const data = (res as any).data || res;
+            const items = Array.isArray(data) ? data : (data?.data || []);
+            // Only show domains that have products (not SKIN/WEBAPP which use different models)
+            return items.filter((d: DomainType) => d.isActive !== false);
+        },
+        staleTime: 5 * 60 * 1000,
+    });
+
+    // Fetch categories for selected domain
+    const { data: categoryTabs } = useQuery({
+        queryKey: ['admin-product-categories', selectedDomainCode],
+        queryFn: async () => {
+            const params: Record<string, string> = {};
+            if (selectedDomainCode !== 'ALL') params.domainTypeCode = selectedDomainCode;
+            const res = await categoriesApi.getAll(params);
             const cats = (res as any)?.data || [];
-            // Only show top-level categories (no parentId) as tabs
             return Array.isArray(cats)
                 ? cats.filter((c: any) => !c.parentId)
                 : [];
@@ -164,8 +180,33 @@ export default function AdminProductsPage() {
                 </div>
             </div>
 
+            {/* Domain Type Tabs */}
+            <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-medium text-muted-foreground mr-1">Domain:</span>
+                <Button
+                    variant={selectedDomainCode === 'ALL' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => { setSelectedDomainCode('ALL'); setSelectedCategoryId(''); }}
+                    className="text-xs"
+                >
+                    📋 Tất cả
+                </Button>
+                {(domainTypes || []).map((d: DomainType) => (
+                    <Button
+                        key={d.id}
+                        variant={selectedDomainCode === d.code ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => { setSelectedDomainCode(d.code); setSelectedCategoryId(''); }}
+                        className="text-xs"
+                    >
+                        {d.icon} {d.nameVi}
+                    </Button>
+                ))}
+            </div>
+
             {/* Category Filter Tabs */}
             <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-medium text-muted-foreground mr-1">Category:</span>
                 <Button
                     variant={selectedCategoryId === '' ? 'default' : 'outline'}
                     size="sm"

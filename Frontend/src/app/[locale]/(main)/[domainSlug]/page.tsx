@@ -56,7 +56,7 @@ export default function DomainPage() {
 
       const categories = domainType.categories || [];
       const domainIcon = domainType.code === 'ACCOUNT' ? Package
-            : domainType.code === 'SERVICE' ? Wrench
+            : (domainType.code === 'SERVICE' || domainType.code === 'SOCIAL_SERVICE') ? Wrench
                   : Palette;
       const DomainIcon = domainIcon;
 

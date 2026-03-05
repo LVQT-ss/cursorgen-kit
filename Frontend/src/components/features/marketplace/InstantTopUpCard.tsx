@@ -45,10 +45,10 @@ export function InstantTopUpCard() {
             {/* CTA */}
             <Link href="/topup" className="mt-2 lg:mt-3 group">
                 <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
-                    <span className="text-[9px] lg:text-sm font-semibold group-hover:underline">
+                    <span className="text-[10px] lg:text-sm font-bold font-heading tracking-wide group-hover:underline underline-offset-4">
                         {isVi ? 'Bắt đầu' : 'Start'}
                     </span>
-                    <ArrowRight className="w-3 h-3 lg:w-4 lg:h-4 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="w-3.5 h-3.5 lg:w-4 lg:h-4 transition-transform group-hover:translate-x-1.5" />
                 </div>
             </Link>
         </motion.div>

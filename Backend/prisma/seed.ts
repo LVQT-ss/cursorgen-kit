@@ -117,24 +117,39 @@ async function main() {
     },
   });
 
+  const digitalServiceDomain = await prisma.domainType.upsert({
+    where: { code: 'DIGITAL_SERVICE' },
+    update: { sortOrder: 2 },
+    create: {
+      code: 'DIGITAL_SERVICE',
+      slugVi: 'giai-tri-hoc-tap',
+      slugEn: 'digital-services',
+      nameVi: 'Giải Trí & Học Tập',
+      nameEn: 'Entertainment & Learning',
+      description: 'AI, Streaming, Thiết kế, Học tập, VPN, Phần mềm, Key bản quyền',
+      icon: '🎓',
+      sortOrder: 2,
+    },
+  });
+
   const serviceDomain = await prisma.domainType.upsert({
     where: { code: 'SERVICE' },
-    update: {},
+    update: { nameVi: 'Dịch Vụ Nạp', nameEn: 'Top-up Services', description: 'Nạp tiền game, Steam Wallet, cày thuê game chuyên nghiệp', sortOrder: 3 },
     create: {
       code: 'SERVICE',
       slugVi: 'dich-vu',
       slugEn: 'services',
-      nameVi: 'Dịch Vụ',
-      nameEn: 'Services',
-      description: 'Game topup, social media, boosting',
+      nameVi: 'Dịch Vụ Nạp',
+      nameEn: 'Top-up Services',
+      description: 'Nạp tiền game, Steam Wallet, cày thuê game chuyên nghiệp',
       icon: '⚡',
-      sortOrder: 2,
+      sortOrder: 3,
     },
   });
 
   const skinDomain = await prisma.domainType.upsert({
     where: { code: 'SKIN' },
-    update: {},
+    update: { sortOrder: 5 },
     create: {
       code: 'SKIN',
       slugVi: 'skins',
@@ -143,13 +158,13 @@ async function main() {
       nameEn: 'CS2 Skins',
       description: 'Counter-Strike 2 weapon skins',
       icon: '🔫',
-      sortOrder: 3,
+      sortOrder: 5,
     },
   });
 
   const webappDomain = await prisma.domainType.upsert({
     where: { code: 'WEBAPP' },
-    update: {},
+    update: { sortOrder: 6 },
     create: {
       code: 'WEBAPP',
       slugVi: 'lam-web',
@@ -158,6 +173,21 @@ async function main() {
       nameEn: 'Web Development',
       description: 'Professional web development services - Landing page, eCommerce, Web App, SEO',
       icon: '🌐',
+      sortOrder: 6,
+    },
+  });
+
+  const socialServiceDomain = await prisma.domainType.upsert({
+    where: { code: 'SOCIAL_SERVICE' },
+    update: { sortOrder: 4 },
+    create: {
+      code: 'SOCIAL_SERVICE',
+      slugVi: 'dich-vu-mxh',
+      slugEn: 'social-services',
+      nameVi: 'Dịch Vụ MXH',
+      nameEn: 'Social Media Services',
+      description: 'Tăng tương tác Facebook, TikTok, Instagram. Kháng & lấy lại tài khoản.',
+      icon: '📱',
       sortOrder: 4,
     },
   });
@@ -229,7 +259,7 @@ async function main() {
 
   const socialCategory = await prisma.category.upsert({
     where: { slugVi: 'dich-vu-mxh' },
-    update: { domainTypeId: serviceDomain.id },
+    update: { domainTypeId: socialServiceDomain.id },
     create: {
       slugVi: 'dich-vu-mxh',
       slugEn: 'social-services',
@@ -238,7 +268,7 @@ async function main() {
       descriptionVi: 'Tăng tương tác Facebook, TikTok, Instagram',
       descriptionEn: 'Boost social media interaction',
       sortOrder: 2,
-      domainTypeId: serviceDomain.id,
+      domainTypeId: socialServiceDomain.id,
     },
   });
 
@@ -259,7 +289,7 @@ async function main() {
 
   const aiCategory = await prisma.category.upsert({
     where: { slugVi: 'tai-khoan-ai' },
-    update: { domainTypeId: accountDomain.id },
+    update: { domainTypeId: digitalServiceDomain.id },
     create: {
       slugVi: 'tai-khoan-ai',
       slugEn: 'ai-accounts',
@@ -274,16 +304,16 @@ async function main() {
 
   const designToolsCategory = await prisma.category.upsert({
     where: { slugVi: 'cong-cu-ban-quyen' },
-    update: { domainTypeId: accountDomain.id },
+    update: { domainTypeId: digitalServiceDomain.id, nameVi: 'Thiết Kế & Sáng Tạo', nameEn: 'Design & Creative Tools' },
     create: {
       slugVi: 'cong-cu-ban-quyen',
       slugEn: 'licensed-tools',
-      nameVi: 'Công Cụ Bản Quyền',
-      nameEn: 'Licensed Tools',
-      descriptionVi: 'Phần mềm thiết kế bản quyền: Canva, Adobe, Figma, CapCut...',
-      descriptionEn: 'Licensed design software: Canva, Adobe, Figma, CapCut...',
+      nameVi: 'Thiết Kế & Sáng Tạo',
+      nameEn: 'Design & Creative Tools',
+      descriptionVi: 'Phần mềm thiết kế bản quyền: Canva, Adobe, Figma, CapCut, Freepik...',
+      descriptionEn: 'Licensed design software: Canva, Adobe, Figma, CapCut, Freepik...',
       sortOrder: 3,
-      domainTypeId: accountDomain.id,
+      domainTypeId: digitalServiceDomain.id,
     },
   });
 
@@ -309,7 +339,7 @@ async function main() {
 
   const streamingCategory = await prisma.category.upsert({
     where: { slugVi: 'tai-khoan-streaming' },
-    update: { domainTypeId: accountDomain.id },
+    update: { domainTypeId: digitalServiceDomain.id },
     create: {
       slugVi: 'tai-khoan-streaming',
       slugEn: 'streaming-accounts',
@@ -318,13 +348,13 @@ async function main() {
       descriptionVi: 'Tài khoản Spotify, YouTube, Netflix, Disney+, Apple Music...',
       descriptionEn: 'Spotify, YouTube, Netflix, Disney+, Apple Music accounts...',
       sortOrder: 5,
-      domainTypeId: accountDomain.id,
+      domainTypeId: digitalServiceDomain.id,
     },
   });
 
   const educationCategory = await prisma.category.upsert({
     where: { slugVi: 'tai-khoan-giao-duc' },
-    update: { domainTypeId: accountDomain.id },
+    update: { domainTypeId: digitalServiceDomain.id },
     create: {
       slugVi: 'tai-khoan-giao-duc',
       slugEn: 'education-accounts',
@@ -333,13 +363,13 @@ async function main() {
       descriptionVi: 'Udemy, Duolingo, Elsa, Coursera, LinkedIn Business, Skillshare...',
       descriptionEn: 'Udemy, Duolingo, Elsa, Coursera, LinkedIn Business, Skillshare...',
       sortOrder: 6,
-      domainTypeId: accountDomain.id,
+      domainTypeId: digitalServiceDomain.id,
     },
   });
 
   const vpnCategory = await prisma.category.upsert({
     where: { slugVi: 'vpn-bao-mat' },
-    update: { domainTypeId: accountDomain.id },
+    update: { domainTypeId: digitalServiceDomain.id },
     create: {
       slugVi: 'vpn-bao-mat',
       slugEn: 'vpn-security',
@@ -348,28 +378,28 @@ async function main() {
       descriptionVi: 'NordVPN, ExpressVPN, Surfshark, Cyberghost, IP Vanish...',
       descriptionEn: 'NordVPN, ExpressVPN, Surfshark, Cyberghost, IP Vanish...',
       sortOrder: 7,
-      domainTypeId: accountDomain.id,
+      domainTypeId: digitalServiceDomain.id,
     },
   });
 
   const softwareCategory = await prisma.category.upsert({
     where: { slugVi: 'phan-mem-tien-ich' },
-    update: { domainTypeId: accountDomain.id },
+    update: { domainTypeId: digitalServiceDomain.id, nameVi: 'Phần Mềm & Lưu Trữ', nameEn: 'Software & Cloud Storage' },
     create: {
       slugVi: 'phan-mem-tien-ich',
       slugEn: 'software-utilities',
-      nameVi: 'Phần Mềm & Tiện Ích',
-      nameEn: 'Software & Utilities',
+      nameVi: 'Phần Mềm & Lưu Trữ',
+      nameEn: 'Software & Cloud Storage',
       descriptionVi: 'Google Drive, iCloud, OneDrive, Zoom, Office 365, Vietmap...',
       descriptionEn: 'Google Drive, iCloud, OneDrive, Zoom, Office 365, Vietmap...',
       sortOrder: 8,
-      domainTypeId: accountDomain.id,
+      domainTypeId: digitalServiceDomain.id,
     },
   });
 
   const licenseKeysCategory = await prisma.category.upsert({
     where: { slugVi: 'key-ban-quyen' },
-    update: { domainTypeId: accountDomain.id },
+    update: { domainTypeId: digitalServiceDomain.id },
     create: {
       slugVi: 'key-ban-quyen',
       slugEn: 'license-keys',
@@ -378,7 +408,7 @@ async function main() {
       descriptionVi: 'Key Windows 10/11 Pro, Home, Office bản quyền chính hãng',
       descriptionEn: 'Genuine Windows 10/11 Pro, Home, Office license keys',
       sortOrder: 9,
-      domainTypeId: accountDomain.id,
+      domainTypeId: digitalServiceDomain.id,
     },
   });
 
@@ -492,57 +522,80 @@ async function main() {
   }
   console.log(`✅ ${sampleSkins.length} CS2 skins created`);
 
-  // Create sample products
-  const lolAccount = await prisma.product.upsert({
-    where: { sku: 'LOL-GOLD-001' },
-    update: {},
+  // ─── Game Account Products (Tài Khoản Game category) ───
+  await prisma.product.upsert({
+    where: { sku: 'COC-001' },
+    update: { categoryId: gameAccountsCategory.id },
     create: {
-      sku: 'LOL-GOLD-001',
-      slugVi: 'tai-khoan-lol-vang',
-      slugEn: 'lol-gold-account',
-      nameVi: 'Tài Khoản LOL Vàng',
-      nameEn: 'LOL Gold Account',
-      descriptionVi: 'Tài khoản Liên Minh Huyền Thoại rank Vàng với nhiều tướng',
-      descriptionEn: 'League of Legends Gold rank account with multiple champions',
-      price: 500000,
+      sku: 'COC-001',
+      slugVi: 'tai-khoan-clash-of-clans',
+      slugEn: 'clash-of-clans-account',
+      nameVi: 'Tài Khoản Clash of Clans',
+      nameEn: 'Clash of Clans Account',
+      descriptionVi: 'Tài khoản Clash of Clans đã có Town Hall cao, quân đội mạnh, sẵn sàng chiến đấu. Giao tài khoản ngay sau khi thanh toán.',
+      descriptionEn: 'Clash of Clans account with high Town Hall, strong troops, ready to battle. Instant delivery after payment.',
+      price: 200000,
+      originalPrice: 350000,
       type: 'GAME_ACCOUNT',
       categoryId: gameAccountsCategory.id,
       status: 'ACTIVE',
+      stockCount: 15,
       gameInfo: {
-        server: 'VN',
-        rank: 'Gold',
-        level: 45,
-        champions: 25,
-        skins: 5,
+        platform: 'iOS/Android',
+        features: ['Town Hall cao', 'Quân đội mạnh', 'Nhiều tài nguyên', 'Giao ngay'],
       },
-      stockCount: 10,
     },
   });
 
-  // Create bulk products for grid verification
-  for (let i = 1; i <= 12; i++) {
-    await prisma.product.upsert({
-      where: { sku: `GAME-ACC-${i}` },
-      update: {},
-      create: {
-        sku: `GAME-ACC-${i}`,
-        slugVi: `tai-khoan-game-${i}`,
-        slugEn: `game-account-${i}`,
-        nameVi: `Tài Khoản Game Level ${i * 10 + 50}`,
-        nameEn: `Game Account Level ${i * 10 + 50}`,
-        descriptionVi: 'Full access, bảo hành trọn đời',
-        descriptionEn: 'Full access, lifetime warranty',
-        price: (i + 1) * 100000,
-        type: 'GAME_ACCOUNT',
-        categoryId: gameAccountsCategory.id,
-        status: 'ACTIVE',
-        stockCount: 1,
-        thumbnail: '/images/product-placeholder.png', // Add thumbnail
-      }
-    });
-  }
+  await prisma.product.upsert({
+    where: { sku: 'CR-001' },
+    update: { categoryId: gameAccountsCategory.id },
+    create: {
+      sku: 'CR-001',
+      slugVi: 'tai-khoan-clash-royale',
+      slugEn: 'clash-royale-account',
+      nameVi: 'Tài Khoản Clash Royale',
+      nameEn: 'Clash Royale Account',
+      descriptionVi: 'Tài khoản Clash Royale có nhiều thẻ Legendary, King Level cao. Giao tài khoản ngay sau khi thanh toán.',
+      descriptionEn: 'Clash Royale account with multiple Legendary cards, high King Level. Instant delivery after payment.',
+      price: 150000,
+      originalPrice: 280000,
+      type: 'GAME_ACCOUNT',
+      categoryId: gameAccountsCategory.id,
+      status: 'ACTIVE',
+      stockCount: 10,
+      gameInfo: {
+        platform: 'iOS/Android',
+        features: ['King Level cao', 'Nhiều thẻ Legendary', 'Deck mạnh', 'Giao ngay'],
+      },
+    },
+  });
 
-  console.log('✅ Sample products created');
+  await prisma.product.upsert({
+    where: { sku: 'EPIC-001' },
+    update: { categoryId: gameAccountsCategory.id },
+    create: {
+      sku: 'EPIC-001',
+      slugVi: 'tai-khoan-epic-games',
+      slugEn: 'epic-games-account',
+      nameVi: 'Tài Khoản Epic Games',
+      nameEn: 'Epic Games Account',
+      descriptionVi: 'Tài khoản Epic Games có nhiều game bản quyền (Fortnite, GTA V, RDR2...). Đăng nhập và chơi ngay.',
+      descriptionEn: 'Epic Games account with multiple premium games (Fortnite, GTA V, RDR2...). Login and play instantly.',
+      price: 100000,
+      originalPrice: 200000,
+      type: 'GAME_ACCOUNT',
+      categoryId: gameAccountsCategory.id,
+      status: 'ACTIVE',
+      stockCount: 20,
+      gameInfo: {
+        platform: 'PC',
+        features: ['Nhiều game bản quyền', 'Fortnite, GTA V, RDR2...', 'Đăng nhập chơi ngay'],
+      },
+    },
+  });
+
+  console.log('✅ 3 game account products created (COC, CR, Epic Games)');
 
   // ─── AI Products from Divine Shop ───
   const aiProducts = [
@@ -824,18 +877,13 @@ async function main() {
   console.log(`✅ ${educationProducts.length} Education products created`);
 
   // ─── AI & Productivity Products (EmpireTech data - additions) ───
+  // NOTE: Products are now correctly categorized. Removed non-AI items to proper categories below.
   const aiExtraProducts = [
     { sku: 'GPT-UPGRADE-CC', slugVi: 'gpt-nang-cap-chinh-chu', slugEn: 'gpt-upgrade-owner', nameVi: 'GPT nâng cấp chính chủ', nameEn: 'GPT Upgrade Owner', price: 390000, originalPrice: null, planType: 'upgrade', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Nâng cấp GPT chính chủ', '1 tháng'] },
     { sku: 'GRAMMARLY-AI', slugVi: 'grammarly-cap-san-co-ai', slugEn: 'grammarly-premade-ai', nameVi: 'Grammarly cấp sẵn (Có AI)', nameEn: 'Grammarly Pre-made (with AI)', price: 149000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Grammarly Premium + AI', 'Kiểm tra ngữ pháp', 'Viết lại với AI', '12 tháng'] },
     { sku: 'QUILLBOT-PREMIUM', slugVi: 'quillbot-premium-cap-san', slugEn: 'quillbot-premium-premade', nameVi: 'Quillbot Premium cấp sẵn', nameEn: 'QuillBot Premium Pre-made', price: 110000, originalPrice: 150000, planType: 'shared', planNameVi: '6T/12T', planNameEn: '6M/12M', features: ['QuillBot Premium', 'Paraphrase không giới hạn', '6 tháng hoặc 12 tháng'] },
-    { sku: 'NOTION-EDU', slugVi: 'notion-edu-chinh-chu', slugEn: 'notion-edu-owner', nameVi: 'Notion Edu chính chủ', nameEn: 'Notion Edu Owner', price: 330000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Notion Edu chính chủ', 'Vĩnh viễn'] },
     { sku: 'GEMINI-ADVANCED', slugVi: 'gemini-ai-advanced-add-mail', slugEn: 'gemini-ai-advanced-add-mail', nameVi: 'Gemini AI Advanced add mail chính chủ', nameEn: 'Gemini AI Advanced Add Mail Owner', price: 200000, originalPrice: null, planType: 'upgrade', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Gemini AI Advanced', 'Add mail chính chủ', '12 tháng'] },
-    { sku: 'CHEGG-CC', slugVi: 'chegg-chinh-chu', slugEn: 'chegg-owner', nameVi: 'Chegg chính chủ', nameEn: 'Chegg Owner', price: 250000, originalPrice: null, planType: 'private', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Chegg chính chủ', 'Giải bài tập online', '1 tháng'] },
-    { sku: 'QUIZIZZ-PREMIUM', slugVi: 'quizizz-premium-chinh-chu', slugEn: 'quizizz-premium-owner', nameVi: 'Quizizz Premium chính chủ', nameEn: 'Quizizz Premium Owner', price: 300000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Quizizz Premium chính chủ', '12 tháng'] },
-    { sku: 'TRADINGVIEW-PREMIUM', slugVi: 'tradingview-premium-chinh-chu', slugEn: 'tradingview-premium-owner', nameVi: 'Tradingview Premium chính chủ (3 gói)', nameEn: 'TradingView Premium Owner (3 tiers)', price: 160000, originalPrice: 180000, planType: 'private', planNameVi: '1T (Essential/Plus)', planNameEn: '1M (Essential/Plus)', features: ['TradingView Premium chính chủ', '3 gói: Essential, Plus, Premium', '1 tháng'] },
     { sku: 'POE-UPGRADE', slugVi: 'poe-nang-chinh-chu', slugEn: 'poe-upgrade-owner', nameVi: 'Poe nâng chính chủ', nameEn: 'Poe Upgrade Owner', price: 360000, originalPrice: null, planType: 'upgrade', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Poe nâng cấp chính chủ', 'Truy cập GPT-4, Claude, Gemini', '1 tháng'] },
-    { sku: 'PORNHUB-PREMIUM', slugVi: 'pornhub-premium-cap-san', slugEn: 'pornhub-premium-premade', nameVi: 'Pornhub Premium cấp sẵn', nameEn: 'Pornhub Premium Pre-made', price: 149000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Pornhub Premium', '12 tháng'] },
-    { sku: 'GALAXY-VIP', slugVi: 'galaxy-vip-cap-san', slugEn: 'galaxy-vip-premade', nameVi: 'Galaxy VIP cấp sẵn', nameEn: 'Galaxy VIP Pre-made', price: 200000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Galaxy VIP', '12 tháng'] },
   ];
 
   for (const ai of aiExtraProducts) {
@@ -2214,6 +2262,8 @@ async function main() {
 
 
   // Create Sample Orders
+  // Look up COC product for use in sample orders
+  const cocProduct = await prisma.product.findUniqueOrThrow({ where: { sku: 'COC-001' } });
   // Create Sample Orders
   const order1 = await prisma.order.upsert({
     where: { orderNumber: 'ORD-TEST-001' },
@@ -2227,12 +2277,12 @@ async function main() {
       customerEmail: admin.email,
       items: {
         create: {
-          productId: lolAccount.id,
-          unitPrice: 500000,
-          totalPrice: 500000,
+          productId: cocProduct.id,
+          unitPrice: 200000,
+          totalPrice: 200000,
           quantity: 1,
-          productName: lolAccount.nameVi,
-          productSku: lolAccount.sku,
+          productName: cocProduct.nameVi,
+          productSku: cocProduct.sku,
         }
       }
     }
@@ -2250,7 +2300,7 @@ async function main() {
       customerEmail: user1.email,
       items: {
         create: {
-          productId: lolAccount.id,
+          productId: cocProduct.id,
           unitPrice: 200000,
           totalPrice: 200000,
           quantity: 1,
@@ -2293,7 +2343,7 @@ async function main() {
           customerEmail: user.email,
           items: {
             create: {
-              productId: lolAccount.id,
+              productId: cocProduct.id,
               unitPrice: 100000,
               totalPrice: 100000,
               quantity: 1,
@@ -2344,6 +2394,445 @@ async function main() {
     }
   });
   console.log('✅ Sample withdraw requests created');
+
+  // ─── RELOCATED PRODUCTS: Move misplaced items to correct categories ───
+  const relocatedToStreaming = [
+    { sku: 'PORNHUB-PREMIUM', slugVi: 'pornhub-premium-cap-san', slugEn: 'pornhub-premium-premade', nameVi: 'Pornhub Premium cấp sẵn', nameEn: 'Pornhub Premium Pre-made', price: 149000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Pornhub Premium', '12 tháng'] },
+    { sku: 'GALAXY-VIP', slugVi: 'galaxy-vip-cap-san', slugEn: 'galaxy-vip-premade', nameVi: 'Galaxy VIP cấp sẵn', nameEn: 'Galaxy VIP Pre-made', price: 200000, originalPrice: null, planType: 'shared', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Galaxy VIP', '12 tháng'] },
+  ];
+  for (const sp of relocatedToStreaming) {
+    await prisma.product.upsert({
+      where: { sku: sp.sku },
+      update: { categoryId: streamingCategory.id, price: sp.price },
+      create: {
+        sku: sp.sku, slugVi: sp.slugVi, slugEn: sp.slugEn, nameVi: sp.nameVi, nameEn: sp.nameEn,
+        ...generateSEO(sp), price: sp.price, originalPrice: sp.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: streamingCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: sp.planType, planNameVi: sp.planNameVi, planNameEn: sp.planNameEn,
+        gameInfo: { features: sp.features },
+      },
+    });
+  }
+  console.log('✅ Relocated Pornhub, Galaxy VIP → streaming-accounts');
+
+  const relocatedToSoftware = [
+    { sku: 'TRADINGVIEW-PREMIUM', slugVi: 'tradingview-premium-chinh-chu', slugEn: 'tradingview-premium-owner', nameVi: 'Tradingview Premium chính chủ (3 gói)', nameEn: 'TradingView Premium Owner (3 tiers)', price: 160000, originalPrice: 180000, planType: 'private', planNameVi: '1T (Essential/Plus)', planNameEn: '1M (Essential/Plus)', features: ['TradingView Premium chính chủ', '3 gói: Essential, Plus, Premium', '1 tháng'] },
+  ];
+  for (const sw of relocatedToSoftware) {
+    await prisma.product.upsert({
+      where: { sku: sw.sku },
+      update: { categoryId: softwareCategory.id, price: sw.price },
+      create: {
+        sku: sw.sku, slugVi: sw.slugVi, slugEn: sw.slugEn, nameVi: sw.nameVi, nameEn: sw.nameEn,
+        ...generateSEO(sw), price: sw.price, originalPrice: sw.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: softwareCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: sw.planType, planNameVi: sw.planNameVi, planNameEn: sw.planNameEn,
+        gameInfo: { features: sw.features },
+      },
+    });
+  }
+  console.log('✅ Relocated TradingView → software-utilities');
+
+  const relocatedToEducation = [
+    { sku: 'CHEGG-CC', slugVi: 'chegg-chinh-chu', slugEn: 'chegg-owner', nameVi: 'Chegg chính chủ', nameEn: 'Chegg Owner', price: 250000, originalPrice: null, planType: 'private', planNameVi: '1 tháng', planNameEn: '1 Month', features: ['Chegg chính chủ', 'Giải bài tập online', '1 tháng'] },
+    { sku: 'QUIZIZZ-PREMIUM', slugVi: 'quizizz-premium-chinh-chu', slugEn: 'quizizz-premium-owner', nameVi: 'Quizizz Premium chính chủ', nameEn: 'Quizizz Premium Owner', price: 300000, originalPrice: null, planType: 'private', planNameVi: '12 tháng', planNameEn: '12 Months', features: ['Quizizz Premium chính chủ', '12 tháng'] },
+    { sku: 'NOTION-EDU', slugVi: 'notion-edu-chinh-chu', slugEn: 'notion-edu-owner', nameVi: 'Notion Edu chính chủ', nameEn: 'Notion Edu Owner', price: 330000, originalPrice: null, planType: 'private', planNameVi: 'Vĩnh viễn', planNameEn: 'Lifetime', features: ['Notion Edu chính chủ', 'Vĩnh viễn'] },
+  ];
+  for (const ed of relocatedToEducation) {
+    await prisma.product.upsert({
+      where: { sku: ed.sku },
+      update: { categoryId: educationCategory.id, price: ed.price },
+      create: {
+        sku: ed.sku, slugVi: ed.slugVi, slugEn: ed.slugEn, nameVi: ed.nameVi, nameEn: ed.nameEn,
+        ...generateSEO(ed), price: ed.price, originalPrice: ed.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: educationCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: ed.planType, planNameVi: ed.planNameVi, planNameEn: ed.planNameEn,
+        gameInfo: { features: ed.features },
+      },
+    });
+  }
+  console.log('✅ Relocated Chegg, Quizizz, Notion Edu → education-accounts');
+
+  // ─── GIFTCARD DOMAIN: Deactivated — Steam Wallet moved to SERVICE ───
+  const giftcardDomain = await prisma.domainType.upsert({
+    where: { code: 'GIFTCARD' },
+    update: { isActive: false },
+    create: {
+      code: 'GIFTCARD',
+      slugVi: 'gift-card',
+      slugEn: 'gift-cards',
+      nameVi: 'Gift Card',
+      nameEn: 'Gift Cards',
+      description: 'Steam Wallet, Google Play, iTunes, Xbox, PlayStation gift cards - auto delivery',
+      icon: '🎁',
+      sortOrder: 5,
+      isActive: false,
+    },
+  });
+  console.log('✅ GIFTCARD domain deactivated (Steam Wallet moved to SERVICE)');
+
+  // Gift Card Categories
+  const giftcardCategoryDefs = [
+    { slugVi: 'steam-wallet', slugEn: 'steam-wallet', nameVi: 'Steam Wallet Card', nameEn: 'Steam Wallet Card', descVi: 'Mã nạp ví Steam đa quốc gia — giao code tự động', descEn: 'Multi-region Steam Wallet codes — auto delivery', sortOrder: 1, domainId: serviceDomain.id },
+    { slugVi: 'google-play-card', slugEn: 'google-play-card', nameVi: 'Google Play Card', nameEn: 'Google Play Card', descVi: 'Gift card Google Play — nạp app, game, đăng ký', descEn: 'Google Play gift cards — apps, games, subscriptions', sortOrder: 2, domainId: giftcardDomain.id },
+    { slugVi: 'itunes-apple-card', slugEn: 'itunes-apple-card', nameVi: 'iTunes / Apple Card', nameEn: 'iTunes / Apple Card', descVi: 'Gift card iTunes/Apple — App Store, Apple Music, iCloud', descEn: 'iTunes/Apple gift cards — App Store, Music, iCloud', sortOrder: 3, domainId: giftcardDomain.id },
+    { slugVi: 'xbox-playstation-card', slugEn: 'xbox-playstation-card', nameVi: 'Xbox / PlayStation Card', nameEn: 'Xbox / PlayStation Card', descVi: 'Gift card Xbox Live, PlayStation Store', descEn: 'Xbox Live, PlayStation Store gift cards', sortOrder: 4, domainId: giftcardDomain.id },
+    { slugVi: 'garena-card', slugEn: 'garena-card', nameVi: 'Garena Card', nameEn: 'Garena Card', descVi: 'Gift card Garena — Liên Quân, Free Fire', descEn: 'Garena gift cards — AOV, Free Fire', sortOrder: 5, domainId: giftcardDomain.id },
+    { slugVi: 'gift-card-khac', slugEn: 'other-gift-cards', nameVi: 'Gift Card Khác', nameEn: 'Other Gift Cards', descVi: 'Roblox, Razer Gold, Nintendo eShop, Amazon...', descEn: 'Roblox, Razer Gold, Nintendo eShop, Amazon...', sortOrder: 6, domainId: giftcardDomain.id },
+  ];
+
+  const giftcardCategories: Record<string, any> = {};
+  for (const cat of giftcardCategoryDefs) {
+    giftcardCategories[cat.slugEn] = await prisma.category.upsert({
+      where: { slugVi: cat.slugVi },
+      update: { domainTypeId: cat.domainId, nameVi: cat.nameVi, nameEn: cat.nameEn },
+      create: {
+        slugVi: cat.slugVi, slugEn: cat.slugEn, nameVi: cat.nameVi, nameEn: cat.nameEn,
+        descriptionVi: cat.descVi, descriptionEn: cat.descEn,
+        sortOrder: cat.sortOrder, domainTypeId: cat.domainId,
+      },
+    });
+  }
+  console.log('✅ Gift Card categories created (Steam Wallet → SERVICE, others → hidden GIFTCARD)');
+
+  // ─── Steam Wallet Card Products (from user reference image) ───
+  const steamWalletProducts = [
+    { sku: 'STEAM-HKD-50', nameVi: 'HKD Steam Wallet Card 50 HKD', nameEn: 'Steam Wallet HKD $50', price: 185000, region: 'HKD' },
+    { sku: 'STEAM-HKD-100', nameVi: 'HKD Steam Wallet Card 100 HKD', nameEn: 'Steam Wallet HKD $100', price: 349000, region: 'HKD' },
+    { sku: 'STEAM-USD-5', nameVi: 'USD Steam Wallet Card 5$', nameEn: 'Steam Wallet USD $5', price: 139000, region: 'USD' },
+    { sku: 'STEAM-USD-10', nameVi: 'USD Steam Wallet Card 10$', nameEn: 'Steam Wallet USD $10', price: 269000, region: 'USD' },
+    { sku: 'STEAM-USD-20', nameVi: 'USD Steam Wallet Card Sẵn 20$', nameEn: 'Steam Wallet USD $20', price: 509000, region: 'USD' },
+    { sku: 'STEAM-USD-50', nameVi: 'USD Steam Wallet Card 50$', nameEn: 'Steam Wallet USD $50', price: 1269000, region: 'USD' },
+    { sku: 'STEAM-EUR-5', nameVi: 'Euro Steam Wallet Gift Card 5€', nameEn: 'Steam Wallet EUR €5', price: 155000, region: 'EUR' },
+    { sku: 'STEAM-EUR-10', nameVi: 'Euro Steam Wallet Gift Card 10€', nameEn: 'Steam Wallet EUR €10', price: 289000, region: 'EUR' },
+    { sku: 'STEAM-EUR-20', nameVi: 'Euro Steam Wallet Gift Card 20€', nameEn: 'Steam Wallet EUR €20', price: 559000, region: 'EUR' },
+    { sku: 'STEAM-EUR-50', nameVi: 'Euro Steam Wallet Gift Card 50€', nameEn: 'Steam Wallet EUR €50', price: 1389000, region: 'EUR' },
+    { sku: 'STEAM-VND-100K', nameVi: 'VND Steam Wallet Việt Nam 100K', nameEn: 'Steam Wallet VND 100K', price: 109000, region: 'VND' },
+    { sku: 'STEAM-VND-200K', nameVi: 'VND Steam Wallet Việt Nam 200K', nameEn: 'Steam Wallet VND 200K', price: 209000, region: 'VND' },
+    { sku: 'STEAM-VND-500K', nameVi: 'VND Steam Wallet Việt Nam 500K', nameEn: 'Steam Wallet VND 500K', price: 519000, region: 'VND' },
+    { sku: 'STEAM-THB-100', nameVi: 'THB Steam Wallet Gift Card 100 THB', nameEn: 'Steam Wallet THB ฿100', price: 89000, region: 'THB' },
+    { sku: 'STEAM-MYR-10', nameVi: 'MYR Steam Wallet Card 10 MYR', nameEn: 'Steam Wallet MYR RM10', price: 65000, region: 'MYR' },
+    { sku: 'STEAM-TWD-150', nameVi: 'TWD Steam Wallet Card 150 TWD', nameEn: 'Steam Wallet TWD NT$150', price: 139000, region: 'TWD' },
+    { sku: 'STEAM-JPY-1000', nameVi: 'JPY Steam Wallet Gift Card 1000 ¥', nameEn: 'Steam Wallet JPY ¥1000', price: 189000, region: 'JPY' },
+    { sku: 'STEAM-IDR-50K', nameVi: 'IDR Steam Wallet Gift Card 50K', nameEn: 'Steam Wallet IDR 50K', price: 89000, region: 'IDR' },
+    { sku: 'STEAM-PHP-100', nameVi: 'PHP Steam Wallet Gift Card 100₱', nameEn: 'Steam Wallet PHP ₱100', price: 55000, region: 'PHP' },
+    { sku: 'STEAM-SGD-5', nameVi: 'SGD Steam Wallet Gift Card 5 SGD', nameEn: 'Steam Wallet SGD $5', price: 109000, region: 'SGD' },
+    { sku: 'STEAM-KRW-5000', nameVi: 'KRW Steam Wallet Gift Card 5000₩', nameEn: 'Steam Wallet KRW ₩5000', price: 109000, region: 'KRW' },
+    { sku: 'STEAM-INR-110', nameVi: 'INR Steam Wallet Gift Card India 110₹', nameEn: 'Steam Wallet INR ₹110', price: 45000, region: 'INR' },
+    { sku: 'STEAM-GBP-5', nameVi: 'GBP Steam Wallet Gift Card £5', nameEn: 'Steam Wallet GBP £5', price: 179000, region: 'GBP' },
+    { sku: 'STEAM-CAD-5', nameVi: 'CAD Steam Wallet Gift Card C$5', nameEn: 'Steam Wallet CAD C$5', price: 109000, region: 'CAD' },
+    { sku: 'STEAM-AUD-5', nameVi: 'AUD Steam Wallet Gift Card A$5', nameEn: 'Steam Wallet AUD A$5', price: 99000, region: 'AUD' },
+    { sku: 'STEAM-CHUYEN-VUNG', nameVi: 'Hỗ trợ chuyển vùng tài khoản Steam', nameEn: 'Steam Account Region Transfer', price: 49000, region: 'SERVICE' },
+  ];
+
+  for (const sw of steamWalletProducts) {
+    const slugVi = sw.nameVi.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g, '-').replace(/-+$/, '');
+    const slugEn = sw.nameEn.toLowerCase().replace(/[^a-z0-9$€£¥₩₹₱฿]+/g, '-').replace(/-+$/, '');
+    await prisma.product.upsert({
+      where: { sku: sw.sku },
+      update: { price: sw.price, categoryId: giftcardCategories['steam-wallet'].id },
+      create: {
+        sku: sw.sku, slugVi, slugEn, nameVi: sw.nameVi, nameEn: sw.nameEn,
+        descriptionVi: `${sw.nameVi} — Giao code tự động. Cần mua gói nào, nhập số lượng tại DailyAcc247.`,
+        descriptionEn: `${sw.nameEn} — Auto code delivery. Select quantity at DailyAcc247.`,
+        price: sw.price, type: 'GAME_ACCOUNT',
+        categoryId: giftcardCategories['steam-wallet'].id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: 'code', planNameVi: 'Code tự động', planNameEn: 'Auto Code',
+        gameInfo: { region: sw.region, features: ['Giao code tự động', 'Có thể sử dụng tải game ngay'] },
+      },
+    });
+  }
+  console.log(`✅ ${steamWalletProducts.length} Steam Wallet products created`);
+
+  // ─── DEACTIVATE separate CD Key category (CD Keys are now plans within each game) ───
+  await prisma.category.upsert({
+    where: { slugVi: 'game-steam-key' },
+    update: { isActive: false },
+    create: {
+      slugVi: 'game-steam-key',
+      slugEn: 'game-steam-keys',
+      nameVi: 'CD Key Game Steam',
+      nameEn: 'Steam Game CD Keys',
+      descriptionVi: 'Đã gộp vào từng game — xem trong Tài Khoản Game',
+      descriptionEn: 'Merged into individual games — see Game Accounts',
+      sortOrder: 99,
+      domainTypeId: serviceDomain.id,
+      isActive: false,
+    },
+  });
+  console.log('✅ Game Steam Keys category deactivated (merged into game plans)');
+
+  // ─── ADD CD KEY PLAN TO ALL EXISTING STEAM GAMES ───
+  // Find all Steam game products (in steam-* categories) that have children but no CD Key plan
+  const steamGameParents = await prisma.product.findMany({
+    where: {
+      parentProductId: null,
+      category: { slugVi: { startsWith: 'steam-' } },
+      children: { some: {} },
+    },
+    include: {
+      children: { select: { planType: true } },
+    },
+  });
+
+  let cdkeyCreatedCount = 0;
+  for (const parent of steamGameParents) {
+    const hasCdkey = parent.children.some(
+      (c: any) => c.planType === 'cdkey' || c.planType === 'CDKEY'
+    );
+    if (hasCdkey) continue;
+
+    // CD Key price = ~1.5x the parent product price (close to Steam original price)
+    const cdkeyPrice = Math.round(Number(parent.price) * 1.5 / 1000) * 1000; // Round to nearest 1000 VND
+    const parentSlug = parent.slugVi || '';
+    const parentSku = parent.sku || '';
+
+    await prisma.product.upsert({
+      where: { slugVi: `${parentSlug}-cd-key` },
+      update: {
+        price: cdkeyPrice,
+        planPrice: cdkeyPrice,
+        parent: { connect: { id: parent.id } },
+        status: 'ACTIVE',
+      },
+      create: {
+        sku: `${parentSku}-CDKEY`,
+        slugVi: `${parentSlug}-cd-key`,
+        slugEn: `${parent.slugEn || parentSlug}-cd-key`,
+        nameVi: `${parent.nameVi} - CD Key Chính Hãng`,
+        nameEn: `${parent.nameEn || parent.nameVi} - Official CD Key`,
+        descriptionVi: 'Key game Steam chính hãng — tự kích hoạt (redeem) vào tài khoản Steam chính chủ của bạn',
+        descriptionEn: 'Genuine Steam CD Key — redeem directly to your own Steam account',
+        price: cdkeyPrice,
+        planPrice: cdkeyPrice,
+        type: 'GAME_ACCOUNT',
+        category: { connect: { id: parent.categoryId } },
+        status: 'ACTIVE',
+        stockCount: 20,
+        parent: { connect: { id: parent.id } },
+        planType: 'CDKEY',
+        planNameVi: 'CD Key (Chính hãng Steam)',
+        planNameEn: 'CD Key (Official Steam)',
+        thumbnail: parent.thumbnail || '',
+      },
+    });
+    cdkeyCreatedCount++;
+  }
+  console.log(`✅ ${cdkeyCreatedCount} CD Key plans added to existing Steam games`);
+
+  // ─── SOCIAL MEDIA: Tách categories riêng + Recovery ───
+  // Update existing social-services to be Facebook-focused
+  await prisma.category.update({
+    where: { slugVi: 'dich-vu-mxh' },
+    data: {
+      nameVi: 'Dịch Vụ Facebook',
+      nameEn: 'Facebook Services',
+      descriptionVi: 'Tăng Like, Follow, Comment, Share, Member Group. Lấy lại acc, kháng page, rip acc.',
+      descriptionEn: 'Boost likes, follows, comments, shares. Account recovery, page appeal, account takedown.',
+      domainTypeId: socialServiceDomain.id,
+    },
+  });
+
+  const tiktokCategory = await prisma.category.upsert({
+    where: { slugVi: 'dich-vu-tiktok' },
+    update: { domainTypeId: socialServiceDomain.id },
+    create: {
+      slugVi: 'dich-vu-tiktok',
+      slugEn: 'tiktok-services',
+      nameVi: 'Dịch Vụ TikTok',
+      nameEn: 'TikTok Services',
+      descriptionVi: 'Tăng Follow, Like, View, Comment TikTok',
+      descriptionEn: 'Boost TikTok follows, likes, views, comments',
+      sortOrder: 4,
+      domainTypeId: socialServiceDomain.id,
+    },
+  });
+
+  const instagramCategory = await prisma.category.upsert({
+    where: { slugVi: 'dich-vu-instagram' },
+    update: { domainTypeId: socialServiceDomain.id },
+    create: {
+      slugVi: 'dich-vu-instagram',
+      slugEn: 'instagram-services',
+      nameVi: 'Dịch Vụ Instagram',
+      nameEn: 'Instagram Services',
+      descriptionVi: 'Tăng Follow, Like, View, Comment Instagram',
+      descriptionEn: 'Boost Instagram follows, likes, views, comments',
+      sortOrder: 5,
+      domainTypeId: socialServiceDomain.id,
+    },
+  });
+
+  const socialRecoveryCategory = await prisma.category.upsert({
+    where: { slugVi: 'khang-tai-khoan-mxh' },
+    update: { domainTypeId: socialServiceDomain.id },
+    create: {
+      slugVi: 'khang-tai-khoan-mxh',
+      slugEn: 'social-account-recovery',
+      nameVi: 'Kháng & Lấy Lại Tài Khoản',
+      nameEn: 'Account Recovery & Appeal',
+      descriptionVi: 'Lấy lại acc Facebook, kháng page, rip acc, kháng checkpoint — FB, TikTok, Instagram',
+      descriptionEn: 'Facebook account recovery, page appeal, account takedown — FB, TikTok, Instagram',
+      sortOrder: 6,
+      domainTypeId: socialServiceDomain.id,
+    },
+  });
+  console.log('✅ Social media categories created (FB, TikTok, IG, Recovery)');
+
+  // ─── Social Media Service Products (Facebook) ───
+  const fbServices = [
+    { sku: 'FB-LIKE-PAGE', nameVi: 'Tăng Like Page Facebook', nameEn: 'Facebook Page Likes', price: 50000, features: ['Tăng Like Page', 'Like thật, profile Việt Nam', 'Số lượng tùy chọn'] },
+    { sku: 'FB-FOLLOW', nameVi: 'Tăng Follow Facebook cá nhân', nameEn: 'Facebook Personal Followers', price: 30000, features: ['Tăng Follow profile', 'Follow thật, ổn định'] },
+    { sku: 'FB-LIKE-POST', nameVi: 'Tăng Like bài viết Facebook', nameEn: 'Facebook Post Likes', price: 20000, features: ['Like bài viết', 'Like emotion tùy chọn'] },
+    { sku: 'FB-COMMENT', nameVi: 'Tăng Comment Facebook', nameEn: 'Facebook Comments', price: 50000, features: ['Comment bài viết', 'Nội dung tùy chỉnh'] },
+    { sku: 'FB-SHARE', nameVi: 'Tăng Share bài viết Facebook', nameEn: 'Facebook Post Shares', price: 30000, features: ['Share bài viết', 'Share public'] },
+    { sku: 'FB-MEMBER-GROUP', nameVi: 'Tăng Member Group Facebook', nameEn: 'Facebook Group Members', price: 40000, features: ['Thêm member vào group', 'Member thật, Việt Nam'] },
+    { sku: 'FB-RECOVERY', nameVi: 'Lấy lại tài khoản Facebook bị khóa', nameEn: 'Facebook Account Recovery', price: 500000, features: ['Lấy lại acc bị khóa/checkpoint', 'Xử lý thủ công chuyên nghiệp'] },
+    { sku: 'FB-RIP-ACC', nameVi: 'Rip acc Facebook', nameEn: 'Facebook Account Takedown', price: 300000, features: ['Rip tài khoản Facebook', 'Xử lý bởi chuyên gia'] },
+    { sku: 'FB-KHANG-PAGE', nameVi: 'Kháng Page Facebook bị hạn chế', nameEn: 'Facebook Page Appeal', price: 800000, features: ['Kháng page bị hạn chế/vô hiệu', 'Xử lý chuyên nghiệp'] },
+  ];
+
+  for (const fb of fbServices) {
+    const slugVi = fb.nameVi.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g, '-').replace(/-+$/, '');
+    const slugEn = fb.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
+    const catId = ['FB-RECOVERY', 'FB-RIP-ACC', 'FB-KHANG-PAGE'].includes(fb.sku)
+      ? socialRecoveryCategory.id
+      : socialCategory.id;
+    await prisma.product.upsert({
+      where: { sku: fb.sku },
+      update: { price: fb.price, categoryId: catId },
+      create: {
+        sku: fb.sku, slugVi, slugEn, nameVi: fb.nameVi, nameEn: fb.nameEn,
+        descriptionVi: fb.features.join('. ') + '.',
+        descriptionEn: fb.features.join('. ') + '.',
+        price: fb.price, type: 'GAME_ACCOUNT',
+        categoryId: catId, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: 'service', planNameVi: 'Dịch vụ', planNameEn: 'Service',
+        gameInfo: { features: fb.features },
+      },
+    });
+  }
+
+  // TikTok services
+  const ttServices = [
+    { sku: 'TT-FOLLOW', nameVi: 'Tăng Follow TikTok', nameEn: 'TikTok Followers', price: 30000, features: ['Tăng Follow TikTok', 'Follow thật, ổn định'] },
+    { sku: 'TT-LIKE', nameVi: 'Tăng Like TikTok', nameEn: 'TikTok Likes', price: 20000, features: ['Like video TikTok', 'Like thật'] },
+    { sku: 'TT-VIEW', nameVi: 'Tăng View TikTok', nameEn: 'TikTok Views', price: 10000, features: ['Tăng view video', 'View thật'] },
+    { sku: 'TT-COMMENT', nameVi: 'Tăng Comment TikTok', nameEn: 'TikTok Comments', price: 50000, features: ['Comment video', 'Nội dung tùy chỉnh'] },
+  ];
+  for (const tt of ttServices) {
+    const slugVi = tt.nameVi.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g, '-').replace(/-+$/, '');
+    const slugEn = tt.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
+    await prisma.product.upsert({
+      where: { sku: tt.sku },
+      update: { price: tt.price, categoryId: tiktokCategory.id },
+      create: {
+        sku: tt.sku, slugVi, slugEn, nameVi: tt.nameVi, nameEn: tt.nameEn,
+        descriptionVi: tt.features.join('. ') + '.', descriptionEn: tt.features.join('. ') + '.',
+        price: tt.price, type: 'GAME_ACCOUNT',
+        categoryId: tiktokCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: 'service', planNameVi: 'Dịch vụ', planNameEn: 'Service',
+        gameInfo: { features: tt.features },
+      },
+    });
+  }
+
+  // Instagram services
+  const igServices = [
+    { sku: 'IG-FOLLOW', nameVi: 'Tăng Follow Instagram', nameEn: 'Instagram Followers', price: 30000, features: ['Tăng Follow Instagram', 'Follow thật, ổn định'] },
+    { sku: 'IG-LIKE', nameVi: 'Tăng Like Instagram', nameEn: 'Instagram Likes', price: 20000, features: ['Like bài đăng Instagram', 'Like thật'] },
+    { sku: 'IG-VIEW', nameVi: 'Tăng View Reels Instagram', nameEn: 'Instagram Reels Views', price: 10000, features: ['Tăng view Reels', 'View thật'] },
+    { sku: 'IG-COMMENT', nameVi: 'Tăng Comment Instagram', nameEn: 'Instagram Comments', price: 50000, features: ['Comment bài đăng', 'Nội dung tùy chỉnh'] },
+  ];
+  for (const ig of igServices) {
+    const slugVi = ig.nameVi.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g, '-').replace(/-+$/, '');
+    const slugEn = ig.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
+    await prisma.product.upsert({
+      where: { sku: ig.sku },
+      update: { price: ig.price, categoryId: instagramCategory.id },
+      create: {
+        sku: ig.sku, slugVi, slugEn, nameVi: ig.nameVi, nameEn: ig.nameEn,
+        descriptionVi: ig.features.join('. ') + '.', descriptionEn: ig.features.join('. ') + '.',
+        price: ig.price, type: 'GAME_ACCOUNT',
+        categoryId: instagramCategory.id, status: 'ACTIVE', stockCount: 99,
+        thumbnail: '', planType: 'service', planNameVi: 'Dịch vụ', planNameEn: 'Service',
+        gameInfo: { features: ig.features },
+      },
+    });
+  }
+  console.log('✅ Social media service products created (FB 9 + TT 4 + IG 4)');
+
+  // ─── CS2 Boosting Services ───
+  const cs2BoostingServices = [
+    {
+      slugVi: 'cay-armory-pass-cs2', slugEn: 'cs2-armory-pass-boost',
+      nameVi: 'Cày Armory Pass CS2', nameEn: 'CS2 Armory Pass Boost',
+      gameCode: 'CS2-ARMORY', image: '',
+      categoryId: boostingCategory.id,
+      pricingOptions: [
+        { id: 'ap1', name: '10 Stars', price: 100000 },
+        { id: 'ap2', name: '25 Stars', price: 200000 },
+        { id: 'ap3', name: '50 Stars', price: 350000 },
+        { id: 'ap4', name: 'Full Pass', price: 600000 },
+      ],
+      instructionsVi: 'Nhập tài khoản Steam, mật khẩu, và 3 mã Steam Guard',
+      instructionsEn: 'Enter Steam account, password, and 3 Steam Guard codes',
+      descriptionVi: 'Dịch vụ cày Armory Pass CS2 chuyên nghiệp. Cày đủ Stars để mở thưởng.',
+      descriptionEn: 'Professional CS2 Armory Pass boosting. Earn Stars to unlock rewards.',
+    },
+    {
+      slugVi: 'cay-level-acc-cs2-badge', slugEn: 'cs2-account-level-badge',
+      nameVi: 'Cày Level Acc CS2 / Lấy Badge', nameEn: 'CS2 Account Level / Badge Boost',
+      gameCode: 'CS2-LEVEL', image: '',
+      categoryId: boostingCategory.id,
+      pricingOptions: [
+        { id: 'lv1', name: 'Lên Level 10', price: 150000 },
+        { id: 'lv2', name: 'Lên Level 20', price: 250000 },
+        { id: 'lv3', name: 'Lên Level 40', price: 500000 },
+        { id: 'lv4', name: 'Lấy Service Medal (Badge)', price: 400000 },
+      ],
+      instructionsVi: 'Nhập tài khoản Steam, mật khẩu, và 3 mã Steam Guard',
+      instructionsEn: 'Enter Steam account, password, and 3 Steam Guard codes',
+      descriptionVi: 'Cày level tài khoản CS2, lấy Service Medal và Badge năm.',
+      descriptionEn: 'Level up CS2 account, earn Service Medal and yearly Badge.',
+    },
+    {
+      slugVi: 'cay-coin-cs2', slugEn: 'cs2-coin-boost',
+      nameVi: 'Cày Coin & Points CS2', nameEn: 'CS2 Coin & Points Boost',
+      gameCode: 'CS2-COIN', image: '',
+      categoryId: boostingCategory.id,
+      pricingOptions: [
+        { id: 'c1', name: '5000 Coins', price: 100000 },
+        { id: 'c2', name: '10000 Coins', price: 180000 },
+        { id: 'c3', name: '25000 Coins', price: 400000 },
+      ],
+      instructionsVi: 'Nhập tài khoản Steam, mật khẩu, và 3 mã Steam Guard',
+      instructionsEn: 'Enter Steam account, password, and 3 Steam Guard codes',
+      descriptionVi: 'Cày coin CS2 để mua items và nâng cấp trong Armory.',
+      descriptionEn: 'Farm CS2 coins for purchasing items and Armory upgrades.',
+    },
+  ];
+
+  for (const svc of cs2BoostingServices) {
+    await prisma.gameTopupService.upsert({
+      where: { slugVi: svc.slugVi },
+      update: {
+        nameVi: svc.nameVi, nameEn: svc.nameEn,
+        pricingOptions: svc.pricingOptions as any,
+        categoryId: svc.categoryId,
+      },
+      create: {
+        slugVi: svc.slugVi, slugEn: svc.slugEn,
+        nameVi: svc.nameVi, nameEn: svc.nameEn,
+        gameCode: svc.gameCode, image: svc.image,
+        pricingOptions: svc.pricingOptions as any,
+        instructionsVi: svc.instructionsVi, instructionsEn: svc.instructionsEn,
+        categoryId: svc.categoryId,
+        isActive: true,
+      },
+    });
+  }
+  console.log('✅ CS2 Boosting services created (Armory Pass, Level/Badge, Coin)');
 
   console.log('🎉 Database seeded successfully!');
 }

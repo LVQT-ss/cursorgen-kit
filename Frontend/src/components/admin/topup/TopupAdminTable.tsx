@@ -36,8 +36,10 @@ export function TopupAdminTable({ initialTypeFilter = 'ALL' }: { initialTypeFilt
     const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
     const [search, setSearch] = useState('');
 
-    // Fetch categories for SERVICE domain
-    const { data: categories = [] } = useCategoriesByDomain('SERVICE');
+    // Fetch categories for SERVICE + SOCIAL_SERVICE domains
+    const { data: serviceCategories = [] } = useCategoriesByDomain('SERVICE');
+    const { data: socialCategories = [] } = useCategoriesByDomain('SOCIAL_SERVICE');
+    const categories = useMemo(() => [...serviceCategories, ...socialCategories], [serviceCategories, socialCategories]);
 
     // Sync filter with URL params
     useEffect(() => {

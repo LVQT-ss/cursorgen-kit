@@ -11,13 +11,17 @@ const texts = {
     vi: {
         viewAll: 'Xem tất cả',
         accountsTitle: 'Có thể bạn cần: Tài Khoản Game',
-        servicesTitle: 'Có thể bạn cần: Dịch Vụ',
+        digitalTitle: 'Có thể bạn cần: Giải Trí & Học Tập',
+        servicesTitle: 'Có thể bạn cần: Dịch Vụ Nạp',
+        socialTitle: 'Có thể bạn cần: Dịch Vụ MXH',
         skinsTitle: 'Có thể bạn cần: CS2 Skins',
     },
     en: {
         viewAll: 'View All',
         accountsTitle: 'You May Also Need: Game Accounts',
-        servicesTitle: 'You May Also Need: Services',
+        digitalTitle: 'You May Also Need: Entertainment & Learning',
+        servicesTitle: 'You May Also Need: Top-up Services',
+        socialTitle: 'You May Also Need: Social Media Services',
         skinsTitle: 'You May Also Need: CS2 Skins',
     },
 };
@@ -41,16 +45,22 @@ export const CrossDomainPromotion = memo(function CrossDomainPromotion({
 
     // Show other domains (not the current one)
     const showAccounts = currentDomainCode !== 'ACCOUNT';
+    const showDigital = currentDomainCode !== 'DIGITAL_SERVICE';
     const showServices = currentDomainCode !== 'SERVICE';
+    const showSocial = currentDomainCode !== 'SOCIAL_SERVICE';
     const showSkins = currentDomainCode !== 'SKIN';
 
     const { data: accounts } = useTopProducts(showAccounts ? 'ACCOUNT' : null, limit);
+    const { data: digital } = useTopProducts(showDigital ? 'DIGITAL_SERVICE' : null, limit);
     const { data: services } = useTopProducts(showServices ? 'SERVICE' : null, limit);
+    const { data: socialServices } = useTopProducts(showSocial ? 'SOCIAL_SERVICE' : null, limit);
     const { data: skins } = useTopProducts(showSkins ? 'SKIN' : null, limit);
 
     const sections = [
         { show: showAccounts && accounts.length > 0, title: t.accountsTitle, data: accounts, href: `/${locale}/accounts` },
+        { show: showDigital && digital.length > 0, title: t.digitalTitle, data: digital, href: `/${locale}/digital-services` },
         { show: showServices && services.length > 0, title: t.servicesTitle, data: services, href: `/${locale}/services` },
+        { show: showSocial && socialServices.length > 0, title: t.socialTitle, data: socialServices, href: `/${locale}/social-services` },
         { show: showSkins && skins.length > 0, title: t.skinsTitle, data: skins, href: `/${locale}/skins` },
     ].filter(s => s.show);
 

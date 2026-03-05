@@ -33,18 +33,35 @@ export function ServiceFormModal({ open, onClose, service }: Props) {
     const { register, handleSubmit, reset, setValue, watch } = useForm<CreateServiceDto>();
     const [categories, setCategories] = useState<Category[]>([]);
 
-    // Fetch categories for SERVICE domain type
+    // Fetch categories for SERVICE + SOCIAL_SERVICE domain types
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                // Get SERVICE domain type
+                const allCats: Category[] = [];
+
+                // Get SERVICE domain type categories
                 const domainRes = await domainTypesApi.getByCode('SERVICE');
                 const domainData = (domainRes as any).data || domainRes;
                 if (domainData?.id) {
                     const catRes = await categoriesApi.getAll({ domainTypeId: domainData.id });
                     const data = (catRes as any).data || catRes;
-                    setCategories(Array.isArray(data) ? data : (data?.data || []));
+                    const cats = Array.isArray(data) ? data : (data?.data || []);
+                    allCats.push(...cats);
                 }
+
+                // Get SOCIAL_SERVICE domain type categories
+                try {
+                    const socialRes = await domainTypesApi.getByCode('SOCIAL_SERVICE');
+                    const socialData = (socialRes as any).data || socialRes;
+                    if (socialData?.id) {
+                        const catRes = await categoriesApi.getAll({ domainTypeId: socialData.id });
+                        const data = (catRes as any).data || catRes;
+                        const cats = Array.isArray(data) ? data : (data?.data || []);
+                        allCats.push(...cats);
+                    }
+                } catch { }
+
+                setCategories(allCats);
             } catch (error) {
                 console.error('Failed to fetch categories', error);
             }
