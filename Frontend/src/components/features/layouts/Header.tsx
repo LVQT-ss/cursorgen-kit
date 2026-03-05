@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { SearchBox } from './SearchBox';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, Search, X, Wallet, ArrowLeft, Plus, ChevronDown } from 'lucide-react';
@@ -40,6 +42,17 @@ export function Header() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [moreOpen, setMoreOpen] = useState(false);
+    const moreRef = useRef<HTMLDivElement>(null);
+    const [morePos, setMorePos] = useState({ top: 0, left: 0 });
+
+    const handleMoreEnter = () => {
+        if (moreRef.current) {
+            const rect = moreRef.current.getBoundingClientRect();
+            setMorePos({ top: rect.bottom + 4, left: rect.left });
+        }
+        setMoreOpen(true);
+    };
     const openDepositDialog = usePendingDepositStore((s) => s.openDialog);
 
     const { user, isAuthenticated, wallet, refreshUser } = useAuthStore();
@@ -60,20 +73,40 @@ export function Header() {
     const locale = pathname?.startsWith('/vi') ? 'vi' : 'en';
 
     const navigation = useMemo(() => {
+        // Override display names for specific domain slugs
+        const NAV_NAME_OVERRIDES: Record<string, { vi: string; en: string }> = {
+            'tai-khoan': { vi: 'Trò Chơi', en: 'Game' },
+            'accounts': { vi: 'Trò Chơi', en: 'Game' },
+            'dich-vu': { vi: 'Nạp Game', en: 'Top Up Game' },
+            'services': { vi: 'Nạp Game', en: 'Top Up Game' },
+            'giai-tri-hoc-tap': { vi: 'Giải Trí & Học Tập', en: 'Apps & Tools' },
+            'digital-services': { vi: 'Giải Trí & Học Tập', en: 'Apps & Tools' },
+            'dich-vu-mxh': { vi: 'Dịch Vụ MXH', en: 'Social Media' },
+            'social-services': { vi: 'Dịch Vụ MXH', en: 'Social Media' },
+        };
+
         const domains = Array.isArray(domainTypes) ? domainTypes : [];
         const dynamicLinks = domains
             .filter((dt: any) => dt.isActive)
-            .map((dt: any) => ({
-                name: locale === 'vi' ? dt.nameVi : dt.nameEn,
-                href: `/${locale === 'vi' ? dt.slugVi : dt.slugEn}`,
-            }));
+            .map((dt: any) => {
+                const slugVi = dt.slugVi || '';
+                const slugEn = dt.slugEn || '';
+                const overrideKey = slugVi || slugEn;
+                const override = NAV_NAME_OVERRIDES[slugVi] || NAV_NAME_OVERRIDES[slugEn];
+                return {
+                    name: override
+                        ? (locale === 'vi' ? override.vi : override.en)
+                        : (locale === 'vi' ? dt.nameVi : dt.nameEn),
+                    href: `/${locale === 'vi' ? slugVi : slugEn}`,
+                };
+            });
         return [...dynamicLinks, { name: 'Blog', href: '/blog' }];
     }, [domainTypes, locale]);
 
-    // Split nav: show first 5 items, rest go into "More" dropdown
-    const MAX_VISIBLE_NAV = 5;
-    const visibleNav = navigation.slice(0, MAX_VISIBLE_NAV);
-    const overflowNav = navigation.slice(MAX_VISIBLE_NAV);
+    // Show all nav items — no "More" dropdown needed
+    const MAX_VISIBLE_NAV = 99;
+    const visibleNav = navigation;
+    const overflowNav: typeof navigation = [];
 
     // Check if we're on a product detail page (3+ segments after locale)
     const pathSegments = pathname?.split('/').filter(Boolean) || [];
@@ -99,7 +132,7 @@ export function Header() {
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="container flex h-14 items-center gap-2 overflow-hidden">
+            <div className="container flex h-14 items-center gap-2 justify-between">
                 {/* Left: Back button (product detail) or Logo */}
                 <div className="flex items-center gap-2 shrink-0">
                     {/* Mobile: Back button on product detail, nothing otherwise */}
@@ -188,76 +221,55 @@ export function Header() {
                         </Link>
                     ))}
                     {overflowNav.length > 0 && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <button className="flex items-center gap-0.5 transition-colors hover:text-foreground/80 whitespace-nowrap px-1.5 py-1 rounded-md hover:bg-accent/50 text-foreground/60">
-                                    {locale === 'vi' ? 'Thêm' : 'More'}
-                                    <ChevronDown className="h-3 w-3" />
-                                </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="min-w-[160px]">
-                                {overflowNav.map((item) => (
-                                    <DropdownMenuItem key={item.href} asChild>
-                                        <Link
-                                            href={item.href}
-                                            className={`w-full cursor-pointer ${pathname === item.href ? 'font-medium text-primary' : ''}`}
-                                        >
-                                            {item.name}
-                                        </Link>
-                                    </DropdownMenuItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <div
+                            ref={moreRef}
+                            onMouseEnter={handleMoreEnter}
+                            onMouseLeave={() => setMoreOpen(false)}
+                        >
+                            <button className="flex items-center gap-0.5 transition-colors hover:text-foreground/80 whitespace-nowrap px-1.5 py-1 rounded-md hover:bg-accent/50 text-foreground/60">
+                                {locale === 'vi' ? 'Thêm' : 'More'}
+                                <ChevronDown className="h-3 w-3" />
+                            </button>
+                        </div>
+                    )}
+                    {/* Portal dropdown - renders outside header to avoid clip */}
+                    {moreOpen && typeof document !== 'undefined' && createPortal(
+                        <div
+                            style={{ position: 'fixed', top: morePos.top, left: morePos.left, zIndex: 9999 }}
+                            onMouseEnter={() => setMoreOpen(true)}
+                            onMouseLeave={() => setMoreOpen(false)}
+                            className="min-w-[160px] rounded-md border border-border bg-popover shadow-lg py-1"
+                        >
+                            {overflowNav.map((item) => (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={() => setMoreOpen(false)}
+                                    className={`block w-full px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground ${pathname === item.href ? 'font-medium text-primary' : 'text-foreground/80'
+                                        }`}
+                                >
+                                    {item.name}
+                                </Link>
+                            ))}
+                        </div>,
+                        document.body
                     )}
                 </nav>
 
                 {/* Right: Actions */}
-                <div className="flex items-center gap-1 shrink-0">
-                    {/* Search - Icon on mobile, input on desktop */}
-                    {searchOpen ? (
-                        <div className="absolute inset-x-0 top-0 z-50 flex h-14 items-center gap-2 bg-background px-4 border-b">
-                            <Input
-                                type="search"
-                                placeholder="Tìm kiếm..."
-                                autoFocus
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                                className="flex-1 h-9"
-                            />
-                            <Button variant="ghost" size="icon" onClick={() => setSearchOpen(false)}>
-                                <X className="h-5 w-5" />
-                            </Button>
-                        </div>
-                    ) : (
-                        <>
-                            {/* Mobile: Search icon - navigate to search page */}
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="shrink-0"
-                                onClick={() => router.push('/search')}
-                            >
-                                <Search className="h-5 w-5" />
-                            </Button>
+                <div className="flex items-center gap-1 shrink-0 ml-auto">
+                    {/* Mobile only: Search icon → go to search page */}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="md:hidden shrink-0"
+                        onClick={() => router.push('/search')}
+                    >
+                        <Search className="h-5 w-5" />
+                    </Button>
 
-                            {/* Desktop: Search input */}
-                            <div className="hidden md:block relative">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    type="search"
-                                    placeholder="Search..."
-                                    className="h-9 w-[140px] lg:w-[180px] xl:w-[220px] pl-8"
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            const query = e.currentTarget.value;
-                                            router.push(`/search?q=${encodeURIComponent(query)}`);
-                                        }
-                                    }}
-                                />
-                            </div>
-                        </>
-                    )}
+                    {/* Desktop: SearchBox with autocomplete dropdown */}
+                    <SearchBox />
 
                     {/* Mobile: Wallet Balance + Deposit button */}
                     {isAuthenticated && (

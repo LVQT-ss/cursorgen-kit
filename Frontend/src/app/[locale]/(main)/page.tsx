@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
+import { BentoGrid } from '@/components/features/home/BentoGrid';
 import { Zap, ShieldCheck, Headphones, ArrowRight, Package, Users, Clock } from 'lucide-react';
 
 const texts = {
@@ -218,6 +219,9 @@ export default function HomePage() {
                     </div>
                 </div>
             </section>
+
+            {/* ═══ Bento Grid Categories ═══ */}
+            <BentoGrid />
 
             {/* ═══ Features Grid ═══ */}
             <section className="w-full py-16 md:py-24 bg-background px-4 md:px-6">

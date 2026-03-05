@@ -21,6 +21,7 @@ import {
 } from '@/components/features/marketplace';
 import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
 import { RecentlyViewedProducts } from '@/components/features/product/RecentlyViewedProducts';
+import { BentoGrid } from '@/components/features/home/BentoGrid';
 
 const HomeCategorySection = dynamic(
     () => import('@/components/features/home/HomeCategorySection').then(mod => mod.HomeCategorySection),
@@ -119,6 +120,9 @@ export function MarketplacePage() {
 
                 {/* All Services Showcase */}
                 <ServiceShowcase />
+
+                {/* Bento Grid Categories */}
+                <BentoGrid />
 
                 {/* Category Section - Sidebar + 3 Columns */}
                 <Suspense fallback={null}>
