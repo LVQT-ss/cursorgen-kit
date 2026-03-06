@@ -58,13 +58,13 @@ cat ~/.ssh/id_ed25519.pub
 
 ```bash
 mkdir -p ~/apps && cd ~/apps
-git clone git@github.com:YOUR_USERNAME/DailyAcc247.git
-cd DailyAcc247/Backend
+git clone git@github.com:YOUR_USERNAME/KeyHay.git
+cd KeyHay/Backend
 
 # Backend
-git clone git@github.com:levietquocthinh/DailyAcc247_Backend.git
-cd DailyAcc247/Backend
-cd ~/DailyAcc247_Backend
+git clone git@github.com:levietquocthinh/KeyHay_Backend.git
+cd KeyHay/Backend
+cd ~/KeyHay_Backend
 ```
 
 ---
@@ -73,11 +73,11 @@ cd ~/DailyAcc247_Backend
 
 1. Vào https://one.dash.cloudflare.com/
 2. **Networks → Tunnels → Create a tunnel**
-3. Chọn **Cloudflared** → Đặt tên: `dailyacc247-api`
+3. Chọn **Cloudflared** → Đặt tên: `KeyHay-api`
 4. Copy **Tunnel Token**
 5. Configure Public Hostname:
    - Subdomain: `api`
-   - Domain: `dailyacc247.com`
+   - Domain: `KeyHay.com`
    - Service: `http://api:3001`
 
 ---
@@ -95,7 +95,7 @@ DB_PASSWORD=MySecureP@ssword2024!
 REDIS_PASSWORD=RedisSecureP@ss!
 JWT_SECRET=your-super-long-jwt-secret-key!!
 ENCRYPTION_KEY=exactly32charactersforaes256key
-ALLOWED_ORIGINS=https://dailyacc247.com,https://www.dailyacc247.com
+ALLOWED_ORIGINS=https://KeyHay.com,https://www.KeyHay.com
 TUNNEL_TOKEN=eyJhIjoiNGQ...
 ```
 
@@ -127,9 +127,9 @@ docker compose -f docker-compose.prod.yml exec api npx prisma db seed
 
 ## Bước 8: Verify
 
-- **API Health**: https://api.dailyacc247.com/api/v1/health
+- **API Health**: https://api.KeyHay.com/api/v1/health
 - **API Health**: https://api.levietquocthinhapiserver.site/api/v1/health
-- **API Docs**: https://api.dailyacc247.com/api/docs
+- **API Docs**: https://api.KeyHay.com/api/docs
 - **API Docs**: https://api.levietquocthinhapiserver.site/api/docs
 
 ---
@@ -160,7 +160,7 @@ docker compose -f docker-compose.prod.yml exec api npx prisma db seed
 **Mỗi lần update:**
 
 ```bash
-cd ~/DailyAcc247_Backend
+cd ~/KeyHay_Backend
 git pull
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build api
 ```
@@ -168,10 +168,10 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build api
 **Nếu cần rebuild hoàn toàn (có lỗi cache):**
 
 ```bash
-cd ~/DailyAcc247_Backend
+cd ~/KeyHay_Backend
 git pull
 docker compose -f docker-compose.prod.yml down
-docker rmi dailyacc247_backend-api          # Xóa image cũ
+docker rmi KeyHay_backend-api          # Xóa image cũ
 docker builder prune -f                      # Xóa build cache
 docker compose -f docker-compose.prod.yml --env-file .env.prod build --no-cache api
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
@@ -179,23 +179,23 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
 
 # Xóa volume postgres cũ
 docker compose -f docker-compose.prod.yml down
-docker volume rm dailyacc247_backend_postgres_data
+docker volume rm KeyHay_backend_postgres_data
 
 # Tạo lại từ đầu
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
-docker logs -f dailyacc247_api
+docker logs -f KeyHay_api
 
 **Kiểm tra logs:**
 
 ```bash
-docker logs -f dailyacc247_api
+docker logs -f KeyHay_api
 ```
 
 **(Optional) Tạo script update 1 lệnh:**
 
 ```bash
 echo '#!/bin/bash
-cd ~/DailyAcc247_Backend
+cd ~/KeyHay_Backend
 git pull
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build api
 echo "✅ Updated!"' > ~/update.sh

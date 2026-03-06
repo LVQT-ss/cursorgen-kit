@@ -1,4 +1,4 @@
-# 📚 DailyAcc247 Admin Tutorial - Tổng quan
+# 📚 KeyHay Admin Tutorial - Tổng quan
 
 > **Version**: 1.0  
 > **Last Updated**: 2026-02-08
@@ -7,7 +7,7 @@
 
 ## 🎯 Giới thiệu
 
-Đây là bộ tài liệu hướng dẫn Admin quản lý hệ thống DailyAcc247 - nền tảng bán tài khoản và dịch vụ game.
+Đây là bộ tài liệu hướng dẫn Admin quản lý hệ thống KeyHay - nền tảng bán tài khoản và dịch vụ game.
 
 ---
 
@@ -30,12 +30,12 @@
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                     FRONTEND (Next.js)                       │
-│                   https://dailyacc247.com                    │
+│                   https://KeyHay.com                    │
 └─────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
 │                     BACKEND (NestJS)                         │
-│                   https://api.dailyacc247.com                │
+│                   https://api.KeyHay.com                │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
 │  │   REST API  │  │  WebSocket  │  │    Background Jobs   │  │
 │  └─────────────┘  └─────────────┘  └─────────────────────┘  │
@@ -73,7 +73,7 @@
 ## 🔗 Quick Links
 
 - **Admin Panel**: `/admin`
-- **API Docs**: `https://api.dailyacc247.com/api/docs`
+- **API Docs**: `https://api.KeyHay.com/api/docs`
 - **Prisma Studio**: `npx prisma studio` (localhost only)
 
 ---
@@ -81,5 +81,5 @@
 ## 📞 Hỗ trợ kỹ thuật
 
 Nếu gặp vấn đề:
-- Email: dev@dailyacc247.com
-- Telegram: @dailyacc247_dev
+- Email: dev@KeyHay.com
+- Telegram: @KeyHay_dev

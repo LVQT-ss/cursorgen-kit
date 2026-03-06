@@ -36,7 +36,7 @@
 
 ## 4. Admin Approval (Switch to Admin)
 - [x] **Approve Topup**:
-  - [x] Login as Admin (`admin@dailyacc247.com`). ✅
+  - [x] Login as Admin (`admin@KeyHay.com`). ✅
   - [x] Visit `/admin/topup`. ✅ 
   - [ ] Find the request -> Click "Approve". ⚠️ Needs manual test
 - [ ] **Verify Balance**:

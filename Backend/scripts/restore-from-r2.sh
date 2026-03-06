@@ -1,6 +1,6 @@
 #!/bin/bash
 # =====================================================
-# DailyAcc247 - Restore Database from R2 Backup
+# KeyHay - Restore Database from R2 Backup
 # Usage: ./restore-from-r2.sh [backup_filename]
 # Example: ./restore-from-r2.sh db_backup_20260207_020000.sql.gz
 # =====================================================
@@ -8,16 +8,16 @@
 set -e
 
 # ============ CONFIGURATION ============
-CONTAINER_NAME="dailyacc247_postgres"
-DB_NAME="dailyacc247"
+CONTAINER_NAME="KeyHay_postgres"
+DB_NAME="KeyHay"
 DB_USER="postgres"
-RESTORE_DIR="/tmp/dailyacc247-restore"
+RESTORE_DIR="/tmp/KeyHay-restore"
 
 # R2 Configuration
 R2_ACCOUNT_ID="${R2_ACCOUNT_ID:-your-account-id}"
 R2_ACCESS_KEY="${R2_ACCESS_KEY_ID:-your-access-key}"
 R2_SECRET_KEY="${R2_SECRET_ACCESS_KEY:-your-secret-key}"
-R2_BUCKET="${R2_BUCKET_NAME:-dailyacc247}"
+R2_BUCKET="${R2_BUCKET_NAME:-KeyHay}"
 R2_ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
 # ============ FUNCTIONS ============

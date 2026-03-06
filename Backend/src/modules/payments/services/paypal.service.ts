@@ -84,8 +84,8 @@ export class PayPalService {
         },
       }],
       application_context: {
-        return_url: dto.returnUrl || 'https://dailyacc247.com/payment/success',
-        cancel_url: dto.cancelUrl || 'https://dailyacc247.com/payment/cancel',
+        return_url: dto.returnUrl || 'https://KeyHay.com/payment/success',
+        cancel_url: dto.cancelUrl || 'https://KeyHay.com/payment/cancel',
       },
     };
 

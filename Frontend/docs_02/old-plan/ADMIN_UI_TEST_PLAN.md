@@ -5,7 +5,7 @@
 ## 1. Authentication & Access
 - [x] **Login Flow**:
   - Visit `/vi/login`
-  - Enter Admin credentials (`admin@dailyacc247.com` / `Admin@123`)
+  - Enter Admin credentials (`admin@KeyHay.com` / `Admin@123`)
   - Verify redirect to `/vi/admin` ✅
 - [x] **Access Control**:
   - Verify Dashboard loads specific Admin components (Sidebar, Stats). ✅

@@ -1,4 +1,4 @@
-# 🎓 Senior QA Mission: DailyAcc247
+# 🎓 Senior QA Mission: KeyHay
 
 ## 🎯 Objective
 Establish a rock-solid, automated E2E testing layer for Critical Modules (Money, Inventory, Security) to prevent regression and ensure financial integrity.

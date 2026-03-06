@@ -80,7 +80,7 @@ async function fetchSkinportPrices(): Promise<Map<string, SkinportItem>> {
       const response = await fetch(url, {
             headers: {
                   'Accept-Encoding': 'br',
-                  'User-Agent': 'DailyAcc247/1.0',
+                  'User-Agent': 'KeyHay/1.0',
             },
       });
 

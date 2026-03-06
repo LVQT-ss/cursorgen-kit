@@ -17,7 +17,7 @@ API_PREFIX=api/v1
 # ============================================
 # DATABASE (PostgreSQL)
 # ============================================
-DATABASE_URL="postgresql://user:password@localhost:5432/dailyacc247?schema=public"
+DATABASE_URL="postgresql://user:password@localhost:5432/KeyHay?schema=public"
 
 # ============================================
 # REDIS
@@ -46,7 +46,7 @@ ENCRYPTION_KEY=your-32-character-encryption-key
 PAYOS_CLIENT_ID=your-client-id
 PAYOS_API_KEY=your-api-key
 PAYOS_CHECKSUM_KEY=your-checksum-key
-PAYOS_WEBHOOK_URL=https://api.dailyacc247.com/api/v1/payments/payos/webhook
+PAYOS_WEBHOOK_URL=https://api.KeyHay.com/api/v1/payments/payos/webhook
 
 # ============================================
 # PAYPAL
@@ -63,8 +63,8 @@ PAYPAL_WEBHOOK_ID=your-webhook-id
 R2_ACCOUNT_ID=your-account-id
 R2_ACCESS_KEY_ID=your-access-key
 R2_SECRET_ACCESS_KEY=your-secret-key
-R2_BUCKET_NAME=dailyacc247
-R2_PUBLIC_URL=https://cdn.dailyacc247.com
+R2_BUCKET_NAME=KeyHay
+R2_PUBLIC_URL=https://cdn.KeyHay.com
 
 # ============================================
 # EMAIL (Resend hoặc SMTP)
@@ -77,7 +77,7 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
-SMTP_FROM="DailyAcc247 <noreply@dailyacc247.com>"
+SMTP_FROM="KeyHay <noreply@KeyHay.com>"
 
 # ============================================
 # GOOGLE SHEETS (Excel Sync)
@@ -91,7 +91,7 @@ SKINS_SPREADSHEET_ID=your-skins-sheet-id
 # FRONTEND URL (CORS)
 # ============================================
 FRONTEND_URL=http://localhost:3000
-ALLOWED_ORIGINS=http://localhost:3000,https://dailyacc247.com
+ALLOWED_ORIGINS=http://localhost:3000,https://KeyHay.com
 
 # ============================================
 # SENTRY (Error Monitoring)
@@ -150,7 +150,7 @@ cp .env .env.example
 
 ```bash
 NODE_ENV=development
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/dailyacc247_dev"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/KeyHay_dev"
 PAYPAL_MODE=sandbox
 ```
 
@@ -158,7 +158,7 @@ PAYPAL_MODE=sandbox
 
 ```bash
 NODE_ENV=staging
-DATABASE_URL="postgresql://user:pass@staging-db:5432/dailyacc247_staging"
+DATABASE_URL="postgresql://user:pass@staging-db:5432/KeyHay_staging"
 PAYPAL_MODE=sandbox
 ```
 
@@ -166,7 +166,7 @@ PAYPAL_MODE=sandbox
 
 ```bash
 NODE_ENV=production
-DATABASE_URL="postgresql://user:pass@prod-db:5432/dailyacc247"
+DATABASE_URL="postgresql://user:pass@prod-db:5432/KeyHay"
 PAYPAL_MODE=live
 ```
 

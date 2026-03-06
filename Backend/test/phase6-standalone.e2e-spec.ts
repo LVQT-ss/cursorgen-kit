@@ -104,7 +104,7 @@ describe('Phase 6: Admin Workflows (Standalone E2E)', () => {
         // 1. Setup Admin & Customer
         const admin = await prisma.user.create({
             data: {
-                email: 'admin@dailyacc247.com',
+                email: 'admin@KeyHay.com',
                 passwordHash: 'secret',
                 fullName: 'Super Admin',
                 role: 'ADMIN',
@@ -116,7 +116,7 @@ describe('Phase 6: Admin Workflows (Standalone E2E)', () => {
 
         const customer = await prisma.user.create({
             data: {
-                email: 'customer@dailyacc247.com',
+                email: 'customer@KeyHay.com',
                 passwordHash: 'secret',
                 fullName: 'Normal Customer',
                 role: 'CUSTOMER',

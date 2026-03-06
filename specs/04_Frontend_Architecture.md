@@ -1,4 +1,4 @@
-# 04. Frontend Architecture - DailyAcc247
+# 04. Frontend Architecture - KeyHay
 
 > **Mục đích**: Hướng dẫn chi tiết cách tổ chức code phía Frontend, đảm bảo code sạch, dễ maintain và SEO tốt.
 
@@ -514,8 +514,8 @@ export async function generateMetadata({ params }: Props) {
   
   return {
     title: locale === 'vi' 
-      ? 'Mua Tài Khoản Game Giá Rẻ | DailyAcc247' 
-      : 'Buy Cheap Game Accounts | DailyAcc247',
+      ? 'Mua Tài Khoản Game Giá Rẻ | KeyHay' 
+      : 'Buy Cheap Game Accounts | KeyHay',
     description: locale === 'vi'
       ? 'Mua bán tài khoản game uy tín, giá rẻ nhất thị trường.'
       : 'Buy and sell game accounts, best prices guaranteed.',
@@ -534,7 +534,7 @@ export async function generateMetadata({ params }: Props) {
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 
-const BASE_URL = 'https://dailyacc247.com';
+const BASE_URL = 'https://KeyHay.com';
 
 // Localized path mapping (vi: tiếng Việt paths, en: English paths)
 const LOCALE_PATHS = {
@@ -712,7 +712,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin/', '/api/', '/profile/', '/orders/', '/checkout/'],
       },
     ],
-    sitemap: 'https://dailyacc247.com/sitemap.xml',
+    sitemap: 'https://KeyHay.com/sitemap.xml',
   };
 }
 ```
@@ -728,11 +728,11 @@ export async function generateMetadata({ params }: { params: { locale: string } 
   
   return {
     alternates: {
-      canonical: `https://dailyacc247.com/${locale}`,
+      canonical: `https://KeyHay.com/${locale}`,
       languages: {
-        'vi': 'https://dailyacc247.com/vi',
-        'en': 'https://dailyacc247.com/en',
-        'x-default': 'https://dailyacc247.com/vi', // Default language
+        'vi': 'https://KeyHay.com/vi',
+        'en': 'https://KeyHay.com/en',
+        'x-default': 'https://KeyHay.com/vi', // Default language
       },
     },
   };
@@ -761,19 +761,19 @@ export async function generateMetadata({ params }: Props) {
   const pathPrefix = locale === 'vi' ? 'tai-khoan' : 'accounts';
   
   return {
-    title: title || `${name} | DailyAcc247`,
+    title: title || `${name} | KeyHay`,
     description: description || (locale === 'vi' 
-      ? `Mua ${name} giá rẻ, uy tín tại DailyAcc247`
-      : `Buy ${name} cheap, trusted at DailyAcc247`),
+      ? `Mua ${name} giá rẻ, uy tín tại KeyHay`
+      : `Buy ${name} cheap, trusted at KeyHay`),
     
     // hreflang - SỬ DỤNG ĐÚNG SLUG CHO MỖI NGÔN NGỮ
     alternates: {
-      canonical: `https://dailyacc247.com/${locale}/${pathPrefix}/${currentSlug}`,
+      canonical: `https://KeyHay.com/${locale}/${pathPrefix}/${currentSlug}`,
       languages: {
         // Mỗi ngôn ngữ có URL với slug riêng của nó
-        'vi': `https://dailyacc247.com/vi/tai-khoan/${product.slugVi}`,
-        'en': `https://dailyacc247.com/en/accounts/${product.slugEn}`,
-        'x-default': `https://dailyacc247.com/vi/tai-khoan/${product.slugVi}`,
+        'vi': `https://KeyHay.com/vi/tai-khoan/${product.slugVi}`,
+        'en': `https://KeyHay.com/en/accounts/${product.slugEn}`,
+        'x-default': `https://KeyHay.com/vi/tai-khoan/${product.slugVi}`,
       },
     },
     
@@ -781,11 +781,11 @@ export async function generateMetadata({ params }: Props) {
     openGraph: {
       title: title || name,
       description,
-      url: `https://dailyacc247.com/${locale}/${pathPrefix}/${currentSlug}`,
-      siteName: 'DailyAcc247',
+      url: `https://KeyHay.com/${locale}/${pathPrefix}/${currentSlug}`,
+      siteName: 'KeyHay',
       images: [
         {
-          url: product.thumbnail || 'https://dailyacc247.com/og-default.jpg',
+          url: product.thumbnail || 'https://KeyHay.com/og-default.jpg',
           width: 1200,
           height: 630,
           alt: name,
@@ -800,7 +800,7 @@ export async function generateMetadata({ params }: Props) {
       card: 'summary_large_image',
       title: title || name,
       description,
-      images: [product.thumbnail || 'https://dailyacc247.com/og-default.jpg'],
+      images: [product.thumbnail || 'https://KeyHay.com/og-default.jpg'],
     },
   };
 }
@@ -833,7 +833,7 @@ export function ProductJsonLd({ product, locale }: ProductJsonLdProps) {
       availability: product.stockCount > 0 
         ? 'https://schema.org/InStock' 
         : 'https://schema.org/OutOfStock',
-      url: `https://dailyacc247.com/${locale}/accounts/${product.slug}`,
+      url: `https://KeyHay.com/${locale}/accounts/${product.slug}`,
     },
     aggregateRating: product.rating ? {
       '@type': 'AggregateRating',
@@ -870,20 +870,20 @@ export function ArticleJsonLd({ post, locale }: ArticleJsonLdProps) {
     dateModified: post.updatedAt,
     author: {
       '@type': 'Organization',
-      name: 'DailyAcc247',
-      url: 'https://dailyacc247.com',
+      name: 'KeyHay',
+      url: 'https://KeyHay.com',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'DailyAcc247',
+      name: 'KeyHay',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://dailyacc247.com/logo.png',
+        url: 'https://KeyHay.com/logo.png',
       },
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://dailyacc247.com/${locale}/blog/${post.slug}`,
+      '@id': `https://KeyHay.com/${locale}/blog/${post.slug}`,
     },
     inLanguage: locale === 'vi' ? 'vi-VN' : 'en-US',
   };
@@ -927,12 +927,12 @@ export function OrganizationJsonLd() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'DailyAcc247',
-    url: 'https://dailyacc247.com',
-    logo: 'https://dailyacc247.com/logo.png',
+    name: 'KeyHay',
+    url: 'https://KeyHay.com',
+    logo: 'https://KeyHay.com/logo.png',
     sameAs: [
-      'https://facebook.com/dailyacc247',
-      'https://twitter.com/dailyacc247',
+      'https://facebook.com/KeyHay',
+      'https://twitter.com/KeyHay',
     ],
     contactPoint: {
       '@type': 'ContactPoint',
@@ -962,9 +962,9 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProduct(slug);
   
   const breadcrumbs = [
-    { name: locale === 'vi' ? 'Trang chủ' : 'Home', url: `https://dailyacc247.com/${locale}` },
-    { name: locale === 'vi' ? 'Tài khoản' : 'Accounts', url: `https://dailyacc247.com/${locale}/accounts` },
-    { name: locale === 'vi' ? product.nameVi : product.nameEn, url: `https://dailyacc247.com/${locale}/accounts/${slug}` },
+    { name: locale === 'vi' ? 'Trang chủ' : 'Home', url: `https://KeyHay.com/${locale}` },
+    { name: locale === 'vi' ? 'Tài khoản' : 'Accounts', url: `https://KeyHay.com/${locale}/accounts` },
+    { name: locale === 'vi' ? product.nameVi : product.nameEn, url: `https://KeyHay.com/${locale}/accounts/${slug}` },
   ];
   
   return (
@@ -1318,7 +1318,7 @@ export default async function BlogPage({ params }: Props) {
 │                    SEO MULTILINGUAL FLOW                         │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  User truy cập dailyacc247.com                                  │
+│  User truy cập KeyHay.com                                  │
 │         │                                                        │
 │         ▼                                                        │
 │  Middleware detect IP/Country                                   │
@@ -1373,7 +1373,7 @@ export interface CartItem {
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
-  private readonly CART_KEY = 'dailyacc247_cart';
+  private readonly CART_KEY = 'KeyHay_cart';
   private cartItems = new BehaviorSubject<CartItem[]>([]);
 
   // Observable để components subscribe
@@ -1599,7 +1599,7 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: 'dailyacc247-auth',
+      name: 'KeyHay-auth',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         // Only persist these fields
@@ -1726,7 +1726,7 @@ class DailyAccDB extends Dexie {
   pendingActions!: Table<PendingAction>;
 
   constructor() {
-    super('DailyAcc247DB');
+    super('KeyHayDB');
     
     this.version(1).stores({
       // Sử dụng cả slugVi và slugEn để có thể query theo cả 2 ngôn ngữ
@@ -2101,8 +2101,8 @@ export function ClientComponent() {
 // public/manifest.json
 
 {
-  "name": "DailyAcc247 - Game Account & Skin Marketplace",
-  "short_name": "DailyAcc247",
+  "name": "KeyHay - Game Account & Skin Marketplace",
+  "short_name": "KeyHay",
   "description": "Mua bán tài khoản game, nạp game, skin CS2 uy tín",
   "start_url": "/vi",
   "display": "standalone",
@@ -2189,7 +2189,7 @@ const withPWA = require('next-pwa')({
   disable: process.env.NODE_ENV === 'development',
   runtimeCaching: [
     {
-      urlPattern: /^https:\/\/api\.dailyacc247\.com\/api\/v1\/.*/i,
+      urlPattern: /^https:\/\/api\.KeyHay\.com\/api\/v1\/.*/i,
       handler: 'NetworkFirst',
       options: {
         cacheName: 'api-cache',
@@ -2200,7 +2200,7 @@ const withPWA = require('next-pwa')({
       },
     },
     {
-      urlPattern: /^https:\/\/cdn\.dailyacc247\.com\/.*/i,
+      urlPattern: /^https:\/\/cdn\.KeyHay\.com\/.*/i,
       handler: 'CacheFirst',
       options: {
         cacheName: 'cdn-cache',

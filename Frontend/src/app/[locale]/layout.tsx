@@ -18,30 +18,30 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-headin
 
 export const metadata: Metadata = {
   title: {
-    template: '%s | DailyAcc247',
-    default: 'DailyAcc247 - Premium Game Accounts & Services',
+    template: '%s | KeyHay',
+    default: 'KeyHay - Premium Game Accounts & Services',
   },
   description: 'The #1 trusted marketplace for game accounts, skins, and topups. Instant delivery, lifetime warranty.',
   keywords: ['game accounts', 'genshin impact', 'valorant', 'skins', 'topup', 'gaming marketplace'],
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://dailyacc247.com',
-    siteName: 'DailyAcc247',
+    url: 'https://KeyHay.com',
+    siteName: 'KeyHay',
     images: [
       {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'DailyAcc247 Marketplace',
+        alt: 'KeyHay Marketplace',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'DailyAcc247 - Premium Game Gaming Marketplace',
+    title: 'KeyHay - Premium Game Gaming Marketplace',
     description: 'Buy & Sell Game Accounts, Skins, and Topups instantly.',
-    creator: '@dailyacc247',
+    creator: '@KeyHay',
   },
 };
 

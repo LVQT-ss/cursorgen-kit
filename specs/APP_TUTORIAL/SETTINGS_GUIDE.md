@@ -15,9 +15,9 @@
 
 | Setting | Mô tả | Ví dụ |
 |---------|-------|-------|
-| Site Name | Tên website | DailyAcc247 |
+| Site Name | Tên website | KeyHay |
 | Site Description | Mô tả ngắn | Mua bán tài khoản game |
-| Contact Email | Email liên hệ | support@dailyacc247.com |
+| Contact Email | Email liên hệ | support@KeyHay.com |
 | Contact Phone | SĐT liên hệ | 0123456789 |
 | Logo | Logo website | Upload file |
 | Favicon | Icon tab browser | Upload file |
@@ -61,7 +61,7 @@
 | Port | Port SMTP | 587 |
 | User | Tài khoản email | your@gmail.com |
 | Password | App Password | xxxx xxxx xxxx xxxx |
-| From Name | Tên hiển thị | DailyAcc247 |
+| From Name | Tên hiển thị | KeyHay |
 
 ### Tạo App Password (Gmail)
 1. Vào Google Account → Security
@@ -154,12 +154,12 @@ User thường sẽ thấy trang bảo trì. Admin vẫn truy cập được.
 
 ### Manual backup
 ```bash
-docker compose -f docker-compose.prod.yml exec postgres pg_dump -U postgres dailyacc247 > backup.sql
+docker compose -f docker-compose.prod.yml exec postgres pg_dump -U postgres KeyHay > backup.sql
 ```
 
 ### Restore
 ```bash
-docker compose -f docker-compose.prod.yml exec -T postgres psql -U postgres dailyacc247 < backup.sql
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U postgres KeyHay < backup.sql
 ```
 
 ---

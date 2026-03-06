@@ -1,15 +1,15 @@
 #!/bin/bash
 # =============================================
-# DailyAcc247 Backup to Cloudflare R2 Script
+# KeyHay Backup to Cloudflare R2 Script
 # Requires: rclone configured with R2
 # =============================================
 
 set -e
 
 # Configuration
-BACKUP_DIR="/home/dailyacc247/backups"
-CONTAINER_NAME="dailyacc247_postgres"
-DB_NAME="dailyacc247"
+BACKUP_DIR="/home/KeyHay/backups"
+CONTAINER_NAME="KeyHay_postgres"
+DB_NAME="KeyHay"
 DB_USER="${DB_USER:-postgres}"
 DATE=$(date +%Y%m%d_%H%M%S)
 BACKUP_FILE="db_backup_$DATE.sql.gz"
@@ -17,7 +17,7 @@ RETENTION_DAYS=30
 
 # R2 Configuration (set via environment or edit here)
 R2_REMOTE="r2"  # rclone remote name
-R2_BUCKET="dailyacc247"
+R2_BUCKET="KeyHay"
 R2_FOLDER="backups"  # Folder inside bucket
 
 # Create backup directory

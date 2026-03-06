@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       const product = await fetchProductForSEO(productSlug);
 
       if (!product) {
-            return { title: 'Product Not Found - DailyAcc247' };
+            return { title: 'Product Not Found - KeyHay' };
       }
 
       const name = locale === 'vi'
@@ -38,10 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             ? (product.metaDescVi || product.descriptionVi || product.descriptionEn || '')
             : (product.metaDescEn || product.descriptionEn || product.descriptionVi || '');
       const title = locale === 'vi'
-            ? (product.metaTitleVi || `${name} - Mua ngay tại DailyAcc247`)
-            : (product.metaTitleEn || `${name} - Buy at DailyAcc247`);
+            ? (product.metaTitleVi || `${name} - Mua ngay tại KeyHay`)
+            : (product.metaTitleEn || `${name} - Buy at KeyHay`);
       const slug = locale === 'vi' ? (product.slugVi || productSlug) : (product.slugEn || productSlug);
-      const url = `https://dailyacc247.com/${locale}/${domainSlug}/${categorySlug}/${slug}`;
+      const url = `https://KeyHay.com/${locale}/${domainSlug}/${categorySlug}/${slug}`;
       const image = product.thumbnail || product.images?.[0];
 
       return {
@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
                   url,
                   type: 'website',
                   images: image ? [{ url: image, width: 600, height: 400, alt: name }] : [],
-                  siteName: 'DailyAcc247',
+                  siteName: 'KeyHay',
                   locale: locale === 'vi' ? 'vi_VN' : 'en_US',
             },
             twitter: {
@@ -87,7 +87,7 @@ export default async function ProductDetailPage({ params }: Props) {
                         const productDesc = locale === 'vi'
                               ? (product.descriptionVi || product.descriptionEn || '')
                               : (product.descriptionEn || product.descriptionVi || '');
-                        const productUrl = `https://dailyacc247.com/${locale}/${domainSlug}/${categorySlug}/${productSlug}`;
+                        const productUrl = `https://KeyHay.com/${locale}/${domainSlug}/${categorySlug}/${productSlug}`;
                         const categoryName = locale === 'vi'
                               ? (product.category?.nameVi || product.category?.nameEn || categorySlug)
                               : (product.category?.nameEn || product.category?.nameVi || categorySlug);
@@ -101,13 +101,13 @@ export default async function ProductDetailPage({ params }: Props) {
                                                 '@type': 'ListItem',
                                                 position: 1,
                                                 name: locale === 'vi' ? 'Trang chủ' : 'Home',
-                                                item: `https://dailyacc247.com/${locale}`,
+                                                item: `https://KeyHay.com/${locale}`,
                                           },
                                           {
                                                 '@type': 'ListItem',
                                                 position: 2,
                                                 name: categoryName,
-                                                item: `https://dailyacc247.com/${locale}/${domainSlug}/${categorySlug}`,
+                                                item: `https://KeyHay.com/${locale}/${domainSlug}/${categorySlug}`,
                                           },
                                           {
                                                 '@type': 'ListItem',
@@ -123,7 +123,7 @@ export default async function ProductDetailPage({ params }: Props) {
                                     description: productDesc,
                                     image: product.thumbnail || product.images?.[0],
                                     sku: product.sku,
-                                    brand: { '@type': 'Brand', 'name': 'DailyAcc247' },
+                                    brand: { '@type': 'Brand', 'name': 'KeyHay' },
                                     category: categoryName,
                                     offers: {
                                           '@type': 'Offer',
@@ -133,7 +133,7 @@ export default async function ProductDetailPage({ params }: Props) {
                                                 ? 'https://schema.org/InStock'
                                                 : 'https://schema.org/OutOfStock',
                                           url: productUrl,
-                                          seller: { '@type': 'Organization', name: 'DailyAcc247' },
+                                          seller: { '@type': 'Organization', name: 'KeyHay' },
                                     },
                                     ...(product.gameInfo?.metacriticScore && {
                                           aggregateRating: {

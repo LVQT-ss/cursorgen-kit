@@ -1,7 +1,7 @@
 import { CheckoutForm } from '@/components/features/checkout/CheckoutForm';
 
 export const metadata = {
-    title: 'Checkout | DailyAcc247',
+    title: 'Checkout | KeyHay',
     description: 'Complete your purchase securely',
 };
 

@@ -7,7 +7,7 @@
 ## 🌐 Base Configuration
 
 ```
-Production:  https://api.dailyacc247.com/api/v1
+Production:  https://api.KeyHay.com/api/v1
 Development: http://localhost:3001/api/v1
 ```
 
@@ -391,8 +391,8 @@ Lấy chi tiết. Chấp nhận cả `slugVi` hoặc `slugEn`.
 // Request
 {
   "orderId": "ord1",
-  "returnUrl": "https://dailyacc247.com/payment/success",
-  "cancelUrl": "https://dailyacc247.com/payment/cancel"
+  "returnUrl": "https://KeyHay.com/payment/success",
+  "cancelUrl": "https://KeyHay.com/payment/cancel"
 }
 
 // Response
@@ -755,7 +755,7 @@ Lưu `tosAccepted: true` và `tosAcceptedAt` vào DeliveryLog.
 ## 🔌 WebSocket Events
 
 ```javascript
-const socket = io('wss://api.dailyacc247.com', {
+const socket = io('wss://api.KeyHay.com', {
   auth: { token: 'Bearer ...' }
 });
 ```

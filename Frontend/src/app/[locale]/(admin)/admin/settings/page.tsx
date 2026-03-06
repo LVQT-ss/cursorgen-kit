@@ -134,11 +134,11 @@ export default function AdminSettingsPage() {
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label htmlFor="siteName">Tên website</Label>
-                                    <Input id="siteName" defaultValue="DailyAcc247" />
+                                    <Input id="siteName" defaultValue="KeyHay" />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="siteEmail">Email liên hệ</Label>
-                                    <Input id="siteEmail" defaultValue="admin@dailyacc247.com" />
+                                    <Input id="siteEmail" defaultValue="admin@KeyHay.com" />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="currency">Đơn vị tiền tệ</Label>

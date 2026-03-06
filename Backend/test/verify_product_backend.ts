@@ -12,7 +12,7 @@ async function main() {
     let token = '';
     try {
         const loginRes = await axios.post(`${API_URL}/auth/login`, {
-            email: 'admin@dailyacc247.com',
+            email: 'admin@KeyHay.com',
             password: 'Admin@123'
         });
         token = loginRes.data.data.accessToken;

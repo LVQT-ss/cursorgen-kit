@@ -14,7 +14,7 @@ export function AuthLayout({ children, title }: AuthLayoutProps) {
                 <CardHeader className="text-center space-y-2">
                     <Link href="/" className="inline-flex justify-center items-center gap-2 text-primary hover:opacity-80 transition-opacity">
                         <ShieldCheck className="h-10 w-10" />
-                        <span className="text-2xl font-bold tracking-tight">DailyAcc247</span>
+                        <span className="text-2xl font-bold tracking-tight">KeyHay</span>
                     </Link>
                     <CardTitle className="text-xl font-medium pt-2">{title}</CardTitle>
                 </CardHeader>

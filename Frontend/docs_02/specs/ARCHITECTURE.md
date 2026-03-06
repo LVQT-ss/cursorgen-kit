@@ -1,4 +1,4 @@
-# Frontend Architecture - DailyAcc247
+# Frontend Architecture - KeyHay
 
 > Component structure, State management và Routing.
 
@@ -754,7 +754,7 @@ class DailyAccDB extends Dexie {
   response_cache!: Table<ResponseCache>;
 
   constructor() {
-    super('DailyAcc247DB');
+    super('KeyHayDB');
 
     this.version(1).stores({
       // Sử dụng cả slugVi và slugEn để có thể query theo cả 2 ngôn ngữ
@@ -897,7 +897,7 @@ export function useNetworkStatus() {
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 
-const BASE_URL = 'https://dailyacc247.com';
+const BASE_URL = 'https://KeyHay.com';
 
 // Localized path mapping
 const LOCALE_PATHS = {
@@ -1043,7 +1043,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : `/en/accounts/${product.slugEn}`;
 
   return {
-    title: `${title} | DailyAcc247`,
+    title: `${title} | KeyHay`,
     description: description?.substring(0, 160),
     alternates: {
       canonical: canonicalUrl,
@@ -1053,7 +1053,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     },
     openGraph: {
-      title: `${title} | DailyAcc247`,
+      title: `${title} | KeyHay`,
       description: description?.substring(0, 160),
       images: [{ url: product.thumbnail || '/default-product.jpg' }],
       locale: locale,
@@ -1124,14 +1124,14 @@ export function ArticleJsonLd({ post, locale }: ArticleJsonLdProps) {
     dateModified: post.updatedAt,
     author: {
       '@type': 'Person',
-      name: 'DailyAcc247 Team',
+      name: 'KeyHay Team',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'DailyAcc247',
+      name: 'KeyHay',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://dailyacc247.com/logo.png',
+        url: 'https://KeyHay.com/logo.png',
       },
     },
   };

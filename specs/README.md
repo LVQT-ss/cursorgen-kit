@@ -1,8 +1,8 @@
-# 📋 DailyAcc247 - Project Specifications
+# 📋 KeyHay - Project Specifications
 
 ## 🎯 Tổng quan dự án
 
-**DailyAcc247** là nền tảng thương mại điện tử chuyên về:
+**KeyHay** là nền tảng thương mại điện tử chuyên về:
 
 | Dịch vụ | Mô tả | Giao hàng |
 |---------|-------|-----------|
@@ -96,7 +96,7 @@ Theo thứ tự:
 
 ### Khi bắt đầu phiên làm việc
 ```
-Tôi đang làm việc trên dự án DailyAcc247.
+Tôi đang làm việc trên dự án KeyHay.
 Hãy đọc các file specs trong thư mục /specs để hiểu context.
 ```
 
@@ -132,4 +132,4 @@ tạo component [TÊN COMPONENT] theo đúng pattern đã định nghĩa.
 ---
 
 *Created: 2026-01-22*
-*Project: DailyAcc247*
+*Project: KeyHay*

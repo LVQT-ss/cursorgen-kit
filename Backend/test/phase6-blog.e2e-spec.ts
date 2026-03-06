@@ -60,7 +60,7 @@ describe('Phase 6: Admin Blog (E2E)', () => {
 
         const admin = await prisma.user.create({
             data: {
-                email: 'admin-blog@dailyacc247.com',
+                email: 'admin-blog@KeyHay.com',
                 passwordHash: 'secret',
                 fullName: 'Super Admin',
                 role: 'ADMIN',

@@ -1,7 +1,7 @@
 import { db } from '../db';
 import { syncApi } from '@/lib/api/sync.api';
 
-const SYNC_VERSION_KEY = 'dailyacc247_sync_version';
+const SYNC_VERSION_KEY = 'KeyHay_sync_version';
 
 export interface SyncState {
     lastSynced: number;

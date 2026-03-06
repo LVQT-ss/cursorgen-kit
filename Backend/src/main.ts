@@ -42,7 +42,7 @@ async function bootstrap() {
 
   // Setup Swagger
   const config = new DocumentBuilder()
-    .setTitle('DailyAcc247 Backend API')
+    .setTitle('KeyHay Backend API')
     .setDescription('Gaming Account Marketplace API')
     .setVersion('1.0')
     .addTag('auth', 'Authentication endpoints')
@@ -78,7 +78,7 @@ async function bootstrap() {
   const port = process.env.PORT || 3001;
   await app.listen(port);
 
-  console.log(`🚀 DailyAcc247 Backend running on: http://localhost:${port}/api/v1`);
+  console.log(`🚀 KeyHay Backend running on: http://localhost:${port}/api/v1`);
   console.log(`📚 API Documentation: http://localhost:${port}/api/docs`);
 }
 

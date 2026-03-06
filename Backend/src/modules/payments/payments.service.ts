@@ -67,7 +67,7 @@ export class PaymentsService {
 
       paymentAmount = Math.round(order.total.toNumber());
       orderCodeStr = order.orderNumber.replace('DA', '').replace('-', '');
-      description = `DailyAcc247 - ${order.orderNumber}`;
+      description = `KeyHay - ${order.orderNumber}`;
     } else {
       // Deposit
       if (!paymentAmount) throw new BadRequestException('Amount required for deposit');

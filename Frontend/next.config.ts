@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'cdn.dailyacc247.com',
+        hostname: 'cdn.KeyHay.com',
       },
       {
         protocol: 'https',

@@ -1,4 +1,4 @@
-# 05. Business Logic Flows - DailyAcc247
+# 05. Business Logic Flows - KeyHay
 
 > **Mục đích**: Mô tả chi tiết từng bước xử lý logic nghiệp vụ cho các tính năng phức tạp của hệ thống.
 
@@ -6,7 +6,7 @@
 
 ## 📋 Tổng quan nghiệp vụ
 
-DailyAcc247 có 3 loại dịch vụ chính với luồng xử lý khác nhau:
+KeyHay có 3 loại dịch vụ chính với luồng xử lý khác nhau:
 
 | Dịch vụ | Đặc điểm | Giao hàng |
 |---------|----------|-----------|
@@ -157,7 +157,7 @@ async createOrder(userId: string, dto: CreateOrderDto) {
       checkoutUrl = await this.payosService.createPaymentLink({
         orderCode: order.orderNumber,
         amount: Number(order.total),
-        description: `DailyAcc247 - ${order.orderNumber}`,
+        description: `KeyHay - ${order.orderNumber}`,
         returnUrl: dto.returnUrl,
         cancelUrl: dto.cancelUrl,
       });
@@ -746,8 +746,8 @@ class ChatService {
 const chatScripts = [
   {
     keywords: ['xin chào', 'hello', 'hi', 'chào'],
-    responseVi: 'Xin chào! Cảm ơn bạn đã liên hệ DailyAcc247. Mình có thể giúp gì cho bạn?',
-    responseEn: 'Hello! Thank you for contacting DailyAcc247. How can I help you?',
+    responseVi: 'Xin chào! Cảm ơn bạn đã liên hệ KeyHay. Mình có thể giúp gì cho bạn?',
+    responseEn: 'Hello! Thank you for contacting KeyHay. How can I help you?',
     priority: 100,
   },
   {

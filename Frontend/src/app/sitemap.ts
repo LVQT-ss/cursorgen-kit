@@ -4,7 +4,7 @@ import { blogApi } from '@/lib/api/blog.api';
 import { categoriesApi } from '@/lib/api/categories.api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const baseUrl = 'https://dailyacc247.com';
+    const baseUrl = 'https://KeyHay.com';
 
     // Get categories (for category page URLs - important for SEO)
     let categories: any[] = [];

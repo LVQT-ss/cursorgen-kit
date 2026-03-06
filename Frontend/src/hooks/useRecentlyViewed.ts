@@ -4,7 +4,7 @@ import { useEffect, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 
-const RECENTLY_VIEWED_KEY = 'dailyacc247_recently_viewed';
+const RECENTLY_VIEWED_KEY = 'KeyHay_recently_viewed';
 const MAX_ITEMS = 20;
 
 interface RecentlyViewedItem {

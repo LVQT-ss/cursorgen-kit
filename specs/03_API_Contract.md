@@ -1,4 +1,4 @@
-# 03. API Contract - DailyAcc247
+# 03. API Contract - KeyHay
 
 > **Mục đích**: Định nghĩa chi tiết tất cả API endpoints, request/response format để Frontend và Backend khớp nhau.
 
@@ -8,7 +8,7 @@
 
 ### Base URL
 ```
-Production:  https://api.dailyacc247.com/api/v1
+Production:  https://api.KeyHay.com/api/v1
 Development: http://localhost:3001/api/v1
 ```
 
@@ -986,8 +986,8 @@ Tạo payment link PayOS.
 ```json
 {
   "orderId": "ord1",
-  "returnUrl": "https://dailyacc247.com/vi/payment/success",
-  "cancelUrl": "https://dailyacc247.com/vi/payment/cancel"
+  "returnUrl": "https://KeyHay.com/vi/payment/success",
+  "cancelUrl": "https://KeyHay.com/vi/payment/cancel"
 }
 ```
 
@@ -1018,7 +1018,7 @@ Webhook nhận callback từ PayOS. (Internal, không expose)
   "data": {
     "orderCode": "DA24720260122001",
     "amount": 500000,
-    "description": "DailyAcc247 Order DA247-20260122-00001",
+    "description": "KeyHay Order DA247-20260122-00001",
     "transactionDateTime": "2026-01-22T10:32:00+07:00",
     "reference": "FT26022123456789"
   },
@@ -1037,8 +1037,8 @@ Tạo PayPal order.
 ```json
 {
   "orderId": "ord1",
-  "returnUrl": "https://dailyacc247.com/en/payment/success",
-  "cancelUrl": "https://dailyacc247.com/en/payment/cancel"
+  "returnUrl": "https://KeyHay.com/en/payment/success",
+  "cancelUrl": "https://KeyHay.com/en/payment/cancel"
 }
 ```
 
@@ -1145,7 +1145,7 @@ Tạo cuộc hội thoại mới.
       },
       {
         "id": "msg2",
-        "content": "Xin chào! Cảm ơn bạn đã liên hệ DailyAcc247. Chúng tôi sẽ phản hồi trong thời gian sớm nhất.",
+        "content": "Xin chào! Cảm ơn bạn đã liên hệ KeyHay. Chúng tôi sẽ phản hồi trong thời gian sớm nhất.",
         "senderType": "BOT",
         "createdAt": "2026-01-22T11:00:01Z"
       }
@@ -1909,7 +1909,7 @@ Lấy danh sách admin activity logs để monitoring và compliance.
       "id": "audit1",
       "admin": {
         "id": "admin1",
-        "email": "admin@dailyacc247.com",
+        "email": "admin@KeyHay.com",
         "fullName": "Admin User"
       },
       "action": "UPDATE",
@@ -1952,7 +1952,7 @@ Xem chi tiết một audit log entry.
     "id": "audit1",
     "admin": {
       "id": "admin1",
-      "email": "admin@dailyacc247.com",
+      "email": "admin@KeyHay.com",
       "fullName": "Admin User"
     },
     "action": "DELETE",
@@ -1995,7 +1995,7 @@ Lấy thống kê audit logs để dashboard monitoring.
       "uniqueAdmins": 3,
       "mostActiveAdmin": {
         "id": "admin1",
-        "email": "admin@dailyacc247.com",
+        "email": "admin@KeyHay.com",
         "logCount": 850
       }
     },
@@ -2014,7 +2014,7 @@ Lấy thống kê audit logs để dashboard monitoring.
     "recentActivity": [
       {
         "timestamp": "2026-01-23T10:30:00Z",
-        "admin": "admin@dailyacc247.com",
+        "admin": "admin@KeyHay.com",
         "action": "UPDATE",
         "resourceType": "PRODUCT",
         "resourceId": "prod123"
@@ -2090,7 +2090,7 @@ Lưu `tosAccepted: true` và `tosAcceptedAt` vào DeliveryLog.
 ### Connection
 ```javascript
 // Client connect
-const socket = io('wss://api.dailyacc247.com', {
+const socket = io('wss://api.KeyHay.com', {
   auth: {
     token: 'Bearer eyJhbGciOi...'
   }
@@ -2193,8 +2193,8 @@ Tạo yêu cầu hoàn tiền cho đơn hàng đã giao.
   "reason": "ACCOUNT_INVALID", // ACCOUNT_INVALID | ACCOUNT_BANNED | WRONG_PRODUCT | DUPLICATE_DELIVERY | OTHER
   "description": "Tài khoản không thể đăng nhập được",
   "evidenceUrls": [
-    "https://cdn.dailyacc247.com/evidence/1.jpg",
-    "https://cdn.dailyacc247.com/evidence/2.jpg"
+    "https://cdn.KeyHay.com/evidence/1.jpg",
+    "https://cdn.KeyHay.com/evidence/2.jpg"
   ]
 }
 ```
@@ -2678,7 +2678,7 @@ Lấy danh sách nhật ký hoạt động admin.
       {
         "id": "clx...",
         "adminId": "clx...",
-        "admin": { "id": "...", "fullName": "Admin", "email": "admin@dailyacc247.com" },
+        "admin": { "id": "...", "fullName": "Admin", "email": "admin@KeyHay.com" },
         "action": "UPDATE",
         "resourceType": "PRODUCT",
         "resourceId": "clx...",

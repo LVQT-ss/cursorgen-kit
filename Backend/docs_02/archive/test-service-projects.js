@@ -40,8 +40,8 @@ async function run() {
       console.log('=== SERVICE PROJECTS FULL API TEST ===\n');
 
       // Login
-      const modR = await req('POST', '/auth/login', { email: 'mod@dailyacc247.com', password: 'Admin@123' });
-      const admR = await req('POST', '/auth/login', { email: 'admin@dailyacc247.com', password: 'Admin@123' });
+      const modR = await req('POST', '/auth/login', { email: 'mod@KeyHay.com', password: 'Admin@123' });
+      const admR = await req('POST', '/auth/login', { email: 'admin@KeyHay.com', password: 'Admin@123' });
       const mt = getToken(modR), at = getToken(admR);
       if (!mt || !at) { console.log('Login failed'); return; }
       console.log('Both logins OK\n');

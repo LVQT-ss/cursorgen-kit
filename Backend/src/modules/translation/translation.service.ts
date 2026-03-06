@@ -121,14 +121,14 @@ export class TranslationService {
                         if (force || !product.metaTitleVi) {
                               const name = product.nameVi || product.nameEn || '';
                               if (name) {
-                                    updateData.metaTitleVi = `Mua ${name} giá rẻ | DailyAcc247`;
+                                    updateData.metaTitleVi = `Mua ${name} giá rẻ | KeyHay`;
                                     hasChanges = true;
                               }
                         }
                         if (force || !product.metaTitleEn) {
                               const name = product.nameEn || product.nameVi || '';
                               if (name) {
-                                    updateData.metaTitleEn = `Buy ${name} | DailyAcc247`;
+                                    updateData.metaTitleEn = `Buy ${name} | KeyHay`;
                                     hasChanges = true;
                               }
                         }

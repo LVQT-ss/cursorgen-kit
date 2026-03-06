@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
             allow: '/',
             disallow: ['/admin/', '/profile/', '/orders/', '/wallet/'],
         },
-        sitemap: 'https://dailyacc247.com/sitemap.xml',
+        sitemap: 'https://KeyHay.com/sitemap.xml',
     };
 }

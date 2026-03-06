@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================
-# DailyAcc247 Database Backup Script
+# KeyHay Database Backup Script
 # Run via cron: 0 2 * * 0 /path/to/backup.sh
 # (Every Sunday at 2 AM)
 # =============================================
@@ -8,11 +8,11 @@
 set -e
 
 # Configuration
-BACKUP_DIR="/backups/dailyacc247"
+BACKUP_DIR="/backups/KeyHay"
 RETENTION_DAYS=30
 DATE=$(date +%Y%m%d_%H%M%S)
-CONTAINER_NAME="dailyacc247_postgres"
-DB_NAME="dailyacc247"
+CONTAINER_NAME="KeyHay_postgres"
+DB_NAME="KeyHay"
 DB_USER="${DB_USER:-postgres}"
 
 # Create backup directory

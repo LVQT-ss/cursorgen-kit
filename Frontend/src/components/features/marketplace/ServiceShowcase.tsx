@@ -205,7 +205,7 @@ export function ServiceShowcase() {
                                     {isVi ? '🛍️ Tất Cả Dịch Vụ' : '🛍️ All Services'}
                               </h2>
                               <p className="text-sm text-muted-foreground mt-0.5">
-                                    {isVi ? 'Khám phá toàn bộ dịch vụ của DailyAcc247' : 'Explore all DailyAcc247 services'}
+                                    {isVi ? 'Khám phá toàn bộ dịch vụ của KeyHay' : 'Explore all KeyHay services'}
                               </p>
                         </div>
                   </div>

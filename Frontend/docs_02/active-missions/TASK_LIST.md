@@ -1,4 +1,4 @@
-# 📋 DailyAcc247 - Task List
+# 📋 KeyHay - Task List
 
 > **Hướng dẫn**: Chọn 1 task, nói "làm task X", sau đó hoàn thành sẽ được đánh dấu ✅
 >
@@ -321,7 +321,7 @@ TELEGRAM_ADMIN_CHAT_ID=your-chat-id
 
 - [ ] Integrate OpenAI/Gemini API
 - [ ] Fallback: Nếu không match script → gọi AI
-- [ ] Prompt engineering cho context DailyAcc247
+- [ ] Prompt engineering cho context KeyHay
 - [ ] Rate limiting cho AI calls
 
 **Environment variables**:
@@ -598,7 +598,7 @@ CategoryPage (domainCode === 'WEBAPP')
 2. **BreadcrumbList + Enhanced Product Schema** (`src/app/[locale]/(main)/[domainSlug]/[categorySlug]/[productSlug]/page.tsx`)
    - JSON-LD dùng `@graph` array chứa cả 2 schemas
    - **BreadcrumbList**: Trang chủ → Category → Product (locale-aware)
-   - **Product schema**: Thêm `brand` (DailyAcc247), `category`, `seller` fields
+   - **Product schema**: Thêm `brand` (KeyHay), `category`, `seller` fields
 
 3. **Category page SEO metadata** (`src/app/[locale]/(main)/[domainSlug]/[categorySlug]/layout.tsx`) [NEW]
    - `generateMetadata` server-side: title, description, Open Graph, Twitter cards
@@ -621,4 +621,4 @@ CategoryPage (domainCode === 'WEBAPP')
 ---
 
 _Created: 2026-02-05_
-_Project: DailyAcc247_
+_Project: KeyHay_

@@ -1,17 +1,17 @@
 @echo off
 REM =====================================================
-REM DailyAcc247 - Database Backup to Cloudflare R2
+REM KeyHay - Database Backup to Cloudflare R2
 REM Schedule via Task Scheduler (Weekly, Sunday 2 AM)
 REM =====================================================
 
 setlocal enabledelayedexpansion
 
 REM ============ CONFIGURATION ============
-SET CONTAINER_NAME=dailyacc247_postgres
-SET DB_NAME=dailyacc247
+SET CONTAINER_NAME=KeyHay_postgres
+SET DB_NAME=KeyHay
 SET DB_USER=postgres
-SET BACKUP_DIR=C:\Backups\DailyAcc247
-SET R2_BUCKET=dailyacc247
+SET BACKUP_DIR=C:\Backups\KeyHay
+SET R2_BUCKET=KeyHay
 
 REM Get date/time for filename
 for /f "tokens=2 delims==" %%I in ('wmic os get localdatetime /value') do set datetime=%%I

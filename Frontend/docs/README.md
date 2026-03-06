@@ -1,4 +1,4 @@
-# Frontend - DailyAcc247
+# Frontend - KeyHay
 
 > Next.js 14 Frontend với App Router, i18n, PWA và SEO optimization.
 

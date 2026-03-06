@@ -125,7 +125,7 @@ The frontend is now **STABLE** and **FUNCTIONAL**. All major user flows (Browse 
 | **Robots** | `robots.txt` points to sitemap | ✅ **PASSED** |
 | **Metadata** | Dynamic titles for Product Pages | ✅ **IMPLEMENTED** |
 | **Loading** | Global `loading.tsx` skeleton screen | ✅ **ADDED** |
-| **Images** | `cdn.dailyacc247.com` allowed in config | ✅ **CONFIGURED** |
+| **Images** | `cdn.KeyHay.com` allowed in config | ✅ **CONFIGURED** |
 
 ---
 

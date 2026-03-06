@@ -10,24 +10,24 @@ const sections = [
             id: 'intro',
             titleVi: '1. Giới thiệu',
             titleEn: '1. Introduction',
-            contentVi: `Chào mừng bạn đến với DailyAcc247. Bằng việc truy cập và sử dụng website dailyacc247.com (sau đây gọi là "Dịch vụ"), bạn đồng ý tuân thủ và chịu ràng buộc bởi các điều khoản và điều kiện sau đây. Nếu bạn không đồng ý với bất kỳ phần nào của điều khoản này, vui lòng không sử dụng Dịch vụ.
+            contentVi: `Chào mừng bạn đến với KeyHay. Bằng việc truy cập và sử dụng website KeyHay.com (sau đây gọi là "Dịch vụ"), bạn đồng ý tuân thủ và chịu ràng buộc bởi các điều khoản và điều kiện sau đây. Nếu bạn không đồng ý với bất kỳ phần nào của điều khoản này, vui lòng không sử dụng Dịch vụ.
 
-DailyAcc247 là nền tảng thương mại điện tử chuyên cung cấp tài khoản game, dịch vụ nạp tiền game, tài khoản AI và công cụ bản quyền, cùng giao dịch CS2 Skins. Chúng tôi hoạt động theo pháp luật Việt Nam và cam kết bảo vệ quyền lợi của người dùng.`,
-            contentEn: `Welcome to DailyAcc247. By accessing and using the website dailyacc247.com (hereinafter "the Service"), you agree to comply with and be bound by the following terms and conditions. If you do not agree with any part of these terms, please do not use the Service.
+KeyHay là nền tảng thương mại điện tử chuyên cung cấp tài khoản game, dịch vụ nạp tiền game, tài khoản AI và công cụ bản quyền, cùng giao dịch CS2 Skins. Chúng tôi hoạt động theo pháp luật Việt Nam và cam kết bảo vệ quyền lợi của người dùng.`,
+            contentEn: `Welcome to KeyHay. By accessing and using the website KeyHay.com (hereinafter "the Service"), you agree to comply with and be bound by the following terms and conditions. If you do not agree with any part of these terms, please do not use the Service.
 
-DailyAcc247 is an e-commerce platform specializing in game accounts, game top-up services, AI and licensed tool accounts, and CS2 Skin trading. We operate under Vietnamese law and are committed to protecting user rights.`,
+KeyHay is an e-commerce platform specializing in game accounts, game top-up services, AI and licensed tool accounts, and CS2 Skin trading. We operate under Vietnamese law and are committed to protecting user rights.`,
       },
       {
             id: 'eligibility',
             titleVi: '2. Điều kiện sử dụng',
             titleEn: '2. Eligibility',
             contentVi: `• Người dùng phải từ 16 tuổi trở lên hoặc có sự đồng ý của phụ huynh/người giám hộ.
-• Mỗi người chỉ được sở hữu một tài khoản DailyAcc247.
+• Mỗi người chỉ được sở hữu một tài khoản KeyHay.
 • Bạn chịu trách nhiệm bảo mật thông tin đăng nhập của mình.
 • Tài khoản không được phép chuyển nhượng cho người khác.
 • Bạn cam kết cung cấp thông tin chính xác khi đăng ký và sử dụng Dịch vụ.`,
             contentEn: `• Users must be at least 16 years old or have parental/guardian consent.
-• Each person may only own one DailyAcc247 account.
+• Each person may only own one KeyHay account.
 • You are responsible for maintaining the security of your login credentials.
 • Accounts are non-transferable.
 • You agree to provide accurate information when registering and using the Service.`,
@@ -36,7 +36,7 @@ DailyAcc247 is an e-commerce platform specializing in game accounts, game top-up
             id: 'products',
             titleVi: '3. Sản phẩm và dịch vụ',
             titleEn: '3. Products & Services',
-            contentVi: `DailyAcc247 cung cấp các loại sản phẩm và dịch vụ sau:
+            contentVi: `KeyHay cung cấp các loại sản phẩm và dịch vụ sau:
 
 a) Tài khoản game: Các tài khoản game đã được tạo sẵn với thông tin đầy đủ. Sau khi mua, bạn nên thay đổi mật khẩu và thông tin bảo mật ngay lập tức.
 
@@ -49,7 +49,7 @@ d) CS2 Skins: Giao dịch skin Counter-Strike 2. Giá skin có thể thay đổi
 e) Dịch vụ làm web/app: Dịch vụ thiết kế và phát triển website, ứng dụng di động. Thời gian và quy trình được thỏa thuận riêng cho từng dự án.
 
 Chúng tôi nỗ lực mô tả sản phẩm chính xác nhất có thể, nhưng không đảm bảo 100% không có sai sót. Nếu phát hiện sản phẩm không đúng mô tả, vui lòng liên hệ hỗ trợ để được giải quyết.`,
-            contentEn: `DailyAcc247 provides the following products and services:
+            contentEn: `KeyHay provides the following products and services:
 
 a) Game Accounts: Pre-created game accounts with full credentials. After purchase, you should immediately change the password and security information.
 
@@ -67,18 +67,18 @@ We strive to describe products as accurately as possible but do not guarantee 10
             id: 'payment',
             titleVi: '4. Thanh toán',
             titleEn: '4. Payment',
-            contentVi: `• Tất cả giá niêm yết trên DailyAcc247 là Việt Nam Đồng (VNĐ) trừ khi có ghi chú khác.
-• Chúng tôi chấp nhận thanh toán qua: Ví DailyAcc247, PayOS (chuyển khoản ngân hàng QR), PayPal.
-• Thanh toán qua ví DailyAcc247 được xử lý tự động ngay lập tức.
+            contentVi: `• Tất cả giá niêm yết trên KeyHay là Việt Nam Đồng (VNĐ) trừ khi có ghi chú khác.
+• Chúng tôi chấp nhận thanh toán qua: Ví KeyHay, PayOS (chuyển khoản ngân hàng QR), PayPal.
+• Thanh toán qua ví KeyHay được xử lý tự động ngay lập tức.
 • Thanh toán qua PayOS/PayPal sẽ được xử lý sau khi hệ thống xác nhận giao dịch thành công.
 • Bạn không được sử dụng phương thức thanh toán giả mạo hoặc trái phép.
-• DailyAcc247 có quyền thay đổi giá sản phẩm bất kỳ lúc nào mà không cần thông báo trước.`,
-            contentEn: `• All prices listed on DailyAcc247 are in Vietnamese Dong (VND) unless otherwise noted.
-• We accept payments via: DailyAcc247 Wallet, PayOS (bank transfer via QR), PayPal.
+• KeyHay có quyền thay đổi giá sản phẩm bất kỳ lúc nào mà không cần thông báo trước.`,
+            contentEn: `• All prices listed on KeyHay are in Vietnamese Dong (VND) unless otherwise noted.
+• We accept payments via: KeyHay Wallet, PayOS (bank transfer via QR), PayPal.
 • Wallet payments are processed automatically and immediately.
 • PayOS/PayPal payments are processed after the system confirms a successful transaction.
 • You may not use fraudulent or unauthorized payment methods.
-• DailyAcc247 reserves the right to change product prices at any time without prior notice.`,
+• KeyHay reserves the right to change product prices at any time without prior notice.`,
       },
       {
             id: 'delivery',
@@ -88,18 +88,18 @@ We strive to describe products as accurately as possible but do not guarantee 10
 • Thông tin tài khoản sẽ hiển thị trên trang đơn hàng và gửi qua email đã đăng ký.
 • Một số sản phẩm đặc biệt có thể cần xử lý thủ công, thời gian giao hàng từ 1-24 giờ.
 • Nếu sản phẩm hết stock, admin sẽ xử lý trong 24 giờ hoặc hoàn tiền đầy đủ.
-• DailyAcc247 không chịu trách nhiệm cho việc giao hàng chậm do nguyên nhân bất khả kháng.`,
+• KeyHay không chịu trách nhiệm cho việc giao hàng chậm do nguyên nhân bất khả kháng.`,
             contentEn: `• Most products are delivered automatically within 1-5 minutes after successful payment.
 • Account credentials are displayed on the order page and sent to your registered email.
 • Some special products may require manual processing, with delivery within 1-24 hours.
 • If a product is out of stock, admin will process within 24 hours or issue a full refund.
-• DailyAcc247 is not liable for delivery delays caused by force majeure events.`,
+• KeyHay is not liable for delivery delays caused by force majeure events.`,
       },
       {
             id: 'refund',
             titleVi: '6. Hoàn tiền và đổi trả',
             titleEn: '6. Refunds & Returns',
-            contentVi: `Chính sách hoàn tiền của DailyAcc247:
+            contentVi: `Chính sách hoàn tiền của KeyHay:
 
 a) Trường hợp được hoàn tiền:
 • Sản phẩm không đúng mô tả (ví dụ: rank, level, skins không khớp).
@@ -116,8 +116,8 @@ c) Quy trình hoàn tiền:
 1. Vào Dashboard → Đơn hàng → Chọn đơn → Báo cáo vấn đề.
 2. Mô tả chi tiết vấn đề kèm bằng chứng (ảnh chụp màn hình nếu có).
 3. Admin sẽ xem xét trong 24-48 giờ.
-4. Tiền hoàn sẽ được cộng vào ví DailyAcc247 của bạn.`,
-            contentEn: `DailyAcc247 Refund Policy:
+4. Tiền hoàn sẽ được cộng vào ví KeyHay của bạn.`,
+            contentEn: `KeyHay Refund Policy:
 
 a) Eligible for refund:
 • Product doesn't match description (e.g., rank, level, skins don't match).
@@ -134,29 +134,29 @@ c) Refund process:
 1. Go to Dashboard → Orders → Select order → Report Issue.
 2. Describe the issue in detail with evidence (screenshots if possible).
 3. Admin will review within 24-48 hours.
-4. Refund will be credited to your DailyAcc247 wallet.`,
+4. Refund will be credited to your KeyHay wallet.`,
       },
       {
             id: 'prohibited',
             titleVi: '7. Hành vi bị cấm',
             titleEn: '7. Prohibited Conduct',
-            contentVi: `Khi sử dụng DailyAcc247, bạn KHÔNG được:
+            contentVi: `Khi sử dụng KeyHay, bạn KHÔNG được:
 • Sử dụng dịch vụ cho mục đích bất hợp pháp.
 • Cố gắng xâm nhập, tấn công hoặc phá hoại hệ thống.
 • Tạo nhiều tài khoản để lợi dụng chương trình khuyến mãi.
 • Gian lận thanh toán hoặc sử dụng phương thức thanh toán trái phép.
-• Bán lại tài khoản DailyAcc247 của bạn cho người khác.
+• Bán lại tài khoản KeyHay của bạn cho người khác.
 • Cung cấp thông tin sai lệch khi liên hệ hỗ trợ.
 • Sử dụng bot, script hoặc công cụ tự động để tương tác với dịch vụ.
 • Phỉ báng, quấy rối hoặc đe dọa nhân viên hỗ trợ.
 
 Vi phạm các quy định trên có thể dẫn đến: khóa tài khoản vĩnh viễn, tịch thu số dư ví, và có thể bị truy cứu trách nhiệm pháp lý.`,
-            contentEn: `When using DailyAcc247, you must NOT:
+            contentEn: `When using KeyHay, you must NOT:
 • Use the service for illegal purposes.
 • Attempt to hack, attack, or damage the system.
 • Create multiple accounts to exploit promotions.
 • Commit payment fraud or use unauthorized payment methods.
-• Resell your DailyAcc247 account to others.
+• Resell your KeyHay account to others.
 • Provide false information when contacting support.
 • Use bots, scripts, or automated tools to interact with the service.
 • Defame, harass, or threaten support staff.
@@ -167,25 +167,25 @@ Violations may result in: permanent account suspension, wallet balance forfeitur
             id: 'liability',
             titleVi: '8. Giới hạn trách nhiệm',
             titleEn: '8. Limitation of Liability',
-            contentVi: `• DailyAcc247 không chịu trách nhiệm cho bất kỳ thiệt hại gián tiếp, ngẫu nhiên hoặc hậu quả nào.
+            contentVi: `• KeyHay không chịu trách nhiệm cho bất kỳ thiệt hại gián tiếp, ngẫu nhiên hoặc hậu quả nào.
 • Trách nhiệm bồi thường tối đa của chúng tôi giới hạn ở giá trị đơn hàng liên quan.
 • Chúng tôi không đảm bảo dịch vụ hoạt động liên tục, không bị gián đoạn hoặc không có lỗi.
-• DailyAcc247 không chịu trách nhiệm khi nhà phát hành game thay đổi chính sách dẫn đến ảnh hưởng sản phẩm.
+• KeyHay không chịu trách nhiệm khi nhà phát hành game thay đổi chính sách dẫn đến ảnh hưởng sản phẩm.
 • Bạn chịu toàn bộ trách nhiệm về cách sử dụng sản phẩm sau khi nhận hàng.`,
-            contentEn: `• DailyAcc247 is not liable for any indirect, incidental, or consequential damages.
+            contentEn: `• KeyHay is not liable for any indirect, incidental, or consequential damages.
 • Our maximum compensation liability is limited to the value of the related order.
 • We do not guarantee the service will be continuous, uninterrupted, or error-free.
-• DailyAcc247 is not responsible when game publishers change policies affecting products.
+• KeyHay is not responsible when game publishers change policies affecting products.
 • You bear full responsibility for how you use products after delivery.`,
       },
       {
             id: 'changes',
             titleVi: '9. Thay đổi điều khoản',
             titleEn: '9. Changes to Terms',
-            contentVi: `DailyAcc247 có quyền cập nhật, sửa đổi hoặc thay thế bất kỳ phần nào của Điều khoản dịch vụ này vào bất kỳ lúc nào. Các thay đổi quan trọng sẽ được thông báo qua email hoặc thông báo trên website. Việc bạn tiếp tục sử dụng Dịch vụ sau khi thay đổi có hiệu lực đồng nghĩa với việc bạn chấp nhận các điều khoản mới.
+            contentVi: `KeyHay có quyền cập nhật, sửa đổi hoặc thay thế bất kỳ phần nào của Điều khoản dịch vụ này vào bất kỳ lúc nào. Các thay đổi quan trọng sẽ được thông báo qua email hoặc thông báo trên website. Việc bạn tiếp tục sử dụng Dịch vụ sau khi thay đổi có hiệu lực đồng nghĩa với việc bạn chấp nhận các điều khoản mới.
 
 Ngày cập nhật cuối cùng: 26/02/2026.`,
-            contentEn: `DailyAcc247 reserves the right to update, modify, or replace any part of these Terms of Service at any time. Significant changes will be notified via email or website announcements. Your continued use of the Service after changes take effect constitutes acceptance of the new terms.
+            contentEn: `KeyHay reserves the right to update, modify, or replace any part of these Terms of Service at any time. Significant changes will be notified via email or website announcements. Your continued use of the Service after changes take effect constitutes acceptance of the new terms.
 
 Last updated: February 26, 2026.`,
       },
@@ -194,14 +194,14 @@ Last updated: February 26, 2026.`,
             titleVi: '10. Liên hệ',
             titleEn: '10. Contact',
             contentVi: `Nếu bạn có câu hỏi về Điều khoản dịch vụ, vui lòng liên hệ:
-• Email: support@dailyacc247.com
+• Email: support@KeyHay.com
 • Zalo: 0123 456 789
-• Live Chat: Truy cập website DailyAcc247
+• Live Chat: Truy cập website KeyHay
 • Địa chỉ: Thành phố Hồ Chí Minh, Việt Nam`,
             contentEn: `If you have questions about these Terms of Service, please contact:
-• Email: support@dailyacc247.com
+• Email: support@KeyHay.com
 • Zalo: 0123 456 789
-• Live Chat: Visit DailyAcc247 website
+• Live Chat: Visit KeyHay website
 • Address: Ho Chi Minh City, Vietnam`,
       },
 ];

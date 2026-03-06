@@ -29,7 +29,7 @@ Invoke-RestMethod -Uri "http://localhost:3001/api/v1/topup/services" -Method GET
 4. Check Console for errors
 
 ## 5. Test Admin Features
-1. Login as admin: admin@dailyacc247.com / Admin@123
+1. Login as admin: admin@KeyHay.com / Admin@123
 2. Navigate to admin panel: /vi/admin
 3. Test CRUD operations
 

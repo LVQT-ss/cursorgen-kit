@@ -1,6 +1,6 @@
 # PWA Setup - Frontend
 
-> Progressive Web App configuration cho DailyAcc247.
+> Progressive Web App configuration cho KeyHay.
 
 ---
 
@@ -32,7 +32,7 @@ const withPWA = require('next-pwa')({
   runtimeCaching: [
     // Cache API responses
     {
-      urlPattern: /^https:\/\/api\.dailyacc247\.com\/api\/v1\/.*/i,
+      urlPattern: /^https:\/\/api\.KeyHay\.com\/api\/v1\/.*/i,
       handler: 'NetworkFirst',
       options: {
         cacheName: 'api-cache',
@@ -45,7 +45,7 @@ const withPWA = require('next-pwa')({
     },
     // Cache images
     {
-      urlPattern: /^https:\/\/cdn\.dailyacc247\.com\/.*/i,
+      urlPattern: /^https:\/\/cdn\.KeyHay\.com\/.*/i,
       handler: 'CacheFirst',
       options: {
         cacheName: 'image-cache',
@@ -77,8 +77,8 @@ module.exports = withPWA({
 
 ```json
 {
-  "name": "DailyAcc247 - Game Account & Skin Marketplace",
-  "short_name": "DailyAcc247",
+  "name": "KeyHay - Game Account & Skin Marketplace",
+  "short_name": "KeyHay",
   "description": "Mua bán tài khoản game, nạp tiền game, skin CS2 uy tín",
   "start_url": "/",
   "display": "standalone",
@@ -184,7 +184,7 @@ class DailyAccDB extends Dexie {
   pendingActions!: Table<PendingAction>;
 
   constructor() {
-    super('DailyAcc247DB');
+    super('KeyHayDB');
     
     this.version(1).stores({
       categories: 'id, slugVi, slugEn, parentId, cachedAt',
@@ -306,7 +306,7 @@ export function PWAPrompt() {
         <div className="flex items-center gap-3 mb-3">
           <Download className="h-8 w-8 text-primary" />
           <div>
-            <h3 className="font-semibold">Cài đặt DailyAcc247</h3>
+            <h3 className="font-semibold">Cài đặt KeyHay</h3>
             <p className="text-sm text-muted-foreground">
               Truy cập nhanh hơn từ màn hình chính
             </p>

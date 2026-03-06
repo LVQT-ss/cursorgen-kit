@@ -229,7 +229,7 @@ export function Header() {
                                     onClick={() => setMobileMenuOpen(false)}
                                 >
                                     <BrandLogo className="h-7 w-7" />
-                                    <span className="font-heading">DailyAcc247</span>
+                                    <span className="font-heading">KeyHay</span>
                                 </Link>
 
                                 {/* Navigation */}
@@ -264,7 +264,7 @@ export function Header() {
                         className={`flex items-center gap-1.5 font-bold shrink-0 ${isProductDetailPage ? 'hidden md:flex' : ''}`}
                     >
                         <BrandLogo className="h-6 w-6" />
-                        <span className="hidden sm:inline text-lg font-heading tracking-tight">DailyAcc247</span>
+                        <span className="hidden sm:inline text-lg font-heading tracking-tight">KeyHay</span>
                     </Link>
                 </div>
 

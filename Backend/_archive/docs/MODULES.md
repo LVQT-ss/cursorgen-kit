@@ -1,4 +1,4 @@
-# Backend Modules - DailyAcc247
+# Backend Modules - KeyHay
 
 > Chi tiết từng module trong NestJS backend.
 
@@ -2369,7 +2369,7 @@ export interface CartItem {
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
-  private readonly CART_KEY = 'dailyacc247_cart';
+  private readonly CART_KEY = 'KeyHay_cart';
   private cartItems = new BehaviorSubject<CartItem[]>([]);
 
   // Observable để components subscribe

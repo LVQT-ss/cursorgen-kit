@@ -45,7 +45,7 @@ export class SkinPriceSyncService {
                         'https://api.skinport.com/v1/items?app_id=730&currency=USD',
                         {
                               headers: {
-                                    'User-Agent': 'DailyAcc247/1.0',
+                                    'User-Agent': 'KeyHay/1.0',
                               },
                         }
                   );

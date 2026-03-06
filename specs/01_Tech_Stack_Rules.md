@@ -1,4 +1,4 @@
-# 01. Tech Stack & Coding Rules - DailyAcc247
+# 01. Tech Stack & Coding Rules - KeyHay
 
 > **Mục đích**: Định hình công nghệ, phong cách code và quy tắc bắt buộc cho toàn bộ dự án.
 
@@ -6,7 +6,7 @@
 
 ## 🎯 Tổng quan dự án
 
-**DailyAcc247** - Nền tảng thương mại điện tử chuyên về:
+**KeyHay** - Nền tảng thương mại điện tử chuyên về:
 - Bán tài khoản game (Account Trading)
 - Nạp tiền game (Game Top-up Service)
 - Bán skin CS2 (CS2 Skin Marketplace)
@@ -641,8 +641,8 @@ import type { User } from '@prisma/client';
 ### Manifest
 ```json
 {
-  "name": "DailyAcc247 - Game Account & Skin Marketplace",
-  "short_name": "DailyAcc247",
+  "name": "KeyHay - Game Account & Skin Marketplace",
+  "short_name": "KeyHay",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#6366f1",
@@ -753,7 +753,7 @@ npx prisma migrate reset --force
 npx prisma db execute --file rollback.sql
 
 # Create backup before migration
-pg_dump dailyacc247 > backup_$(date +%Y%m%d_%H%M%S).sql
+pg_dump KeyHay > backup_$(date +%Y%m%d_%H%M%S).sql
 ```
 
 ### Environment-Specific Migrations
@@ -770,13 +770,13 @@ async function main() {
   await prisma.user.createMany({
     data: [
       {
-        email: 'admin@dailyacc247.com',
+        email: 'admin@KeyHay.com',
         passwordHash: await hashPassword('Admin123!'),
         role: 'SUPER_ADMIN',
         fullName: 'Super Admin',
       },
       {
-        email: 'staff@dailyacc247.com',
+        email: 'staff@KeyHay.com',
         passwordHash: await hashPassword('Staff123!'),
         role: 'STAFF',
         fullName: 'Support Staff',
@@ -995,7 +995,7 @@ npx prisma db seed
 npx prisma migrate deploy
 
 # Create backup
-pg_dump dailyacc247 > backup_pre_migration.sql
+pg_dump KeyHay > backup_pre_migration.sql
 
 # Verify migration
 npx prisma db push --preview-feature

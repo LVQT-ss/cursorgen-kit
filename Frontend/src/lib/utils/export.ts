@@ -110,7 +110,7 @@ export function exportToPDF(options: PDFExportOptions) {
                 <tbody>${tableRows}</tbody>
             </table>
             <div class="footer">
-                Exported: ${new Date().toLocaleString('vi-VN')} | DailyAcc247 Admin Portal
+                Exported: ${new Date().toLocaleString('vi-VN')} | KeyHay Admin Portal
             </div>
         </body>
         </html>

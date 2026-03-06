@@ -22,10 +22,10 @@ const faqCategories = [
         labelEn: 'General',
         questions: [
             {
-                qVi: 'DailyAcc247 là gì?',
-                qEn: 'What is DailyAcc247?',
-                aVi: 'DailyAcc247 là nền tảng mua bán tài khoản game, dịch vụ nạp tiền game, tài khoản AI/công cụ bản quyền, và giao dịch CS2 Skins. Chúng tôi cung cấp sản phẩm chất lượng cao với giá tốt nhất thị trường, giao hàng tự động 24/7.',
-                aEn: 'DailyAcc247 is a marketplace for game accounts, game top-up services, AI/licensed tool accounts, and CS2 Skin trading. We offer high-quality products at the best market prices with automatic 24/7 delivery.',
+                qVi: 'KeyHay là gì?',
+                qEn: 'What is KeyHay?',
+                aVi: 'KeyHay là nền tảng mua bán tài khoản game, dịch vụ nạp tiền game, tài khoản AI/công cụ bản quyền, và giao dịch CS2 Skins. Chúng tôi cung cấp sản phẩm chất lượng cao với giá tốt nhất thị trường, giao hàng tự động 24/7.',
+                aEn: 'KeyHay is a marketplace for game accounts, game top-up services, AI/licensed tool accounts, and CS2 Skin trading. We offer high-quality products at the best market prices with automatic 24/7 delivery.',
             },
             {
                 qVi: 'Tôi có cần đăng ký tài khoản không?',
@@ -34,10 +34,10 @@ const faqCategories = [
                 aEn: 'Yes, you need to register a free account to make purchases, track orders, and receive your purchased account credentials. Registration is quick — just email and password.',
             },
             {
-                qVi: 'DailyAcc247 có uy tín không?',
-                qEn: 'Is DailyAcc247 trustworthy?',
-                aVi: 'DailyAcc247 đã phục vụ hàng nghìn khách hàng với tỷ lệ hài lòng trên 98%. Tất cả giao dịch được bảo mật, hỗ trợ hoàn tiền khi có vấn đề, và đội ngũ CSKH hỗ trợ 24/7.',
-                aEn: 'DailyAcc247 has served thousands of customers with a satisfaction rate above 98%. All transactions are secured, refund support is available, and our CS team provides 24/7 assistance.',
+                qVi: 'KeyHay có uy tín không?',
+                qEn: 'Is KeyHay trustworthy?',
+                aVi: 'KeyHay đã phục vụ hàng nghìn khách hàng với tỷ lệ hài lòng trên 98%. Tất cả giao dịch được bảo mật, hỗ trợ hoàn tiền khi có vấn đề, và đội ngũ CSKH hỗ trợ 24/7.',
+                aEn: 'KeyHay has served thousands of customers with a satisfaction rate above 98%. All transactions are secured, refund support is available, and our CS team provides 24/7 assistance.',
             },
         ],
     },
@@ -68,10 +68,10 @@ const faqCategories = [
         labelEn: 'Payment',
         questions: [
             {
-                qVi: 'DailyAcc247 hỗ trợ những phương thức thanh toán nào?',
-                qEn: 'What payment methods does DailyAcc247 support?',
-                aVi: 'Chúng tôi hỗ trợ các phương thức: Ví DailyAcc247 (nạp trước), PayOS (chuyển khoản ngân hàng QR Code), và PayPal (thanh toán quốc tế). Với ví DailyAcc247, bạn có thể nạp tiền trước để thanh toán nhanh hơn.',
-                aEn: 'We support: DailyAcc247 Wallet (prepaid), PayOS (bank transfer via QR Code), and PayPal (international payments). With DailyAcc247 Wallet, you can prepay for faster checkout.',
+                qVi: 'KeyHay hỗ trợ những phương thức thanh toán nào?',
+                qEn: 'What payment methods does KeyHay support?',
+                aVi: 'Chúng tôi hỗ trợ các phương thức: Ví KeyHay (nạp trước), PayOS (chuyển khoản ngân hàng QR Code), và PayPal (thanh toán quốc tế). Với ví KeyHay, bạn có thể nạp tiền trước để thanh toán nhanh hơn.',
+                aEn: 'We support: KeyHay Wallet (prepaid), PayOS (bank transfer via QR Code), and PayPal (international payments). With KeyHay Wallet, you can prepay for faster checkout.',
             },
             {
                 qVi: 'Nạp tiền vào ví bằng cách nào?',
@@ -142,14 +142,14 @@ const faqCategories = [
             {
                 qVi: 'Chính sách hoàn tiền như thế nào?',
                 qEn: 'What is the refund policy?',
-                aVi: 'DailyAcc247 hỗ trợ hoàn tiền trong các trường hợp: sản phẩm không đúng mô tả, tài khoản bị khóa/lỗi trong 24h đầu, hoặc không nhận được sản phẩm. Để yêu cầu hoàn tiền, vào đơn hàng → Báo cáo vấn đề. Chúng tôi sẽ xử lý trong 24-48 giờ.',
-                aEn: 'DailyAcc247 supports refunds for: products not matching description, accounts locked/error within first 24h, or products not received. To request, go to order → Report Issue. We process within 24-48 hours.',
+                aVi: 'KeyHay hỗ trợ hoàn tiền trong các trường hợp: sản phẩm không đúng mô tả, tài khoản bị khóa/lỗi trong 24h đầu, hoặc không nhận được sản phẩm. Để yêu cầu hoàn tiền, vào đơn hàng → Báo cáo vấn đề. Chúng tôi sẽ xử lý trong 24-48 giờ.',
+                aEn: 'KeyHay supports refunds for: products not matching description, accounts locked/error within first 24h, or products not received. To request, go to order → Report Issue. We process within 24-48 hours.',
             },
             {
                 qVi: 'Hoàn tiền về đâu?',
                 qEn: 'Where does the refund go?',
-                aVi: 'Tiền hoàn sẽ được cộng vào ví DailyAcc247 của bạn. Bạn có thể dùng số dư ví để mua sản phẩm khác hoặc yêu cầu rút về tài khoản ngân hàng.',
-                aEn: 'Refunds are credited to your DailyAcc247 wallet. You can use the balance to buy other products or withdraw to your bank account.',
+                aVi: 'Tiền hoàn sẽ được cộng vào ví KeyHay của bạn. Bạn có thể dùng số dư ví để mua sản phẩm khác hoặc yêu cầu rút về tài khoản ngân hàng.',
+                aEn: 'Refunds are credited to your KeyHay wallet. You can use the balance to buy other products or withdraw to your bank account.',
             },
             {
                 qVi: 'Tôi đã thay đổi mật khẩu tài khoản mua, có được hoàn tiền không?',
@@ -168,8 +168,8 @@ const faqCategories = [
             {
                 qVi: 'Thông tin cá nhân của tôi có an toàn không?',
                 qEn: 'Is my personal information safe?',
-                aVi: 'Tuyệt đối. DailyAcc247 sử dụng mã hóa SSL/TLS cho toàn bộ website, mật khẩu được hash bằng bcrypt, và chúng tôi không bao giờ lưu thông tin thẻ/ngân hàng trực tiếp. Đọc thêm tại Chính sách bảo mật.',
-                aEn: 'Absolutely. DailyAcc247 uses SSL/TLS encryption for the entire website, passwords are hashed with bcrypt, and we never store card/bank information directly. Read more in our Privacy Policy.',
+                aVi: 'Tuyệt đối. KeyHay sử dụng mã hóa SSL/TLS cho toàn bộ website, mật khẩu được hash bằng bcrypt, và chúng tôi không bao giờ lưu thông tin thẻ/ngân hàng trực tiếp. Đọc thêm tại Chính sách bảo mật.',
+                aEn: 'Absolutely. KeyHay uses SSL/TLS encryption for the entire website, passwords are hashed with bcrypt, and we never store card/bank information directly. Read more in our Privacy Policy.',
             },
             {
                 qVi: 'Tài khoản game mua có bị thu hồi không?',
@@ -215,8 +215,8 @@ export default function FAQPage() {
                     </h1>
                     <p className="text-muted-foreground max-w-[600px] mx-auto text-lg mb-8">
                         {isVi
-                            ? 'Tìm câu trả lời cho những thắc mắc phổ biến về DailyAcc247'
-                            : 'Find answers to common questions about DailyAcc247'}
+                            ? 'Tìm câu trả lời cho những thắc mắc phổ biến về KeyHay'
+                            : 'Find answers to common questions about KeyHay'}
                     </p>
 
                     {/* Search */}

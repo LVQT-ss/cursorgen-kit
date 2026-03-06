@@ -19,8 +19,8 @@ Backend/
 │   ├── restore.sh              # Script restore database (Ubuntu)
 │   └── restore-from-r2.sh      # Restore từ R2 cloud
 
-/home/dailyacc247/backups/      # Thư mục backup trên VPS
-Cloudflare R2: dailyacc247/backups/   # Cloud storage
+/home/KeyHay/backups/      # Thư mục backup trên VPS
+Cloudflare R2: KeyHay/backups/   # Cloud storage
 ```
 
 > ⚠️ Folder `Backend/backups/` đã được thêm vào `.gitignore` — không push lên GitHub.
@@ -41,34 +41,34 @@ Cloudflare R2: dailyacc247/backups/   # Cloud storage
 cd Backend
 
 # Dump bên trong container Linux (đảm bảo UTF-8)
-docker exec dailyacc247_postgres_dev pg_dump -U postgres -d dailyacc247 --no-owner --no-acl -f /tmp/dump.sql
+docker exec KeyHay_postgres_dev pg_dump -U postgres -d KeyHay --no-owner --no-acl -f /tmp/dump.sql
 
 # Copy file từ container ra Windows
-docker cp dailyacc247_postgres_dev:/tmp/dump.sql backups\db_backup_local.sql
+docker cp KeyHay_postgres_dev:/tmp/dump.sql backups\db_backup_local.sql
 ```
 
 ### Bước 2: Upload lên VPS
 ```powershell
-scp backups\db_backup_local.sql dailyacc247@YOUR_VPS_IP:~/db_backup_local.sql
+scp backups\db_backup_local.sql KeyHay@YOUR_VPS_IP:~/db_backup_local.sql
 # Nhập mật khẩu SSH của VPS khi được hỏi
 ```
 
 ### Bước 3: Restore trên VPS (SSH vào VPS, chạy từng lệnh)
 ```bash
 # 1. Tắt API trước (nhả kết nối DB, tránh lỗi "database is being accessed")
-docker stop dailyacc247_api
+docker stop KeyHay_api
 
 # 2. Xóa DB cũ
-docker exec -i dailyacc247_postgres psql -U postgres -c "DROP DATABASE IF EXISTS dailyacc247;"
+docker exec -i KeyHay_postgres psql -U postgres -c "DROP DATABASE IF EXISTS KeyHay;"
 
 # 3. Tạo DB mới
-docker exec -i dailyacc247_postgres psql -U postgres -c "CREATE DATABASE dailyacc247;"
+docker exec -i KeyHay_postgres psql -U postgres -c "CREATE DATABASE KeyHay;"
 
 # 4. Import data
-cat ~/db_backup_local.sql | docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247
+cat ~/db_backup_local.sql | docker exec -i KeyHay_postgres psql -U postgres -d KeyHay
 
 # 5. Bật lại API
-docker start dailyacc247_api
+docker start KeyHay_api
 ```
 
 ### Bước 4: Kiểm tra
@@ -77,15 +77,15 @@ docker start dailyacc247_api
 docker ps
 
 # Kiểm tra data có đủ
-docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247 -c "SELECT COUNT(*) FROM \"Product\";"
-docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247 -c "SELECT COUNT(*) FROM \"User\";"
+docker exec -i KeyHay_postgres psql -U postgres -d KeyHay -c "SELECT COUNT(*) FROM \"Product\";"
+docker exec -i KeyHay_postgres psql -U postgres -d KeyHay -c "SELECT COUNT(*) FROM \"User\";"
 ```
 
 ### ⚠️ Lỗi thường gặp
 
 | Lỗi | Nguyên nhân | Cách fix |
 |-----|-------------|----------|
-| `database is being accessed by other users` | API đang kết nối DB | `docker stop dailyacc247_api` trước |
+| `database is being accessed by other users` | API đang kết nối DB | `docker stop KeyHay_api` trước |
 | `invalid byte sequence for encoding "UTF8": 0xff` | File dump bị encoding UTF-16 (PowerShell `>`) | Dump lại bằng `docker exec -f` + `docker cp` |
 | `relation "Product" does not exist` | DB trống, import chưa chạy | Chạy lại lệnh import `cat ~/db_backup_local.sql | docker exec ...` |
 
@@ -105,7 +105,7 @@ docker exec -i dailyacc247_postgres psql -U postgres -d dailyacc247 -c "SELECT C
 
 ### Bước 1: Tạo R2 Bucket trên Cloudflare
 1. Vào Cloudflare Dashboard → R2
-2. Create bucket: `dailyacc247-backups`
+2. Create bucket: `KeyHay-backups`
 3. Vào bucket → Settings → R2 API Tokens
 4. Create API Token với permissions: `Object Read & Write`
 5. Lưu lại:
@@ -136,7 +136,7 @@ endpoint> https://YOUR_ACCOUNT_ID.r2.cloudflarestorage.com
 ### Bước 3: Test kết nối
 ```bash
 rclone lsd r2:
-# Phải thấy bucket: dailyacc247-backups
+# Phải thấy bucket: KeyHay-backups
 ```
 
 ---
@@ -145,7 +145,7 @@ rclone lsd r2:
 
 ### 1. Pull code mới nhất
 ```bash
-cd ~/DailyAcc247_Backend
+cd ~/KeyHay_Backend
 git pull origin main
 ```
 
@@ -156,7 +156,7 @@ chmod +x scripts/backup.sh scripts/restore.sh
 
 ### 3. Tạo thư mục backup
 ```bash
-mkdir -p /home/dailyacc247/backups
+mkdir -p /home/KeyHay/backups
 ```
 
 ---
@@ -165,25 +165,25 @@ mkdir -p /home/dailyacc247/backups
 
 ### Chạy backup ngay lập tức
 ```bash
-cd ~/DailyAcc247_Backend
+cd ~/KeyHay_Backend
 ./scripts/backup.sh
 ```
 
 ### Output mẫu:
 ```
 Starting backup at Sun Feb  8 21:00:00 UTC 2026
-Backup created: /home/dailyacc247/backups/db_backup_20260208_210000.sql.gz (Size: 2.5M)
+Backup created: /home/KeyHay/backups/db_backup_20260208_210000.sql.gz (Size: 2.5M)
 Cleaned up backups older than 30 days
 
 Current backups:
--rw-r--r-- 1 dailyacc247 dailyacc247 2.5M Feb  8 21:00 db_backup_20260208_210000.sql.gz
+-rw-r--r-- 1 KeyHay KeyHay 2.5M Feb  8 21:00 db_backup_20260208_210000.sql.gz
 
 Backup completed successfully at Sun Feb  8 21:00:05 UTC 2026
 ```
 
 ### Xem danh sách backup hiện có
 ```bash
-ls -lh /home/dailyacc247/backups/
+ls -lh /home/KeyHay/backups/
 ```
 
 ---
@@ -194,26 +194,26 @@ ls -lh /home/dailyacc247/backups/
 
 ### 1. Xem danh sách backup có sẵn
 ```bash
-ls -lh /home/dailyacc247/backups/
+ls -lh /home/KeyHay/backups/
 ```
 
 ### 2. Restore từ backup cụ thể
 ```bash
-cd ~/DailyAcc247_Backend
+cd ~/KeyHay_Backend
 ./scripts/restore.sh db_backup_20260208_210000.sql.gz
 ```
 
 ### 3. Xác nhận restore
 Script sẽ hỏi xác nhận, nhập `yes` để tiếp tục:
 ```
-⚠️  WARNING: This will REPLACE ALL DATA in database 'dailyacc247'
-Backup file: /home/dailyacc247/backups/db_backup_20260208_210000.sql.gz
+⚠️  WARNING: This will REPLACE ALL DATA in database 'KeyHay'
+Backup file: /home/KeyHay/backups/db_backup_20260208_210000.sql.gz
 Are you sure you want to continue? (yes/no): yes
 ```
 
 ### 4. Restart API sau khi restore
 ```bash
-docker restart dailyacc247_api
+docker restart KeyHay_api
 ```
 
 ---
@@ -223,16 +223,16 @@ docker restart dailyacc247_api
 ### Nếu backup chỉ có trên R2:
 ```bash
 # Xem danh sách backup trên R2
-rclone lsf r2:dailyacc247/backups/
+rclone lsf r2:KeyHay/backups/
 
 # Download từ R2 về local
-rclone copy r2:dailyacc247/backups/db_backup_xxx.sql.gz /home/dailyacc247/backups/
+rclone copy r2:KeyHay/backups/db_backup_xxx.sql.gz /home/KeyHay/backups/
 
 # Restore như bình thường
 ./scripts/restore.sh db_backup_xxx.sql.gz
 
 # Restart API
-docker restart dailyacc247_api
+docker restart KeyHay_api
 ```
 
 ---
@@ -249,7 +249,7 @@ crontab -e
 ### 2. Thêm dòng sau vào cuối file
 ```bash
 # Auto backup mỗi ngày 1 và 15 hàng tháng lúc 2h sáng
-0 2 1,15 * * /home/dailyacc247/DailyAcc247_Backend/scripts/backup.sh >> /home/dailyacc247/backups/backup.log 2>&1
+0 2 1,15 * * /home/KeyHay/KeyHay_Backend/scripts/backup.sh >> /home/KeyHay/backups/backup.log 2>&1
 ```
 
 ### 3. Lưu và thoát
@@ -276,12 +276,12 @@ crontab -l
 
 ### Xem log backup gần nhất
 ```bash
-tail -50 /home/dailyacc247/backups/backup.log
+tail -50 /home/KeyHay/backups/backup.log
 ```
 
 ### Xem realtime log
 ```bash
-tail -f /home/dailyacc247/backups/backup.log
+tail -f /home/KeyHay/backups/backup.log
 ```
 
 ---
@@ -308,16 +308,16 @@ RETENTION_DAYS=60  # Giữ 60 ngày thay vì 30
 docker ps | grep postgres
 
 # Xem logs container
-docker logs dailyacc247_postgres --tail 50
+docker logs KeyHay_postgres --tail 50
 ```
 
 ### Restore thất bại
 ```bash
 # Kiểm tra file backup có tồn tại
-ls -lh /home/dailyacc247/backups/
+ls -lh /home/KeyHay/backups/
 
 # Kiểm tra file không bị corrupt
-gunzip -t /home/dailyacc247/backups/db_backup_xxx.sql.gz
+gunzip -t /home/KeyHay/backups/db_backup_xxx.sql.gz
 ```
 
 ### Không đủ dung lượng
@@ -326,7 +326,7 @@ gunzip -t /home/dailyacc247/backups/db_backup_xxx.sql.gz
 df -h
 
 # Xóa backup cũ thủ công
-rm /home/dailyacc247/backups/db_backup_20250101*.sql.gz
+rm /home/KeyHay/backups/db_backup_20250101*.sql.gz
 ```
 
 ---
@@ -334,7 +334,7 @@ rm /home/dailyacc247/backups/db_backup_20250101*.sql.gz
 ## 📋 Checklist Backup
 
 - [ ] Scripts có quyền thực thi (`chmod +x`)
-- [ ] Thư mục `/home/dailyacc247/backups/` tồn tại
+- [ ] Thư mục `/home/KeyHay/backups/` tồn tại
 - [ ] Cron job đã được thiết lập
 - [ ] Test backup thủ công thành công
 - [ ] Test restore thành công (trên môi trường test)
@@ -352,7 +352,7 @@ rm /home/dailyacc247/backups/db_backup_20250101*.sql.gz
 
 ## 🔗 Scripts Location
 
-- **Backup script:** `~/DailyAcc247_Backend/scripts/backup.sh`
-- **Restore script:** `~/DailyAcc247_Backend/scripts/restore.sh`
-- **Backup files:** `/home/dailyacc247/backups/`
-- **Backup logs:** `/home/dailyacc247/backups/backup.log`
+- **Backup script:** `~/KeyHay_Backend/scripts/backup.sh`
+- **Restore script:** `~/KeyHay_Backend/scripts/restore.sh`
+- **Backup files:** `/home/KeyHay/backups/`
+- **Backup logs:** `/home/KeyHay/backups/backup.log`

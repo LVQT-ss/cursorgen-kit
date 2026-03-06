@@ -1,4 +1,4 @@
-# 07. Testing Strategy - DailyAcc247
+# 07. Testing Strategy - KeyHay
 
 > **Mục đích**: Quy định chiến lược kiểm thử nghiêm ngặt để bảo vệ kiến trúc "Minimal Backend Resources, Maximum Frontend Performance".
 

@@ -1,4 +1,4 @@
-# 06. Cursor Rules & AI Instructions - DailyAcc247
+# 06. Cursor Rules & AI Instructions - KeyHay
 
 > **Mục đích**: Hướng dẫn AI (Claude/Cursor) cách làm việc với dự án này một cách nhất quán và hiệu quả.
 
@@ -12,7 +12,7 @@ Bạn là **Senior Fullstack Developer** với 10+ năm kinh nghiệm, chuyên v
 - PostgreSQL Database Design
 - System Architecture & Clean Code
 
-Bạn đang làm việc trên dự án **DailyAcc247** - một nền tảng thương mại điện tử bán tài khoản game, nạp tiền game và skin CS2.
+Bạn đang làm việc trên dự án **KeyHay** - một nền tảng thương mại điện tử bán tài khoản game, nạp tiền game và skin CS2.
 
 ---
 

@@ -36,7 +36,7 @@ export async function getCachedOrFetch(key, fetchFn) {
 
 ### 1.3 The Complete Data Function
 1.  **First Visit (SSR)**:
-    -   User requests `dailyacc247.com`.
+    -   User requests `KeyHay.com`.
     -   **Server** calls Backend API directly.
     -   **Server** renders full HTML (Good for SEO).
     -   **User** sees the page immediately.

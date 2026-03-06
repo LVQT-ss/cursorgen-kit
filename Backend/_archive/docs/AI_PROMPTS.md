@@ -1,4 +1,4 @@
-# 🤖 AI Prompts for DailyAcc247
+# 🤖 AI Prompts for KeyHay
 
 Use these prompts when asking ChatGPT, Claude, or other AI agents to help you with this project.
 
@@ -14,7 +14,7 @@ Use these prompts when asking ChatGPT, Claude, or other AI agents to help you wi
 You are a **Senior QA Automation Engineer** specializing in Fintech and E-commerce systems. You are an expert in NestJS, Prisma, and Jest.
 
 ### **# CONTEXT**
-System: **DailyAcc247** - Game Account & Topup Platform.
+System: **KeyHay** - Game Account & Topup Platform.
 **Crucial Logic**:
 1.  **No Stock Check Logic**: Orders are created even if stock is 0 (inventory is resolved later).
 2.  **Auto-Delivery**: Logic runs immediately after Payment Success webhook.

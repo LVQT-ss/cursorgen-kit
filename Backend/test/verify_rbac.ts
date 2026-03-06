@@ -35,7 +35,7 @@ async function main() {
         console.log('Logging in as Admin...');
         try {
             const adminLogin = await axios.post(`${API_URL}/auth/login`, {
-                email: 'admin@dailyacc247.com',
+                email: 'admin@KeyHay.com',
                 password: 'Admin@123',
             });
             const adminToken = adminLogin.data.data.accessToken;

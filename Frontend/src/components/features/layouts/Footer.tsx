@@ -52,7 +52,7 @@ export function Footer() {
                     {/* Brand */}
                     <div className="col-span-2 md:col-span-1">
                         <Link href="/" className="flex items-center gap-2 font-heading font-bold text-xl mb-4">
-                            <BrandLogo className="h-8 w-8" /> DailyAcc247
+                            <BrandLogo className="h-8 w-8" /> KeyHay
                         </Link>
                         <p className="text-sm text-muted-foreground leading-relaxed mb-5">
                             {locale === 'vi'
@@ -126,7 +126,7 @@ export function Footer() {
                 {/* Bottom Bar */}
                 <div className="mt-12 border-t pt-6 flex flex-col sm:flex-row justify-between items-center gap-3">
                     <p className="text-sm text-muted-foreground">
-                        © {new Date().getFullYear()} DailyAcc247. All rights reserved.
+                        © {new Date().getFullYear()} KeyHay. All rights reserved.
                     </p>
                     <p className="text-xs text-muted-foreground/60">
                         {locale === 'vi' ? 'Giao hàng tự động 24/7 • Bảo hành trọn đời' : 'Automated 24/7 delivery • Lifetime warranty'}

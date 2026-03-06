@@ -5,7 +5,7 @@ test.describe('Critical Path: Guest Checkout Flow', () => {
     test('should allow guest to add product to cart and view it', async ({ page }) => {
         // 1. Visit Home
         await page.goto('http://localhost:3000/');
-        await expect(page).toHaveTitle(/DailyAcc247/);
+        await expect(page).toHaveTitle(/KeyHay/);
 
         // 2. Navigate to Market
         await page.goto('http://localhost:3000/vi/skins');

@@ -116,7 +116,7 @@ class DailyAccDB extends Dexie {
     response_cache!: Table<ResponseCache>;
 
     constructor() {
-        super('DailyAcc247DB');
+        super('KeyHayDB');
 
         this.version(1).stores({
             categories: 'id, slug, parentId, cachedAt',

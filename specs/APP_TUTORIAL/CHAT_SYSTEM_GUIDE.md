@@ -19,7 +19,7 @@
 
 ## 🎯 Tổng quan
 
-Hệ thống Chat của DailyAcc247 bao gồm 2 phần chính:
+Hệ thống Chat của KeyHay bao gồm 2 phần chính:
 
 | Component | Mô tả | Người dùng |
 |-----------|-------|------------|
@@ -166,7 +166,7 @@ Vào trang: `/admin/chat`
 // API: POST /chat/admin/quick-replies
 {
   "title": "Chào mừng",
-  "content": "Xin chào! Cảm ơn bạn đã liên hệ DailyAcc247. Tôi có thể giúp gì cho bạn?",
+  "content": "Xin chào! Cảm ơn bạn đã liên hệ KeyHay. Tôi có thể giúp gì cho bạn?",
   "category": "GREETING"
 }
 ```
@@ -186,7 +186,7 @@ Vào trang: `/admin/chat`
 ```sql
 INSERT INTO chat_quick_replies (id, title, content, category, is_active, sort_order)
 VALUES 
-  (gen_random_uuid(), 'Chào mừng', 'Xin chào! Cảm ơn bạn đã liên hệ DailyAcc247. Tôi có thể giúp gì cho bạn?', 'GREETING', true, 1),
+  (gen_random_uuid(), 'Chào mừng', 'Xin chào! Cảm ơn bạn đã liên hệ KeyHay. Tôi có thể giúp gì cho bạn?', 'GREETING', true, 1),
   (gen_random_uuid(), 'Đang kiểm tra', 'Vui lòng chờ trong giây lát, tôi đang kiểm tra thông tin cho bạn.', 'GENERAL', true, 2),
   (gen_random_uuid(), 'Yêu cầu mã GD', 'Bạn vui lòng cung cấp mã giao dịch để tôi kiểm tra nhé!', 'PAYMENT', true, 3),
   (gen_random_uuid(), 'Đang xử lý đơn', 'Đơn hàng của bạn đang được xử lý. Tôi sẽ cập nhật ngay khi có thông tin mới.', 'ORDER', true, 4),
@@ -374,8 +374,8 @@ model ChatQuickReply {
 ## 📞 Liên hệ hỗ trợ
 
 Nếu gặp vấn đề kỹ thuật, vui lòng liên hệ:
-- Email: dev@dailyacc247.com
-- Telegram: @dailyacc247_dev
+- Email: dev@KeyHay.com
+- Telegram: @KeyHay_dev
 
 ---
 

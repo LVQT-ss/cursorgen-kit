@@ -1,6 +1,6 @@
-# DailyAcc247 Backend
+# KeyHay Backend
 
-NestJS backend API for DailyAcc247 gaming marketplace.
+NestJS backend API for KeyHay gaming marketplace.
 
 ## Features
 
@@ -83,7 +83,7 @@ docker-compose logs -f redis
 docker-compose restart api
 
 # Connect to database
-docker-compose exec postgres psql -U postgres -d dailyacc247
+docker-compose exec postgres psql -U postgres -d KeyHay
 
 # Reset everything (WARNING: deletes data)
 docker-compose down -v
@@ -223,7 +223,7 @@ This backend has been optimized for high traffic:
 | Role | Email | Password | Balance |
 |------|-------|----------|---------|
 | **User** | `user@example.com` | `user123` | 1,000,000 VND |
-| **Admin** | `admin@dailyacc247.com` | `admin123` | - |
+| **Admin** | `admin@KeyHay.com` | `admin123` | - |
 
 ### 🧪 Sample Test Flow
 
@@ -357,7 +357,7 @@ docker-compose ps postgres
 docker-compose logs postgres
 
 # Connect to database manually
-docker-compose exec postgres psql -U postgres -d dailyacc247
+docker-compose exec postgres psql -U postgres -d KeyHay
 
 # Reset database
 docker-compose down -v

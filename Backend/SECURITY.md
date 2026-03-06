@@ -1,4 +1,4 @@
-# 🔒 DailyAcc247 Security Guide
+# 🔒 KeyHay Security Guide
 
 ## Security Layers
 
@@ -42,11 +42,11 @@
 export R2_ACCOUNT_ID=your-account-id
 export R2_ACCESS_KEY_ID=your-access-key
 export R2_SECRET_ACCESS_KEY=your-secret-key
-export R2_BUCKET_NAME=dailyacc247
+export R2_BUCKET_NAME=KeyHay
 
 # Schedule weekly backup (Sunday 2 AM)
 crontab -e
-0 2 * * 0 /path/to/Backend/scripts/backup-to-r2.sh >> /var/log/dailyacc247-backup.log 2>&1
+0 2 * * 0 /path/to/Backend/scripts/backup-to-r2.sh >> /var/log/KeyHay-backup.log 2>&1
 ```
 
 **Windows (Task Scheduler):**
@@ -65,7 +65,7 @@ crontab -e
 
 ### Manual Backup
 ```bash
-docker exec dailyacc247_postgres pg_dump -U postgres dailyacc247 > backup.sql
+docker exec KeyHay_postgres pg_dump -U postgres KeyHay > backup.sql
 ```
 
 ### Restore from R2

@@ -7,7 +7,7 @@
 
 ## 🎯 Tổng quan
 
-Hệ thống sản phẩm DailyAcc247 hỗ trợ 3 loại:
+Hệ thống sản phẩm KeyHay hỗ trợ 3 loại:
 
 | Loại | Mô tả | Ví dụ |
 |------|-------|-------|

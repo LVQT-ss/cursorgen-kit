@@ -21,7 +21,7 @@ export function ArticleJsonLd({
     dateModified,
     authorName,
     section,
-    siteName = 'DailyAcc247',
+    siteName = 'KeyHay',
 }: ArticleJsonLdProps) {
     const jsonLd = {
         '@context': 'https://schema.org',
@@ -41,7 +41,7 @@ export function ArticleJsonLd({
             name: siteName,
             logo: {
                 '@type': 'ImageObject',
-                url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://dailyacc247.com'}/logo.png`,
+                url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://KeyHay.com'}/logo.png`,
             },
         },
         mainEntityOfPage: {
@@ -98,8 +98,8 @@ export function CollectionPageJsonLd({ name, description, url }: CollectionPageJ
         url,
         isPartOf: {
             '@type': 'WebSite',
-            name: 'DailyAcc247',
-            url: process.env.NEXT_PUBLIC_SITE_URL || 'https://dailyacc247.com',
+            name: 'KeyHay',
+            url: process.env.NEXT_PUBLIC_SITE_URL || 'https://KeyHay.com',
         },
     };
 

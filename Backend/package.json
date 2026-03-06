@@ -1,8 +1,8 @@
 {
-  "name": "dailyacc247-backend",
+  "name": "KeyHay-backend",
   "version": "1.0.0",
-  "description": "Backend API for DailyAcc247 - Gaming Account Marketplace",
-  "author": "DailyAcc247 Team",
+  "description": "Backend API for KeyHay - Gaming Account Marketplace",
+  "author": "KeyHay Team",
   "prisma": {
     "seed": "ts-node prisma\\seed.ts"
   },

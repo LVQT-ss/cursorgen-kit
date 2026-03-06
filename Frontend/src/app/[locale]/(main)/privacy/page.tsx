@@ -10,10 +10,10 @@ const sections = [
             id: 'intro',
             titleVi: '1. Giới thiệu',
             titleEn: '1. Introduction',
-            contentVi: `DailyAcc247 ("chúng tôi", "của chúng tôi") cam kết bảo vệ quyền riêng tư của bạn. Chính sách bảo mật này giải thích cách chúng tôi thu thập, sử dụng, lưu trữ và bảo vệ thông tin cá nhân của bạn khi sử dụng website dailyacc247.com và các dịch vụ liên quan.
+            contentVi: `KeyHay ("chúng tôi", "của chúng tôi") cam kết bảo vệ quyền riêng tư của bạn. Chính sách bảo mật này giải thích cách chúng tôi thu thập, sử dụng, lưu trữ và bảo vệ thông tin cá nhân của bạn khi sử dụng website KeyHay.com và các dịch vụ liên quan.
 
 Bằng việc sử dụng Dịch vụ, bạn đồng ý với việc thu thập và sử dụng thông tin theo chính sách này. Chúng tôi tuân thủ các quy định về bảo vệ dữ liệu cá nhân theo pháp luật Việt Nam.`,
-            contentEn: `DailyAcc247 ("we", "our", "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal information when using dailyacc247.com and related services.
+            contentEn: `KeyHay ("we", "our", "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal information when using KeyHay.com and related services.
 
 By using the Service, you agree to the collection and use of information in accordance with this policy. We comply with personal data protection regulations under Vietnamese law.`,
       },
@@ -104,14 +104,14 @@ Data is stored on secure servers. We retain your data for as long as your accoun
             id: 'cookies',
             titleVi: '5. Cookies',
             titleEn: '5. Cookies',
-            contentVi: `DailyAcc247 sử dụng cookies và công nghệ tương tự cho các mục đích sau:
+            contentVi: `KeyHay sử dụng cookies và công nghệ tương tự cho các mục đích sau:
 
 • Cookies thiết yếu: Duy trì phiên đăng nhập, giỏ hàng, ngôn ngữ ưa thích. Không thể tắt.
 • Cookies phân tích: Giúp chúng tôi hiểu cách người dùng tương tác với website (trang xem, thời gian dành trên trang). Dữ liệu được ẩn danh hóa.
 • Cookies chức năng: Ghi nhớ tùy chọn của bạn (theme sáng/tối, ngôn ngữ).
 
 Bạn có thể quản lý cookies thông qua cài đặt trình duyệt. Tuy nhiên, việc tắt cookies thiết yếu có thể ảnh hưởng đến chức năng website.`,
-            contentEn: `DailyAcc247 uses cookies and similar technologies for the following purposes:
+            contentEn: `KeyHay uses cookies and similar technologies for the following purposes:
 
 • Essential Cookies: Maintain login sessions, shopping cart, preferred language. Cannot be disabled.
 • Analytics Cookies: Help us understand how users interact with the website (pages viewed, time spent). Data is anonymized.
@@ -127,7 +127,7 @@ You can manage cookies through your browser settings. However, disabling essenti
 
 • Đối tác thanh toán: PayOS, PayPal — chỉ thông tin cần thiết để xử lý giao dịch.
 • Yêu cầu pháp lý: Khi có yêu cầu hợp pháp từ cơ quan nhà nước có thẩm quyền.
-• Bảo vệ quyền lợi: Khi cần thiết để bảo vệ quyền lợi, an toàn của DailyAcc247 và người dùng khác.
+• Bảo vệ quyền lợi: Khi cần thiết để bảo vệ quyền lợi, an toàn của KeyHay và người dùng khác.
 • Với sự đồng ý của bạn: Trong bất kỳ trường hợp nào khác, chúng tôi sẽ xin phép trước.
 
 Trong mọi trường hợp, chúng tôi chỉ chia sẻ thông tin tối thiểu cần thiết và yêu cầu bên nhận bảo mật thông tin.`,
@@ -135,7 +135,7 @@ Trong mọi trường hợp, chúng tôi chỉ chia sẻ thông tin tối thiể
 
 • Payment partners: PayOS, PayPal — only information necessary to process transactions.
 • Legal requirements: When legally required by competent government authorities.
-• Protecting rights: When necessary to protect the rights and safety of DailyAcc247 and other users.
+• Protecting rights: When necessary to protect the rights and safety of KeyHay and other users.
 • With your consent: In any other case, we will ask permission first.
 
 In all cases, we only share the minimum necessary information and require recipients to maintain confidentiality.`,
@@ -152,7 +152,7 @@ In all cases, we only share the minimum necessary information and require recipi
 • Quyền từ chối: Từ chối nhận email tiếp thị/quảng cáo.
 • Quyền di chuyển: Yêu cầu xuất dữ liệu cá nhân ở định dạng có thể đọc được.
 
-Để thực hiện các quyền trên, liên hệ: support@dailyacc247.com. Chúng tôi sẽ phản hồi trong vòng 30 ngày.`,
+Để thực hiện các quyền trên, liên hệ: support@KeyHay.com. Chúng tôi sẽ phản hồi trong vòng 30 ngày.`,
             contentEn: `You have the following rights regarding your personal data:
 
 • Right to access: View personal information we store about you.
@@ -161,16 +161,16 @@ In all cases, we only share the minimum necessary information and require recipi
 • Right to object: Opt out of marketing/promotional emails.
 • Right to portability: Request export of personal data in a readable format.
 
-To exercise these rights, contact: support@dailyacc247.com. We will respond within 30 days.`,
+To exercise these rights, contact: support@KeyHay.com. We will respond within 30 days.`,
       },
       {
             id: 'children',
             titleVi: '8. Bảo vệ trẻ em',
             titleEn: '8. Children\'s Privacy',
-            contentVi: `DailyAcc247 không cố ý thu thập thông tin cá nhân từ trẻ em dưới 16 tuổi. Nếu bạn dưới 16 tuổi, vui lòng không cung cấp thông tin cá nhân mà không có sự đồng ý của phụ huynh hoặc người giám hộ.
+            contentVi: `KeyHay không cố ý thu thập thông tin cá nhân từ trẻ em dưới 16 tuổi. Nếu bạn dưới 16 tuổi, vui lòng không cung cấp thông tin cá nhân mà không có sự đồng ý của phụ huynh hoặc người giám hộ.
 
 Nếu chúng tôi phát hiện đã thu thập thông tin của trẻ em dưới 16 tuổi mà không có sự đồng ý phù hợp, chúng tôi sẽ xóa thông tin đó ngay lập tức. Phụ huynh hoặc người giám hộ có thể liên hệ chúng tôi để yêu cầu xóa.`,
-            contentEn: `DailyAcc247 does not knowingly collect personal information from children under 16. If you are under 16, please do not provide personal information without parental or guardian consent.
+            contentEn: `KeyHay does not knowingly collect personal information from children under 16. If you are under 16, please do not provide personal information without parental or guardian consent.
 
 If we discover we have collected information from a child under 16 without appropriate consent, we will delete it immediately. Parents or guardians can contact us to request deletion.`,
       },
@@ -201,17 +201,17 @@ Last updated: February 26, 2026.`,
             titleEn: '10. Contact Us',
             contentVi: `Nếu bạn có câu hỏi hoặc lo ngại về Chính sách bảo mật, vui lòng liên hệ:
 
-• Email: support@dailyacc247.com
+• Email: support@KeyHay.com
 • Zalo: 0123 456 789
-• Live Chat: Truy cập website DailyAcc247
+• Live Chat: Truy cập website KeyHay
 • Địa chỉ: Thành phố Hồ Chí Minh, Việt Nam
 
 Chúng tôi cam kết giải quyết mọi thắc mắc về quyền riêng tư trong thời gian sớm nhất.`,
             contentEn: `If you have questions or concerns about this Privacy Policy, please contact:
 
-• Email: support@dailyacc247.com
+• Email: support@KeyHay.com
 • Zalo: 0123 456 789
-• Live Chat: Visit DailyAcc247 website
+• Live Chat: Visit KeyHay website
 • Address: Ho Chi Minh City, Vietnam
 
 We are committed to resolving all privacy inquiries as quickly as possible.`,

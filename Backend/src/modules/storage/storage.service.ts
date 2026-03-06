@@ -37,7 +37,7 @@ export class StorageService {
             const accountId = this.configService.get<string>('R2_ACCOUNT_ID');
             const accessKeyId = this.configService.get<string>('R2_ACCESS_KEY_ID');
             const secretAccessKey = this.configService.get<string>('R2_SECRET_ACCESS_KEY');
-            this.bucket = this.configService.get<string>('R2_BUCKET_NAME') || 'dailyacc247';
+            this.bucket = this.configService.get<string>('R2_BUCKET_NAME') || 'KeyHay';
             this.publicUrl = this.configService.get<string>('R2_PUBLIC_URL') || '';
 
             this.isEnabled = !!(accountId && accessKeyId && secretAccessKey);

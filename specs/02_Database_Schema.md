@@ -1,4 +1,4 @@
-# 02. Database Schema - DailyAcc247
+# 02. Database Schema - KeyHay
 
 > **Mục đích**: Mô tả chi tiết cấu trúc dữ liệu, quan hệ giữa các bảng và các ràng buộc.
 

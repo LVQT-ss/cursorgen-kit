@@ -1,4 +1,4 @@
-# Frontend Features - DailyAcc247
+# Frontend Features - KeyHay
 
 > Chi tiết từng feature component và cách sử dụng.
 
@@ -397,7 +397,7 @@ const methods = [
   },
   {
     id: 'WALLET',
-    name: 'Ví DailyAcc247',
+    name: 'Ví KeyHay',
     description: 'Thanh toán bằng số dư trong ví',
     icon: '/icons/wallet.svg',
   },

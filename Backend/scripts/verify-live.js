@@ -9,7 +9,7 @@ async function run() {
         // 1. Login as Admin
         console.log('\n🔐 1. Authenticating as Admin...');
         const loginRes = await axios.post(`${API_URL}/auth/login`, {
-            email: 'admin@dailyacc247.com',
+            email: 'admin@KeyHay.com',
             password: 'Admin@123'
         });
         // Handle wrapper vs direct

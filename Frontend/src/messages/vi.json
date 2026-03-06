@@ -1,6 +1,6 @@
 {
     "HomePage": {
-        "title": "DailyAcc247 - Shop Account Game",
+        "title": "KeyHay - Shop Account Game",
         "heroTitle": "Tài Khoản Game & Dịch Vụ Cao Cấp",
         "heroDesc": "Mua tài khoản bảo mật, nạp game tức thì, và giao dịch skin CS2 với giá tốt nhất Việt Nam.",
         "ctaBuy": "Mua Tài Khoản",
@@ -32,7 +32,7 @@
     },
     "Auth": {
         "loginTitle": "Đăng nhập",
-        "loginDesc": "Đăng nhập vào tài khoản DailyAcc247",
+        "loginDesc": "Đăng nhập vào tài khoản KeyHay",
         "registerTitle": "Đăng ký",
         "registerDesc": "Tạo tài khoản mới",
         "emailLabel": "Email",

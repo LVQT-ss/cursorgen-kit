@@ -43,8 +43,8 @@ model User {
   - If user is `CUSTOMER` -> Deny (unless public).
 
 ### Database Seeding (`prisma/seed.ts`)
-- **Super Admin**: `admin@dailyacc247.com` (Role: SUPER_ADMIN)
-- **Regular Admin**: `mod@dailyacc247.com` (Role: ADMIN, Permissions: [])
+- **Super Admin**: `admin@KeyHay.com` (Role: SUPER_ADMIN)
+- **Regular Admin**: `mod@KeyHay.com` (Role: ADMIN, Permissions: [])
 - Added reference alias (`const admin = superAdmin`) to resolve legacy variable naming issues.
 
 ---

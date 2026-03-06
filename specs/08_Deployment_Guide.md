@@ -1,4 +1,4 @@
-# 08. Deployment Guide - DailyAcc247
+# 08. Deployment Guide - KeyHay
 
 > **Mục đích**: Hướng dẫn deploy hệ thống với kiến trúc: **Backend (Home Server + Cloudflare Tunnel)** + **Frontend (Vercel)**.
 
@@ -30,7 +30,7 @@ Chúng ta sẽ thêm service `cloudflared` vào Docker Compose để tạo đư�
 3.  Chọn **Connector**: "Docker".
 4.  Copy **Tunnel Token** (một chuỗi ký tự dài).
 5.  Trong tab **Public Hostname**, cấu hình:
-    *   **Subdomain**: `api` (ví dụ `api.dailyacc247.com`)
+    *   **Subdomain**: `api` (ví dụ `api.KeyHay.com`)
     *   **Service**: `http://api:3001` (Lưu ý: dùng tên service `api` trong docker network, không phải localhost).
 
 ### Bước 2: Chuẩn bị file Docker Compose
@@ -45,7 +45,7 @@ services:
     image: postgres:16-alpine
     restart: always
     environment:
-      POSTGRES_DB: dailyacc247
+      POSTGRES_DB: KeyHay
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASS}
     volumes:
@@ -67,7 +67,7 @@ services:
     restart: always
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://postgres:${DB_PASS}@postgres:5432/dailyacc247
+      DATABASE_URL: postgresql://postgres:${DB_PASS}@postgres:5432/KeyHay
       REDIS_HOST: redis
       # Các biến môi trường khác...
     ports:
@@ -109,7 +109,7 @@ Tại thư mục Backend, chạy lệnh:
 ```powershell
 docker-compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
--> Hệ thống sẽ khởi động và Cloudflare Tunnel sẽ tự động kết nối `api.dailyacc247.com` thẳng vào service `api` container của bạn.
+-> Hệ thống sẽ khởi động và Cloudflare Tunnel sẽ tự động kết nối `api.KeyHay.com` thẳng vào service `api` container của bạn.
 
 ---
 
@@ -118,7 +118,7 @@ docker-compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 Giữ nguyên như cũ, chỉ cập nhật biến môi trường trỏ về domain Cloudflare.
 
 1.  **Vercel Project Settings** -> **Environment Variables**.
-2.  Set `NEXT_PUBLIC_API_URL` = `https://api.dailyacc247.com` (Domain bạn đã setup trong Cloudflare Tunnel).
+2.  Set `NEXT_PUBLIC_API_URL` = `https://api.KeyHay.com` (Domain bạn đã setup trong Cloudflare Tunnel).
 3.  Deploy lại Frontend.
 
 ---

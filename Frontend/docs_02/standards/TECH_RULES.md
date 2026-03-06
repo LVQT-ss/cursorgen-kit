@@ -1,4 +1,4 @@
-# Frontend Tech Rules - DailyAcc247
+# Frontend Tech Rules - KeyHay
 
 ## 🎯 **Core Stack & Architecture**
 
@@ -252,7 +252,7 @@ export interface CartItem {
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
-  private readonly CART_KEY = 'dailyacc247_cart';
+  private readonly CART_KEY = 'KeyHay_cart';
   private cartItems = new BehaviorSubject<CartItem[]>([]);
 
   cartItems$ = this.cartItems.asObservable();
@@ -684,7 +684,7 @@ export async function getServerSideProps({ params }) {
           title: product.nameVi,
           description: product.descriptionVi,
           image: product.thumbnail,
-          url: `https://dailyacc247.com/products/${params.slug}`
+          url: `https://KeyHay.com/products/${params.slug}`
         }
       }
     };
@@ -724,7 +724,7 @@ interface SEOProps {
 }
 
 export function SEO({ title, description, image, url, type = 'website' }: SEOProps) {
-  const siteName = 'DailyAcc247';
+  const siteName = 'KeyHay';
   const fullTitle = `${title} | ${siteName}`;
 
   return (
@@ -1207,7 +1207,7 @@ function ConditionalComponent({ children, fallback }) {
 // public/sw.js - Service Worker
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open('dailyacc247-v1').then((cache) => {
+    caches.open('KeyHay-v1').then((cache) => {
       return cache.addAll([
         '/',
         '/manifest.json',
@@ -1310,6 +1310,6 @@ self.addEventListener('sync', (event) => {
 
 ---
 
-**This comprehensive Frontend Tech Rules document ensures DailyAcc247 delivers a world-class user experience with optimal performance, accessibility, and maintainability.**
+**This comprehensive Frontend Tech Rules document ensures KeyHay delivers a world-class user experience with optimal performance, accessibility, and maintainability.**
 
 **Last updated: 2026-01-23**

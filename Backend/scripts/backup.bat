@@ -1,14 +1,14 @@
 @echo off
 REM =============================================
-REM DailyAcc247 Database Backup Script (Windows)
+REM KeyHay Database Backup Script (Windows)
 REM Schedule via Task Scheduler weekly
 REM =============================================
 
-SET BACKUP_DIR=C:\Backups\DailyAcc247
+SET BACKUP_DIR=C:\Backups\KeyHay
 SET DATE=%date:~10,4%%date:~4,2%%date:~7,2%_%time:~0,2%%time:~3,2%%time:~6,2%
 SET DATE=%DATE: =0%
-SET CONTAINER_NAME=dailyacc247_postgres
-SET DB_NAME=dailyacc247
+SET CONTAINER_NAME=KeyHay_postgres
+SET DB_NAME=KeyHay
 SET DB_USER=postgres
 
 REM Create backup directory

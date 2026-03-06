@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 
 export const revalidate = 3600; // 1 hour for better SEO freshness
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://dailyacc247.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://KeyHay.com';
 
 type Props = {
     params: Promise<{ slug: string; locale: string }>
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         const altSlug = isVi ? post.slugEn : post.slugVi;
 
         return {
-            title: `${title} | DailyAcc247`,
+            title: `${title} | KeyHay`,
             description,
             alternates: {
                 canonical: canonicalUrl,
@@ -41,11 +41,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
                 title,
                 description,
                 url: canonicalUrl,
-                siteName: 'DailyAcc247',
+                siteName: 'KeyHay',
                 type: 'article',
                 publishedTime: post.publishedAt || post.createdAt,
                 modifiedTime: post.updatedAt,
-                authors: [post.author?.fullName || 'DailyAcc247'],
+                authors: [post.author?.fullName || 'KeyHay'],
                 section: isVi ? post.category?.nameVi : post.category?.nameEn,
                 images: post.thumbnail ? [{
                     url: post.thumbnail,
@@ -67,7 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             },
         };
     } catch {
-        return { title: 'Blog Post | DailyAcc247' };
+        return { title: 'Blog Post | KeyHay' };
     }
 }
 

@@ -1,15 +1,15 @@
 #!/bin/bash
 # =============================================
-# DailyAcc247 Database Restore Script
+# KeyHay Database Restore Script
 # Usage: ./restore.sh backup_20250208_120000.sql.gz
 # =============================================
 
 set -e
 
 # Configuration
-BACKUP_DIR="/home/dailyacc247/backups"
-CONTAINER_NAME="dailyacc247_postgres"
-DB_NAME="dailyacc247"
+BACKUP_DIR="/home/KeyHay/backups"
+CONTAINER_NAME="KeyHay_postgres"
+DB_NAME="KeyHay"
 DB_USER="${DB_USER:-postgres}"
 
 # Check if backup file provided
@@ -52,4 +52,4 @@ gunzip -c "$BACKUP_FILE" | docker exec -i $CONTAINER_NAME psql -U $DB_USER -d $D
 echo "✅ Database restored successfully at $(date)"
 echo ""
 echo "⚠️  Don't forget to restart the API container:"
-echo "docker restart dailyacc247_api"
+echo "docker restart KeyHay_api"

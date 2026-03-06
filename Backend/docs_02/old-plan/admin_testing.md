@@ -1,7 +1,7 @@
 # Admin Functional Testing Plan
 
 ## Overview
-This plan checks all administrative functions of DailyAcc247, excluding payment gateway interactions embedded in user purchase flows.
+This plan checks all administrative functions of KeyHay, excluding payment gateway interactions embedded in user purchase flows.
 
 **Last Tested**: 2026-02-01 by Browser E2E Test
 

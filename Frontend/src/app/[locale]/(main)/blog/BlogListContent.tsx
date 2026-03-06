@@ -25,7 +25,7 @@ export function BlogListContent({ initialPosts = [], initialCategories = [] }: P
     const isVi = locale === 'vi';
     const [activeCategory, setActiveCategory] = useState<string>('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://dailyacc247.com';
+    const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://KeyHay.com';
 
     const posts = initialPosts;
 
@@ -67,7 +67,7 @@ export function BlogListContent({ initialPosts = [], initialCategories = [] }: P
         <>
             <CollectionPageJsonLd
                 name={isVi ? 'Tin tức & Hướng dẫn' : 'News & Guides'}
-                description={isVi ? 'Tin tức mới nhất và hướng dẫn sử dụng DailyAcc247' : 'Latest news and guides for DailyAcc247'}
+                description={isVi ? 'Tin tức mới nhất và hướng dẫn sử dụng KeyHay' : 'Latest news and guides for KeyHay'}
                 url={`${SITE_URL}/${locale}/blog`}
             />
 
@@ -84,7 +84,7 @@ export function BlogListContent({ initialPosts = [], initialCategories = [] }: P
                             <div className="flex items-center justify-center gap-2 mb-4">
                                 <Newspaper className="h-6 w-6 text-blue-400" />
                                 <span className="text-blue-400 font-medium text-sm uppercase tracking-wider">
-                                    DailyAcc247 Blog
+                                    KeyHay Blog
                                 </span>
                             </div>
                             <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-white via-blue-100 to-blue-300">
@@ -121,11 +121,10 @@ export function BlogListContent({ initialPosts = [], initialCategories = [] }: P
                         >
                             <button
                                 onClick={() => setActiveCategory('all')}
-                                className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                                    activeCategory === 'all'
+                                className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${activeCategory === 'all'
                                         ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
                                         : 'bg-muted hover:bg-muted/80 text-muted-foreground'
-                                }`}
+                                    }`}
                             >
                                 {isVi ? 'Tất cả' : 'All'}
                             </button>
@@ -133,11 +132,10 @@ export function BlogListContent({ initialPosts = [], initialCategories = [] }: P
                                 <button
                                     key={cat.id}
                                     onClick={() => setActiveCategory(cat.id)}
-                                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                                        activeCategory === cat.id
+                                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${activeCategory === cat.id
                                             ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
                                             : 'bg-muted hover:bg-muted/80 text-muted-foreground'
-                                    }`}
+                                        }`}
                                 >
                                     {isVi ? cat.nameVi : cat.nameEn}
                                 </button>

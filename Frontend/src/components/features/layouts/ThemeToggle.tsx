@@ -37,23 +37,26 @@ export function ThemeToggle() {
             justify-content: center;
         `;
 
-        // Create shield icon container
+        // Create Lottie animation container
         const iconContainer = document.createElement('div');
         iconContainer.style.cssText = `
-            width: 80px;
-            height: 80px;
+            width: 120px;
+            height: 120px;
             opacity: 0;
-            transform: scale(0.5) rotate(-180deg);
+            transform: scale(0.5);
             transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
         `;
 
-        // Shield SVG icon
-        iconContainer.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="${newTheme === 'dark' ? '#0EA5E9' : '#E11D48'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-                <path d="m9 12 2 2 4-4"/>
-            </svg>
-        `;
+        // Load Lottie animation dynamically
+        import('lottie-web').then((lottie) => {
+            lottie.default.loadAnimation({
+                container: iconContainer,
+                renderer: 'svg',
+                loop: false,
+                autoplay: true,
+                path: '/Unlock.json',
+            });
+        });
 
         overlay.appendChild(iconContainer);
         document.body.appendChild(overlay);
@@ -64,10 +67,10 @@ export function ThemeToggle() {
             overlay.style.transform = 'translateY(0)';
         });
 
-        // Show and animate icon
+        // Show Lottie animation
         setTimeout(() => {
             iconContainer.style.opacity = '1';
-            iconContainer.style.transform = 'scale(1) rotate(0deg)';
+            iconContainer.style.transform = 'scale(1)';
         }, 200);
 
         // Change theme when overlay covers the screen
@@ -78,19 +81,19 @@ export function ThemeToggle() {
         // Start hiding icon
         setTimeout(() => {
             iconContainer.style.opacity = '0';
-            iconContainer.style.transform = 'scale(1.2) rotate(15deg)';
-        }, 500);
+            iconContainer.style.transform = 'scale(1.2)';
+        }, 700);
 
         // Slide overlay down and remove
         setTimeout(() => {
             overlay.style.transform = 'translateY(100%)';
-        }, 550);
+        }, 750);
 
         // Clean up
         setTimeout(() => {
             overlay.remove();
             setIsAnimating(false);
-        }, 1050);
+        }, 1250);
     }, [resolvedTheme, setTheme, isAnimating]);
 
     if (!mounted) {

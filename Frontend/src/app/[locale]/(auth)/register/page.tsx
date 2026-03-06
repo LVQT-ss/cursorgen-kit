@@ -3,8 +3,8 @@ import { RegisterForm } from '@/components/features/auth/RegisterForm';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Đăng ký | DailyAcc247',
-    description: 'Tạo tài khoản mới tại DailyAcc247',
+    title: 'Đăng ký | KeyHay',
+    description: 'Tạo tài khoản mới tại KeyHay',
 };
 
 import { useTranslations } from 'next-intl';

@@ -6,7 +6,7 @@ Mới (Structured): Context -> Plan -> Code -> Verify.
 🔄 NEW WORKFLOW (Quy trình 4 Bước):
 Bước 1: Context Loading (Đọc Specs Gốc)
 Khi bắt đầu: AI sẽ không lao vào code ngay.
-Hành động: Em sẽ đọc dailyacc247/specs và ENGINEERING_ROADMAP.md để hiểu "Luật chơi" và "Tình hình dự án" trước.
+Hành động: Em sẽ đọc KeyHay/specs và ENGINEERING_ROADMAP.md để hiểu "Luật chơi" và "Tình hình dự án" trước.
 Anh chỉ cần nói: "Làm tính năng ABC đi".
 Bước 2: Planning (Lập Plan)
 Với tính năng nhỏ: Em tự làm luôn.

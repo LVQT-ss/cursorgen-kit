@@ -1,4 +1,4 @@
-# Feature Roadmap - DailyAcc247
+# Feature Roadmap - KeyHay
 
 ## Status: 📋 BACKLOG
 **Last Updated**: 2026-02-02

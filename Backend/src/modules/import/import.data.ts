@@ -9,7 +9,7 @@ export const DEFAULT_GAME_PLANS = [
 ];
 
 /**
- * Full catalog of Steam games from DailyAcc247 shop
+ * Full catalog of Steam games from KeyHay shop
  * Source: Taobao shop inventory (~280 games)
  * Each entry maps to Steam AppID for fetching details via Steam Store API
  * Used by importPopularSteamGames() for quick import
@@ -795,8 +795,8 @@ export const REROLL_ACCOUNTS = [
         nameEn: 'Jujutsu Kaisen Phantom Parade Reroll Account',
         nameVi: 'Tài Khoản Reroll Jujutsu Kaisen Phantom Parade',
         image: 'https://wibugem.com/genshin-impact/acc-gem-30-asia-17500-gems-genshin-impact-reroll-account-ar25.html',
-        descriptionEn: 'Jujutsu Kaisen Phantom Parade reroll account with top SSR sorcerers like Gojo, Sukuna. Experience the anime action RPG with a stacked roster from day one. Instant delivery at DailyAcc247.',
-        descriptionVi: 'Tài khoản reroll Jujutsu Kaisen Phantom Parade với các SSR như Gojo, Sukuna. Trải nghiệm game hành động RPG anime với đội hình mạnh từ ngày đầu. Giao hàng tức thì tại DailyAcc247.',
+        descriptionEn: 'Jujutsu Kaisen Phantom Parade reroll account with top SSR sorcerers like Gojo, Sukuna. Experience the anime action RPG with a stacked roster from day one. Instant delivery at KeyHay.',
+        descriptionVi: 'Tài khoản reroll Jujutsu Kaisen Phantom Parade với các SSR như Gojo, Sukuna. Trải nghiệm game hành động RPG anime với đội hình mạnh từ ngày đầu. Giao hàng tức thì tại KeyHay.',
     },
     {
         nameEn: 'Project Sekai Reroll Account',
@@ -816,8 +816,8 @@ export const REROLL_ACCOUNTS = [
         nameEn: 'SD Gundam G Generation Eternal Reroll Account',
         nameVi: 'Tài Khoản Reroll SD Gundam G Generation Eternal',
         image: 'https://wibugem.com/genshin-impact/acc-gem-30-asia-17500-gems-genshin-impact-reroll-account-ar25.html',
-        descriptionEn: 'SD Gundam G Generation Eternal reroll account with rare mobile suits and pilots. Command legendary Gundam units from the start in this strategy RPG. Multiple plans available at DailyAcc247.',
-        descriptionVi: 'Tài khoản reroll SD Gundam G Generation Eternal với mobile suit và phi công hiếm. Chỉ huy các đơn vị Gundam huyền thoại từ đầu trong game chiến thuật RPG. Nhiều gói tại DailyAcc247.',
+        descriptionEn: 'SD Gundam G Generation Eternal reroll account with rare mobile suits and pilots. Command legendary Gundam units from the start in this strategy RPG. Multiple plans available at KeyHay.',
+        descriptionVi: 'Tài khoản reroll SD Gundam G Generation Eternal với mobile suit và phi công hiếm. Chỉ huy các đơn vị Gundam huyền thoại từ đầu trong game chiến thuật RPG. Nhiều gói tại KeyHay.',
     },
     {
         nameEn: 'Blue Archive Reroll Account',
@@ -844,8 +844,8 @@ export const REROLL_ACCOUNTS = [
         nameEn: 'NIKKE Goddess of Victory Reroll Account',
         nameVi: 'Tài Khoản Reroll NIKKE Goddess of Victory',
         image: 'https://wibugem.com/genshin-impact/acc-gem-30-asia-17500-gems-genshin-impact-reroll-account-ar25.html',
-        descriptionEn: 'NIKKE Goddess of Victory reroll account with SSR Nikkes and gems. Start the TPS RPG with top-tier characters like Scarlet, Modernia, or limited units. Instant delivery, DailyAcc247 guarantee.',
-        descriptionVi: 'Tài khoản reroll NIKKE với SSR Nikke và gems. Bắt đầu TPS RPG với nhân vật top như Scarlet, Modernia hoặc nhân vật giới hạn. Giao ngay, đảm bảo bởi DailyAcc247.',
+        descriptionEn: 'NIKKE Goddess of Victory reroll account with SSR Nikkes and gems. Start the TPS RPG with top-tier characters like Scarlet, Modernia, or limited units. Instant delivery, KeyHay guarantee.',
+        descriptionVi: 'Tài khoản reroll NIKKE với SSR Nikke và gems. Bắt đầu TPS RPG với nhân vật top như Scarlet, Modernia hoặc nhân vật giới hạn. Giao ngay, đảm bảo bởi KeyHay.',
     },
     {
         nameEn: 'Uma Musume Reroll Account',
@@ -858,8 +858,8 @@ export const REROLL_ACCOUNTS = [
         nameEn: 'Madoka Magica: Magia Exedra Reroll Account',
         nameVi: 'Tài Khoản Reroll Madoka Magica: Magia Exedra',
         image: 'https://wibugem.com/genshin-impact/acc-gem-30-asia-17500-gems-genshin-impact-reroll-account-ar25.html',
-        descriptionEn: 'Madoka Magica Magia Exedra reroll account with SSR magical girls and magia stones. Experience the dark magical girl RPG with powerful characters from the start. Fast delivery at DailyAcc247.',
-        descriptionVi: 'Tài khoản reroll Madoka Magica Magia Exedra với SSR phù thủy và magia stone. Trải nghiệm RPG phù thủy với nhân vật mạnh từ đầu. Giao nhanh tại DailyAcc247.',
+        descriptionEn: 'Madoka Magica Magia Exedra reroll account with SSR magical girls and magia stones. Experience the dark magical girl RPG with powerful characters from the start. Fast delivery at KeyHay.',
+        descriptionVi: 'Tài khoản reroll Madoka Magica Magia Exedra với SSR phù thủy và magia stone. Trải nghiệm RPG phù thủy với nhân vật mạnh từ đầu. Giao nhanh tại KeyHay.',
     },
     {
         nameEn: 'Cookie Run Kingdom Reroll Account',
@@ -893,22 +893,22 @@ export const REROLL_ACCOUNTS = [
         nameEn: 'Gakuen Idolmaster Reroll Account',
         nameVi: 'Tài Khoản Reroll Gakuen Idolmaster',
         image: 'https://wibugem.com/genshin-impact/acc-gem-30-asia-17500-gems-genshin-impact-reroll-account-ar25.html',
-        descriptionEn: 'Gakuen Idolmaster reroll account with SSR idol cards and jewels. Produce your dream idol unit with top rarity cards from the start. JP server, instant delivery at DailyAcc247.',
-        descriptionVi: 'Tài khoản reroll Gakuen Idolmaster với thẻ SSR idol và jewel. Sản xuất nhóm idol mơ ước với thẻ hiếm nhất từ đầu. Server JP, giao ngay tại DailyAcc247.',
+        descriptionEn: 'Gakuen Idolmaster reroll account with SSR idol cards and jewels. Produce your dream idol unit with top rarity cards from the start. JP server, instant delivery at KeyHay.',
+        descriptionVi: 'Tài khoản reroll Gakuen Idolmaster với thẻ SSR idol và jewel. Sản xuất nhóm idol mơ ước với thẻ hiếm nhất từ đầu. Server JP, giao ngay tại KeyHay.',
     },
     {
         nameEn: "JoJo's Bizarre Adventure Reroll Account",
         nameVi: "Tài Khoản Reroll JoJo's Bizarre Adventure",
         image: 'https://wibugem.com/genshin-impact/acc-gem-30-asia-17500-gems-genshin-impact-reroll-account-ar25.html',
-        descriptionEn: "JoJo's Bizarre Adventure Stardust Shooters reroll account with GR Stand users and diamonds. Unleash powerful Stands from Part 1-8 from the very start. Fast delivery, DailyAcc247 guarantee.",
-        descriptionVi: "Tài khoản reroll JoJo's Bizarre Adventure với người dùng Stand GR và kim cương. Giải phóng Stand mạnh từ Part 1-8 ngay từ đầu. Giao nhanh, đảm bảo bởi DailyAcc247.",
+        descriptionEn: "JoJo's Bizarre Adventure Stardust Shooters reroll account with GR Stand users and diamonds. Unleash powerful Stands from Part 1-8 from the very start. Fast delivery, KeyHay guarantee.",
+        descriptionVi: "Tài khoản reroll JoJo's Bizarre Adventure với người dùng Stand GR và kim cương. Giải phóng Stand mạnh từ Part 1-8 ngay từ đầu. Giao nhanh, đảm bảo bởi KeyHay.",
     },
     {
         nameEn: 'Pokemon TCG Pocket Card Trading',
         nameVi: 'Giao Dịch Thẻ Pokemon TCG Pocket',
         image: 'https://wibugem.com/genshin-impact/acc-gem-30-asia-17500-gems-genshin-impact-reroll-account-ar25.html',
-        descriptionEn: 'Pokemon TCG Pocket card trading service. Buy, sell, and trade rare Pokemon cards including Crown Rare, Full Art, and EX cards. Safe middleman service with verified traders at DailyAcc247.',
-        descriptionVi: 'Dịch vụ giao dịch thẻ Pokemon TCG Pocket. Mua, bán và trao đổi thẻ Pokemon hiếm bao gồm Crown Rare, Full Art và EX. Dịch vụ trung gian an toàn với người giao dịch xác minh tại DailyAcc247.',
+        descriptionEn: 'Pokemon TCG Pocket card trading service. Buy, sell, and trade rare Pokemon cards including Crown Rare, Full Art, and EX cards. Safe middleman service with verified traders at KeyHay.',
+        descriptionVi: 'Dịch vụ giao dịch thẻ Pokemon TCG Pocket. Mua, bán và trao đổi thẻ Pokemon hiếm bao gồm Crown Rare, Full Art và EX. Dịch vụ trung gian an toàn với người giao dịch xác minh tại KeyHay.',
     },
     {
         nameEn: 'Dragon Sword Reroll Account',

@@ -3,8 +3,8 @@ import { LoginForm } from '@/components/features/auth/LoginForm';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Đăng nhập | DailyAcc247',
-    description: 'Đăng nhập vào tài khoản DailyAcc247',
+    title: 'Đăng nhập | KeyHay',
+    description: 'Đăng nhập vào tài khoản KeyHay',
 };
 
 import { useTranslations } from 'next-intl';

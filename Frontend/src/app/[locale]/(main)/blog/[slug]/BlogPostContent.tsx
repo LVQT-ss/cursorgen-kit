@@ -75,7 +75,7 @@ export function BlogPostContent({ slug, initialPost }: Props) {
     const isVi = locale === 'vi';
     const [activeHeading, setActiveHeading] = useState<string>('');
     const [showToc, setShowToc] = useState(true);
-    const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://dailyacc247.com';
+    const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://KeyHay.com';
 
     const { data, isLoading } = useQuery({
         queryKey: ['blog-post', slug],
@@ -95,7 +95,7 @@ export function BlogPostContent({ slug, initialPost }: Props) {
     const processedContent = useMemo(() => {
         if (!content) return '';
         const withIds = addIdsToHeadings(content);
-        return ensureImgAlt(withIds, title || (isVi ? 'Bài viết DailyAcc247' : 'DailyAcc247 article'));
+        return ensureImgAlt(withIds, title || (isVi ? 'Bài viết KeyHay' : 'KeyHay article'));
     }, [content, title, isVi]);
     const tocItems = useMemo(() => content ? extractToc(processedContent) : [], [processedContent]);
 
@@ -170,7 +170,7 @@ export function BlogPostContent({ slug, initialPost }: Props) {
                 image={post.thumbnail || undefined}
                 datePublished={publishedAt}
                 dateModified={post.updatedAt}
-                authorName={post.author?.fullName || 'DailyAcc247'}
+                authorName={post.author?.fullName || 'KeyHay'}
                 section={categoryName || undefined}
             />
             <BreadcrumbJsonLd items={[
@@ -285,13 +285,11 @@ export function BlogPostContent({ slug, initialPost }: Props) {
                                             <a
                                                 key={item.id}
                                                 href={`#${item.id}`}
-                                                className={`block text-sm py-1 transition-colors ${
-                                                    item.level === 3 ? 'pl-4' : ''
-                                                } ${
-                                                    activeHeading === item.id
+                                                className={`block text-sm py-1 transition-colors ${item.level === 3 ? 'pl-4' : ''
+                                                    } ${activeHeading === item.id
                                                         ? 'text-blue-600 font-medium'
                                                         : 'text-muted-foreground hover:text-foreground'
-                                                }`}
+                                                    }`}
                                             >
                                                 {item.text}
                                             </a>
@@ -349,13 +347,11 @@ export function BlogPostContent({ slug, initialPost }: Props) {
                                                 <a
                                                     key={item.id}
                                                     href={`#${item.id}`}
-                                                    className={`block text-sm py-1.5 border-l-2 transition-all ${
-                                                        item.level === 3 ? 'pl-5' : 'pl-3'
-                                                    } ${
-                                                        activeHeading === item.id
+                                                    className={`block text-sm py-1.5 border-l-2 transition-all ${item.level === 3 ? 'pl-5' : 'pl-3'
+                                                        } ${activeHeading === item.id
                                                             ? 'border-blue-600 text-blue-600 font-medium'
                                                             : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {item.text}
                                                 </a>

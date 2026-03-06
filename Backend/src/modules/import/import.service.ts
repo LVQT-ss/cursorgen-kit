@@ -1161,8 +1161,8 @@ export class ImportService {
                         nameEn: game.nameEn,
                         descriptionVi: game.descriptionVi || `Tài khoản reroll ${game.nameVi.replace('Tài Khoản Reroll ', '')} - Tự chọn server, nhận hàng tự động`,
                         descriptionEn: game.descriptionEn || `${game.nameEn} - Auto delivery, choose your server`,
-                        metaTitleVi: `${game.nameVi} giá rẻ | DailyAcc247`,
-                        metaTitleEn: `Buy ${game.nameEn} | DailyAcc247`,
+                        metaTitleVi: `${game.nameVi} giá rẻ | KeyHay`,
+                        metaTitleEn: `Buy ${game.nameEn} | KeyHay`,
                         metaDescVi: (game.descriptionVi || '').substring(0, 160),
                         metaDescEn: (game.descriptionEn || '').substring(0, 160),
                         price: 0, // Parent price = 0, plans will have actual prices

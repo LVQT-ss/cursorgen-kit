@@ -1,7 +1,6 @@
 "use client";
 
 import { useLeaderboard } from '@/hooks/useLeaderboard';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Trophy, Coins, ShoppingBag, CreditCard } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -12,12 +11,12 @@ function LeaderboardTable({ data, type, loading }: { data: any[], type: 'wallet'
     const { formatPrice: formatCurrency } = useFormatPrice();
     if (loading) {
         return (
-            <div className="space-y-4">
+            <div className="space-y-3">
                 {[1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="flex items-center gap-4 p-4 border rounded-lg">
-                        <Skeleton className="h-8 w-8 rounded-full" />
-                        <div className="space-y-2 flex-1">
-                            <Skeleton className="h-4 w-1/3" />
+                    <div key={i} className="flex items-center gap-3 p-3 border rounded-lg">
+                        <Skeleton className="h-7 w-7 rounded-full" />
+                        <div className="space-y-1.5 flex-1">
+                            <Skeleton className="h-3.5 w-1/3" />
                             <Skeleton className="h-3 w-1/4" />
                         </div>
                     </div>
@@ -29,28 +28,28 @@ function LeaderboardTable({ data, type, loading }: { data: any[], type: 'wallet'
     if (data.length === 0) return <div className="text-center p-8 text-muted-foreground">No data yet</div>;
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             {data.map((entry, index) => {
                 const rank = index + 1;
-                let rankColor = "bg-slate-100 text-slate-600";
-                if (rank === 1) rankColor = "bg-yellow-100 text-yellow-700 border-yellow-200";
-                if (rank === 2) rankColor = "bg-slate-300 text-slate-800 border-slate-400";
-                if (rank === 3) rankColor = "bg-orange-100 text-orange-800 border-orange-200";
+                let rankColor = "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
+                if (rank === 1) rankColor = "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/40 dark:text-yellow-400";
+                if (rank === 2) rankColor = "bg-slate-200 text-slate-800 border-slate-400 dark:bg-slate-700 dark:text-slate-200";
+                if (rank === 3) rankColor = "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/40 dark:text-orange-400";
 
                 return (
-                    <div key={entry.userId} className="flex items-center gap-4 p-4 rounded-xl border bg-card hover:shadow-md transition-shadow">
-                        <div className={`flex items-center justify-center w-8 h-8 rounded-full font-bold border ${rankColor}`}>
+                    <div key={entry.userId} className="flex items-center gap-3 p-3 rounded-xl border bg-card hover:shadow-md transition-shadow">
+                        <div className={`flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold border ${rankColor}`}>
                             {rank}
                         </div>
-                        <Avatar className="h-10 w-10 border">
+                        <Avatar className="h-9 w-9 border">
                             <AvatarImage src={entry.user.avatar} />
                             <AvatarFallback>{entry.user.fullName[0]}</AvatarFallback>
                         </Avatar>
-                        <div className="flex-1">
-                            <div className="font-semibold">{entry.user.fullName}</div>
-                            <div className="text-xs text-muted-foreground">User ID: ...{(entry.userId || entry.id || '????').slice(-4)}</div>
+                        <div className="flex-1 min-w-0">
+                            <div className="font-semibold text-sm truncate">{entry.user.fullName}</div>
+                            <div className="text-xs text-muted-foreground">...{(entry.userId || entry.id || '????').slice(-4)}</div>
                         </div>
-                        <div className="text-right font-mono font-medium">
+                        <div className="text-right font-mono text-sm font-medium shrink-0">
                             {type === 'wallet' && formatCurrency(entry.walletBalance)}
                             {type === 'spending' && formatCurrency(entry.totalSpent)}
                             {type === 'purchase' && `${entry.totalOrders} Orders`}
@@ -66,7 +65,7 @@ export default function LeaderboardPage() {
     const { wallet, spending, purchase } = useLeaderboard();
 
     return (
-        <div className="container py-10 max-w-4xl">
+        <div className="container py-10 max-w-7xl">
             <div className="text-center mb-10 space-y-4">
                 <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl flex items-center justify-center gap-3">
                     <Trophy className="h-10 w-10 text-yellow-500" />
@@ -77,55 +76,47 @@ export default function LeaderboardPage() {
                 </p>
             </div>
 
-            <Tabs defaultValue="spending" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 mb-8">
-                    <TabsTrigger value="spending" className="gap-2">
-                        <ShoppingBag className="h-4 w-4" />
-                        Top Spender
-                    </TabsTrigger>
-                    <TabsTrigger value="wallet" className="gap-2">
-                        <Coins className="h-4 w-4" />
-                        Richest
-                    </TabsTrigger>
-                    <TabsTrigger value="purchase" className="gap-2">
-                        <CreditCard className="h-4 w-4" />
-                        Most Types
-                    </TabsTrigger>
-                </TabsList>
+            {/* 3-column grid on desktop, single column on mobile */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Card>
+                    <CardHeader className="pb-4">
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                            <ShoppingBag className="h-5 w-5 text-primary" />
+                            Top Spenders
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground">All Time</p>
+                    </CardHeader>
+                    <CardContent>
+                        <LeaderboardTable data={spending.data} type="spending" loading={spending.loading} />
+                    </CardContent>
+                </Card>
 
-                <TabsContent value="spending">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Top Spenders (All Time)</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <LeaderboardTable data={spending.data} type="spending" loading={spending.loading} />
-                        </CardContent>
-                    </Card>
-                </TabsContent>
+                <Card>
+                    <CardHeader className="pb-4">
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                            <Coins className="h-5 w-5 text-yellow-500" />
+                            Richest
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground">Highest Wallet Balance</p>
+                    </CardHeader>
+                    <CardContent>
+                        <LeaderboardTable data={wallet.data} type="wallet" loading={wallet.loading} />
+                    </CardContent>
+                </Card>
 
-                <TabsContent value="wallet">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Highest Wallet Balance</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <LeaderboardTable data={wallet.data} type="wallet" loading={wallet.loading} />
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="purchase">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Most Orders Completed</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <LeaderboardTable data={purchase.data} type="purchase" loading={purchase.loading} />
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-            </Tabs>
+                <Card>
+                    <CardHeader className="pb-4">
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                            <CreditCard className="h-5 w-5 text-emerald-500" />
+                            Most Orders
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground">Orders Completed</p>
+                    </CardHeader>
+                    <CardContent>
+                        <LeaderboardTable data={purchase.data} type="purchase" loading={purchase.loading} />
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }

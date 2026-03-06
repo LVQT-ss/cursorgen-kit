@@ -1037,7 +1037,7 @@ export const refundReportsApi = {
 | **Network Usage** | High | Minimal | **95% savings** |
 | **Battery Impact** | High (long sync) | Low (quick sync) | **80% savings** |
 
-### Real-World Impact for DailyAcc247
+### Real-World Impact for KeyHay
 
 #### Scenario: Admin adds 3 new products
 - **Old System**: User phải chờ 3-5 giây để sync 1.000 products

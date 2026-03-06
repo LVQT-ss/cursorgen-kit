@@ -71,8 +71,8 @@ export default function ContactPage() {
                                 </div>
                                 <div>
                                     <h3 className="font-semibold mb-1">Email</h3>
-                                    <a href="mailto:support@dailyacc247.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                                        support@dailyacc247.com
+                                    <a href="mailto:support@KeyHay.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                                        support@KeyHay.com
                                     </a>
                                     <p className="text-xs text-muted-foreground mt-1">
                                         {isVi ? 'Phản hồi trong 24h' : 'Response within 24h'}

@@ -1,6 +1,6 @@
 #!/bin/bash
 # =====================================================
-# DailyAcc247 - Database Backup to Cloudflare R2
+# KeyHay - Database Backup to Cloudflare R2
 # Schedule: crontab -e → 0 2 * * 0 /path/to/backup-to-r2.sh
 # (Every Sunday at 2 AM)
 # =====================================================
@@ -8,17 +8,17 @@
 set -e
 
 # ============ CONFIGURATION ============
-CONTAINER_NAME="dailyacc247_postgres"
-DB_NAME="dailyacc247"
+CONTAINER_NAME="KeyHay_postgres"
+DB_NAME="KeyHay"
 DB_USER="postgres"
-BACKUP_DIR="/tmp/dailyacc247-backups"
+BACKUP_DIR="/tmp/KeyHay-backups"
 RETENTION_DAYS=30
 
 # R2 Configuration (set these or use environment variables)
 R2_ACCOUNT_ID="${R2_ACCOUNT_ID:-your-account-id}"
 R2_ACCESS_KEY="${R2_ACCESS_KEY_ID:-your-access-key}"
 R2_SECRET_KEY="${R2_SECRET_ACCESS_KEY:-your-secret-key}"
-R2_BUCKET="${R2_BUCKET_NAME:-dailyacc247}"
+R2_BUCKET="${R2_BUCKET_NAME:-KeyHay}"
 R2_ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
 # ============ FUNCTIONS ============

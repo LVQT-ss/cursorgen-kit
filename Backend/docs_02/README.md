@@ -1,4 +1,4 @@
-# DailyAcc247 Backend Documentation v2
+# KeyHay Backend Documentation v2
 
 Chào mừng đến với kho tài liệu chuẩn hóa 2.0. Cấu trúc này được thiết kế để tối ưu hóa context cho AI Agents và cả con người.
 
