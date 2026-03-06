@@ -11,7 +11,7 @@ import { domainTypesApi } from '@/lib/api/domain-types.api';
 import { useCachedProducts } from '@/hooks/useCachedProducts';
 import { ProductGrid } from '@/components/features/product/ProductGrid';
 import { FilterDrawer } from '@/components/features/product/FilterDrawer';
-import { TopSellingProducts } from '@/components/features/product/TopSellingProducts';
+import { ProductFilter } from '@/components/features/product/ProductFilter';
 import { CrossDomainPromotion } from '@/components/features/product/CrossDomainPromotion';
 import { useRouteResolver } from '@/hooks/useRouteResolver';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ export default function CategoryPage() {
       const [sortBy, setSortBy] = useState<string>('newest');
       const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000000]);
       const [gameSearch, setGameSearch] = useState('');
+      const [productSearch, setProductSearch] = useState('');
 
       // Resolve domain type
       const { data: domainType } = useQuery({
@@ -110,6 +111,23 @@ export default function CategoryPage() {
             );
       }, [hasGameGrid, subCategories, gameSearch]);
 
+      // Normalize product data — must be before conditional returns (React hook rules)
+      const rawProductList = Array.isArray(products)
+            ? products
+            : (Array.isArray((products as any)?.data)
+                  ? (products as any).data
+                  : ((products as any)?.data?.data || []));
+
+      // Filter products by search query (real-time)
+      const productList = useMemo(() => {
+            if (!productSearch.trim()) return rawProductList;
+            const q = productSearch.toLowerCase();
+            return rawProductList.filter((p: any) => {
+                  const name = (locale === 'vi' ? (p.nameVi || p.name) : (p.nameEn || p.name)) || '';
+                  return name.toLowerCase().includes(q);
+            });
+      }, [rawProductList, productSearch, locale]);
+
       if (categoryLoading) {
             return (
                   <div className="container py-8">
@@ -130,12 +148,7 @@ export default function CategoryPage() {
             return null;
       }
 
-      // Normalize product data
-      const productList = Array.isArray(products)
-            ? products
-            : (Array.isArray((products as any)?.data)
-                  ? (products as any).data
-                  : ((products as any)?.data?.data || []));
+
 
       // Active filter count for badge
       const activeFilterCount =
@@ -584,7 +597,34 @@ export default function CategoryPage() {
                         </>
                   ) : (
                         <>
-                              {/* Header + Filter Button + Sort (inline) */}
+                              {/* Search Bar — real-time product search */}
+                              <motion.div
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.1 }}
+                                    className="relative mb-4"
+                              >
+                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                                    <input
+                                          type="text"
+                                          value={productSearch}
+                                          onChange={(e) => setProductSearch(e.target.value)}
+                                          placeholder={locale === 'vi' ? 'Tìm sản phẩm...' : 'Search products...'}
+                                          className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all text-sm sm:text-base"
+                                    />
+                                    {productSearch && (
+                                          <button
+                                                onClick={() => setProductSearch('')}
+                                                className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                          >
+                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                          </button>
+                                    )}
+                              </motion.div>
+
+                              {/* Header */}
                               <motion.div
                                     initial={{ opacity: 0, y: -20 }}
                                     animate={{ opacity: 1, y: 0 }}
@@ -603,15 +643,12 @@ export default function CategoryPage() {
                                                 )}
                                           </div>
 
-                                          {/* Filter + Sort row */}
+                                          {/* Filter button — mobile only */}
                                           {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && (
-                                                <div className="flex items-center gap-3 flex-shrink-0">
-                                                      {/* Product count */}
+                                                <div className="flex items-center gap-3 flex-shrink-0 lg:hidden">
                                                       <span className="text-sm text-muted-foreground hidden sm:inline">
                                                             {productList.length} {locale === 'vi' ? 'sản phẩm' : 'products'}
                                                       </span>
-
-                                                      {/* Filter Drawer */}
                                                       <Suspense fallback={null}>
                                                             <FilterDrawer
                                                                   subCategories={subCategories}
@@ -629,12 +666,12 @@ export default function CategoryPage() {
                                           )}
                                     </div>
 
-                                    {/* Active Filter Tags (shown below header) */}
+                                    {/* Active Filter Tags — mobile only */}
                                     {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && activeFilterCount > 0 && (
                                           <motion.div
                                                 initial={{ opacity: 0, height: 0 }}
                                                 animate={{ opacity: 1, height: 'auto' }}
-                                                className="flex flex-wrap gap-2 items-center"
+                                                className="flex flex-wrap gap-2 items-center lg:hidden"
                                           >
                                                 {selectedGenreIds.map(id => {
                                                       const sub = subCategories.find((s: any) => s.id === id);
@@ -696,126 +733,143 @@ export default function CategoryPage() {
                                     )}
                               </motion.div>
 
-                              {/* Top Selling in this category - shown above product grid */}
-                              {domainCode && (
-                                    <div className="mb-6">
-                                          <TopSellingProducts
-                                                domainCode={domainCode}
-                                                categorySlug={categorySlug}
-                                                title={locale === 'vi' ? 'Bán chạy trong danh mục này' : 'Best Sellers in This Category'}
-                                                limit={5}
-                                          />
-                                    </div>
-                              )}
-
-                              {/* Content based on domain type */}
-                              <motion.div
-                                    initial={{ opacity: 0, y: 30 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ duration: 0.4, delay: 0.1 }}
-                              >
-                                    {/* ACCOUNT / DIGITAL_SERVICE domain: Show products */}
+                              {/* Main content area: Sidebar + Products */}
+                              <div className="flex gap-6">
+                                    {/* Desktop Sidebar Filter — hidden on mobile */}
                                     {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && (
-                                          <ProductGrid products={productList} isLoading={productsLoading} />
+                                          <aside className="hidden lg:block w-[260px] shrink-0">
+                                                <div className="sticky top-20 rounded-xl border border-border bg-card p-5 space-y-1">
+                                                      <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
+                                                            <Search className="w-4 h-4 text-muted-foreground" />
+                                                            {locale === 'vi' ? 'Bộ lọc' : 'Filters'}
+                                                      </h3>
+                                                      <ProductFilter
+                                                            subCategories={subCategories}
+                                                            selectedGenreIds={selectedGenreIds}
+                                                            onGenreIdsChange={setSelectedGenreIds}
+                                                            sortBy={sortBy}
+                                                            onSortChange={setSortBy}
+                                                            priceRange={priceRange}
+                                                            onPriceRangeChange={setPriceRange}
+                                                            onFilterReset={handleFilterReset}
+                                                      />
+                                                      {/* Product count */}
+                                                      <div className="pt-3 border-t border-border mt-3">
+                                                            <p className="text-xs text-muted-foreground">
+                                                                  {productList.length} {locale === 'vi' ? 'sản phẩm' : 'products'}
+                                                            </p>
+                                                      </div>
+                                                </div>
+                                          </aside>
                                     )}
 
-                                    {/* SERVICE domain: Show services */}
-                                    {(domainCode === 'SERVICE' || domainCode === 'SOCIAL_SERVICE') && (
-                                          <>
-                                                {/* Services (GameTopupService) */}
-                                                {(servicesLoading || (services || []).length > 0) && (
-                                                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                                                            {servicesLoading ? (
-                                                                  [...Array(6)].map((_, i) => (
-                                                                        <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
-                                                                  ))
-                                                            ) : (
-                                                                  (services || []).map((service: any) => (
-                                                                        <Link
-                                                                              key={service.id}
-                                                                              href={`/${domainSlug}/${categorySlug}/${getSlug(service)}`}
-                                                                              className="block group"
-                                                                        >
-                                                                              <div className="rounded-xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1">
-                                                                                    {service.image && (
-                                                                                          <div className="aspect-video bg-muted overflow-hidden">
-                                                                                                <img
-                                                                                                      src={service.image}
-                                                                                                      alt={getName(service)}
-                                                                                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                                                                                />
+                                    {/* Content */}
+                                    <motion.div
+                                          initial={{ opacity: 0, y: 30 }}
+                                          animate={{ opacity: 1, y: 0 }}
+                                          transition={{ duration: 0.4, delay: 0.1 }}
+                                          className="flex-1 min-w-0"
+                                    >
+                                          {/* ACCOUNT / DIGITAL_SERVICE domain: Show products */}
+                                          {(domainCode === 'ACCOUNT' || domainCode === 'DIGITAL_SERVICE') && (
+                                                <ProductGrid products={productList} isLoading={productsLoading} />
+                                          )}
+
+                                          {/* SERVICE domain: Show services */}
+                                          {(domainCode === 'SERVICE' || domainCode === 'SOCIAL_SERVICE') && (
+                                                <>
+                                                      {(servicesLoading || (services || []).length > 0) && (
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                                                  {servicesLoading ? (
+                                                                        [...Array(6)].map((_, i) => (
+                                                                              <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
+                                                                        ))
+                                                                  ) : (
+                                                                        (services || []).map((service: any) => (
+                                                                              <Link
+                                                                                    key={service.id}
+                                                                                    href={`/${domainSlug}/${categorySlug}/${getSlug(service)}`}
+                                                                                    className="block group"
+                                                                              >
+                                                                                    <div className="rounded-xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1">
+                                                                                          {service.image && (
+                                                                                                <div className="aspect-video bg-muted overflow-hidden">
+                                                                                                      <img
+                                                                                                            src={service.image}
+                                                                                                            alt={getName(service)}
+                                                                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                                                                      />
+                                                                                                </div>
+                                                                                          )}
+                                                                                          <div className="p-4">
+                                                                                                <h3 className="font-semibold group-hover:text-primary transition-colors">
+                                                                                                      {getName(service)}
+                                                                                                </h3>
+                                                                                                <p className="text-sm text-muted-foreground mt-1">
+                                                                                                      {service.pricingOptions?.length || 0} options available
+                                                                                                </p>
                                                                                           </div>
-                                                                                    )}
-                                                                                    <div className="p-4">
-                                                                                          <h3 className="font-semibold group-hover:text-primary transition-colors">
-                                                                                                {getName(service)}
-                                                                                          </h3>
-                                                                                          <p className="text-sm text-muted-foreground mt-1">
-                                                                                                {service.pricingOptions?.length || 0} options available
-                                                                                          </p>
                                                                                     </div>
-                                                                              </div>
-                                                                        </Link>
-                                                                  ))
-                                                            )}
-                                                      </div>
-                                                )}
-
-                                                {/* Regular products (e.g. Steam Wallet cards) */}
-                                                {(productsLoading || productList.length > 0) && (
-                                                      <div className="mt-6">
-                                                            <ProductGrid products={productList} isLoading={productsLoading} />
-                                                      </div>
-                                                )}
-
-                                                {/* No items at all */}
-                                                {!servicesLoading && !productsLoading && (services || []).length === 0 && productList.length === 0 && (
-                                                      <div className="text-center py-12 text-muted-foreground">
-                                                            No services available in this category yet.
-                                                      </div>
-                                                )}
-                                          </>
-                                    )}
-
-                                    {/* SKIN domain: Show skins */}
-                                    {domainCode === 'SKIN' && (
-                                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                                                {skinsLoading ? (
-                                                      [...Array(10)].map((_, i) => (
-                                                            <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
-                                                      ))
-                                                ) : (skins || []).length > 0 ? (
-                                                      (skins || []).map((skin: any) => (
-                                                            <div
-                                                                  key={skin.id}
-                                                                  className="rounded-xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30"
-                                                            >
-                                                                  {skin.image && (
-                                                                        <div className="aspect-square bg-muted overflow-hidden">
-                                                                              <img
-                                                                                    src={skin.image}
-                                                                                    alt={skin.name}
-                                                                                    className="w-full h-full object-cover"
-                                                                              />
-                                                                        </div>
+                                                                              </Link>
+                                                                        ))
                                                                   )}
-                                                                  <div className="p-3">
-                                                                        <h3 className="font-medium text-sm truncate">{skin.name}</h3>
-                                                                        <p className="text-xs text-muted-foreground">{skin.weapon} · {skin.exterior}</p>
-                                                                        <p className="text-sm font-bold mt-1 text-primary">
-                                                                              {formatPrice(skin.price)}
-                                                                        </p>
-                                                                  </div>
                                                             </div>
-                                                      ))
-                                                ) : (
-                                                      <div className="col-span-full text-center py-12 text-muted-foreground">
-                                                            No skins available in this category yet.
-                                                      </div>
-                                                )}
-                                          </div>
-                                    )}
-                              </motion.div>
+                                                      )}
+
+                                                      {(productsLoading || productList.length > 0) && (
+                                                            <div className="mt-6">
+                                                                  <ProductGrid products={productList} isLoading={productsLoading} />
+                                                            </div>
+                                                      )}
+
+                                                      {!servicesLoading && !productsLoading && (services || []).length === 0 && productList.length === 0 && (
+                                                            <div className="text-center py-12 text-muted-foreground">
+                                                                  No services available in this category yet.
+                                                            </div>
+                                                      )}
+                                                </>
+                                          )}
+
+                                          {/* SKIN domain: Show skins */}
+                                          {domainCode === 'SKIN' && (
+                                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                                                      {skinsLoading ? (
+                                                            [...Array(10)].map((_, i) => (
+                                                                  <div key={i} className="h-48 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
+                                                            ))
+                                                      ) : (skins || []).length > 0 ? (
+                                                            (skins || []).map((skin: any) => (
+                                                                  <div
+                                                                        key={skin.id}
+                                                                        className="rounded-xl border border-border bg-card overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/30"
+                                                                  >
+                                                                        {skin.image && (
+                                                                              <div className="aspect-square bg-muted overflow-hidden">
+                                                                                    <img
+                                                                                          src={skin.image}
+                                                                                          alt={skin.name}
+                                                                                          className="w-full h-full object-cover"
+                                                                                    />
+                                                                              </div>
+                                                                        )}
+                                                                        <div className="p-3">
+                                                                              <h3 className="font-medium text-sm truncate">{skin.name}</h3>
+                                                                              <p className="text-xs text-muted-foreground">{skin.weapon} · {skin.exterior}</p>
+                                                                              <p className="text-sm font-bold mt-1 text-primary">
+                                                                                    {formatPrice(skin.price)}
+                                                                              </p>
+                                                                        </div>
+                                                                  </div>
+                                                            ))
+                                                      ) : (
+                                                            <div className="col-span-full text-center py-12 text-muted-foreground">
+                                                                  No skins available in this category yet.
+                                                            </div>
+                                                      )}
+                                                </div>
+                                          )}
+                                    </motion.div>
+                              </div>
                         </>
                   )}
 

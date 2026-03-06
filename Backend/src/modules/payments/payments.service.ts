@@ -3,7 +3,10 @@ import { PrismaService } from '../../database/prisma.service';
 import { PayOSService } from './services/payos.service';
 import { PayPalService } from './services/paypal.service';
 import { WalletService } from '../wallet/wallet.service';
+import { SettingsService } from '../settings/settings.service';
 import * as crypto from 'crypto';
+
+const DEFAULT_DEPOSIT_RATE = 10000; // 1 USD = 10,000 VND
 
 // Constants
 const DEPOSIT_WINDOW_MS = 30 * 60 * 1000; // 30 minutes (extended from 15 for late payments)
@@ -20,6 +23,7 @@ export class PaymentsService {
     private paypalService: PayPalService,
     @Inject(forwardRef(() => WalletService))
     private walletService: WalletService,
+    private settingsService: SettingsService,
   ) { }
 
   async createPayOSPayment(
@@ -128,57 +132,78 @@ export class PaymentsService {
     }
 
     // Call Gateway
-    let response: any;
     if (method === 'PAYOS') {
-      response = await this.payosService.createPaymentLink({
+      const response = await this.payosService.createPaymentLink({
         orderCode: orderCodeStr,
         amount: paymentAmount!,
         description,
         returnUrl,
         cancelUrl,
       });
-      // response = {
-      //   orderCode: orderCodeStr,
-      //   amount: paymentAmount,
-      //   checkoutUrl: 'https://mock-payos.vn/checkout',
-      //   qrCode: 'mock-qr',
-      //   description
-      // };
-    } else {
-      // PayPal logic (simple placeholder or unimplemented)
-      // For now, return error if PayPal requested for deposit as we focus on PayOS
-      if (!orderId) return { error: 'PayPal not implemented for deposit yet' };
 
-      // Existing PayPal Logic for Order
-      // Re-implement if needed or assume PayPalService handles it
-      // But keeping it consistent with previous file
+      // Save Payment
+      const payment = await this.prisma.payment.create({
+        data: {
+          orderId: orderId || undefined,
+          userId,
+          method,
+          amount: paymentAmount!,
+          payosOrderCode: String(response.orderCode),
+          payosCheckoutUrl: response.checkoutUrl,
+          status: 'PENDING',
+        },
+      });
+
+      return {
+        paymentId: payment.id,
+        checkoutUrl: response.checkoutUrl,
+        qrCode: response.qrCode,
+        orderCode: response.orderCode,
+      };
     }
 
+    // ===== PAYPAL =====
     if (method === 'PAYPAL' && orderId) {
-      // Fallback to old simple method logic if needed or just use current flow
-      // Skipping detailed PayPal implementation re-write here to focus on PayOS Deposit
       return this.createPayPalPayment(orderId, userId, returnUrl, cancelUrl);
     }
 
-    // Save Payment
-    const payment = await this.prisma.payment.create({
-      data: {
-        orderId: orderId || undefined,
-        userId,
-        method,
-        amount: paymentAmount!,
-        payosOrderCode: String(response.orderCode),
-        payosCheckoutUrl: response.checkoutUrl,
-        status: 'PENDING',
-      },
-    });
+    // PayPal Deposit (no orderId)
+    if (method === 'PAYPAL' && !orderId) {
+      // Get deposit rate from settings
+      const depositRate = await this.settingsService.getValue<number>('currency.depositRate', DEFAULT_DEPOSIT_RATE);
+      const usdAmount = Math.round((paymentAmount! / depositRate) * 100) / 100; // Round to 2 decimals
 
-    return {
-      paymentId: payment.id,
-      checkoutUrl: response.checkoutUrl,
-      qrCode: response.qrCode,
-      orderCode: response.orderCode,
-    };
+      if (usdAmount < 1) {
+        throw new BadRequestException('Minimum PayPal deposit is $1.00 USD');
+      }
+
+      // Create PayPal order for deposit
+      const paypalResponse = await this.paypalService.createDepositOrder({
+        amount: usdAmount,
+        depositId: orderCodeStr,
+        returnUrl: returnUrl || `${process.env.FRONTEND_URL || 'http://localhost:3000'}/wallet?deposit=success`,
+        cancelUrl: cancelUrl || `${process.env.FRONTEND_URL || 'http://localhost:3000'}/wallet?deposit=cancelled`,
+      });
+
+      // Save Payment record (amount stored in VND)
+      const payment = await this.prisma.payment.create({
+        data: {
+          userId,
+          method: 'PAYPAL',
+          amount: paymentAmount!,
+          paypalOrderId: paypalResponse.orderId,
+          status: 'PENDING',
+        },
+      });
+
+      return {
+        paymentId: payment.id,
+        checkoutUrl: paypalResponse.checkoutUrl,
+        paypalOrderId: paypalResponse.orderId,
+      };
+    }
+
+    throw new BadRequestException('Invalid payment method');
   }
 
   async createPayPalPayment(
@@ -286,8 +311,8 @@ export class PaymentsService {
   }
 
   /**
-   * Confirm a single pending deposit by querying PayOS API directly.
-   * This is the FALLBACK when webhook doesn't arrive.
+   * Confirm a single pending deposit by querying the payment gateway API.
+   * Supports both PayOS and PayPal. This is the FALLBACK when webhook doesn't arrive.
    */
   async confirmPendingDeposit(paymentId: string, userId: string): Promise<{ confirmed: boolean; status: string }> {
     // 1. Find the pending payment
@@ -304,27 +329,24 @@ export class PaymentsService {
       return { confirmed: false, status: 'NOT_FOUND' };
     }
 
+    // 2. Route to the correct gateway
+    if (payment.method === 'PAYPAL') {
+      return this.confirmPayPalDeposit(payment);
+    }
+
+    // PayOS flow (existing)
     if (!payment.payosOrderCode) {
       return { confirmed: false, status: 'NO_ORDER_CODE' };
     }
 
-    // 2. Query PayOS API to check real status
     const payosInfo = await this.payosService.getPaymentInfo(payment.payosOrderCode);
-
     if (!payosInfo) {
       return { confirmed: false, status: 'PAYOS_ERROR' };
     }
 
-    // 3. Process based on PayOS status
-    // PayOS returns: PAID, PENDING, PROCESSING, CANCELLED, EXPIRED
     if (payosInfo.status === 'PAID') {
-      // OPTIMISTIC LOCKING: Only update if still PENDING
-      // Prevents double-credit when webhook + polling race
       const updated = await this.prisma.payment.updateMany({
-        where: {
-          id: payment.id,
-          status: 'PENDING', // ← Only succeed if still PENDING
-        },
+        where: { id: payment.id, status: 'PENDING' },
         data: {
           status: 'SUCCESS',
           paidAt: new Date(),
@@ -333,12 +355,10 @@ export class PaymentsService {
       });
 
       if (updated.count === 0) {
-        // Another process already handled this → no double-credit
         this.logger.warn(`Polling: Payment ${payment.id} already processed (race avoided)`);
         return { confirmed: true, status: 'ALREADY_PROCESSED' };
       }
 
-      // Credit wallet (only the winner reaches here)
       await this.walletService.addToWallet(
         payment.userId,
         Number(payment.amount),
@@ -351,12 +371,74 @@ export class PaymentsService {
         where: { id: payment.id },
         data: { status: 'FAILED' },
       });
-
       return { confirmed: false, status: payosInfo.status };
     }
 
-    // Still PENDING or PROCESSING
     return { confirmed: false, status: payosInfo.status };
+  }
+
+  /**
+   * Confirm a PayPal deposit by capturing the approved order.
+   * PayPal flow: createOrder → user approves → CAPTURE → money received.
+   */
+  private async confirmPayPalDeposit(payment: any): Promise<{ confirmed: boolean; status: string }> {
+    if (!payment.paypalOrderId) {
+      return { confirmed: false, status: 'NO_PAYPAL_ORDER' };
+    }
+
+    try {
+      // Capture the PayPal order (this actually charges the buyer)
+      const captureResult = await this.paypalService.captureOrder(payment.paypalOrderId);
+
+      if (captureResult?.status === 'COMPLETED') {
+        // Optimistic lock
+        const updated = await this.prisma.payment.updateMany({
+          where: { id: payment.id, status: 'PENDING' },
+          data: {
+            status: 'SUCCESS',
+            paidAt: new Date(),
+            gatewayTransId: `paypal-capture-${payment.paypalOrderId}`,
+          },
+        });
+
+        if (updated.count === 0) {
+          this.logger.warn(`PayPal polling: Payment ${payment.id} already processed`);
+          return { confirmed: true, status: 'ALREADY_PROCESSED' };
+        }
+
+        // Credit wallet (amount is stored in VND)
+        await this.walletService.addToWallet(
+          payment.userId,
+          Number(payment.amount),
+          `Deposit via PayPal #${payment.paypalOrderId}`
+        );
+
+        this.logger.log(`PayPal deposit confirmed: ${payment.id}, amount: ${payment.amount} VND`);
+        return { confirmed: true, status: 'SUCCESS' };
+      }
+
+      return { confirmed: false, status: captureResult?.status || 'UNKNOWN' };
+    } catch (error: any) {
+      // If capture fails with "ORDER_ALREADY_CAPTURED", it was already processed
+      const errorDetails = error?.response?.data?.details?.[0];
+      if (errorDetails?.issue === 'ORDER_ALREADY_CAPTURED') {
+        this.logger.warn(`PayPal order ${payment.paypalOrderId} already captured`);
+        // Mark as success if still pending
+        await this.prisma.payment.updateMany({
+          where: { id: payment.id, status: 'PENDING' },
+          data: { status: 'SUCCESS', paidAt: new Date() },
+        });
+        return { confirmed: true, status: 'ALREADY_CAPTURED' };
+      }
+
+      // If the order hasn't been approved yet by the user
+      if (errorDetails?.issue === 'ORDER_NOT_APPROVED') {
+        return { confirmed: false, status: 'AWAITING_APPROVAL' };
+      }
+
+      this.logger.error(`PayPal capture failed for ${payment.paypalOrderId}:`, error.message);
+      return { confirmed: false, status: 'CAPTURE_ERROR' };
+    }
   }
 
   /**
@@ -389,7 +471,69 @@ export class PaymentsService {
   }
 
   async handlePayPalWebhook(payload: any) {
-    return this.paypalService.handleWebhook(payload);
+    // handleWebhook already handles both orders and deposits
+    // via handlePaymentCompleted which checks for orderId
+    return this.handlePayPalPaymentCompleted(payload);
+  }
+
+  /**
+   * Handle PayPal payment completed — supports both Orders and Deposits
+   */
+  private async handlePayPalPaymentCompleted(payload: any) {
+    try {
+      const eventType = payload.event_type;
+      if (eventType !== 'PAYMENT.CAPTURE.COMPLETED' && eventType !== 'CHECKOUT.ORDER.APPROVED') {
+        return { processed: true, success: false };
+      }
+
+      const resourceId = payload.resource?.id;
+      if (!resourceId) return { processed: false, success: false };
+
+      // Find payment by PayPal order ID
+      const payment = await this.prisma.payment.findFirst({
+        where: { paypalOrderId: resourceId },
+        include: { order: true },
+      });
+
+      if (!payment || payment.status === 'SUCCESS') {
+        return { processed: true, success: true };
+      }
+
+      // Optimistic lock: only update if still PENDING
+      const updated = await this.prisma.payment.updateMany({
+        where: { id: payment.id, status: 'PENDING' },
+        data: {
+          status: 'SUCCESS',
+          paidAt: new Date(),
+          gatewayTransId: resourceId,
+        },
+      });
+
+      if (updated.count === 0) {
+        this.logger.warn(`PayPal webhook: Payment ${payment.id} already processed`);
+        return { processed: true, success: true };
+      }
+
+      if (payment.orderId) {
+        // Order payment
+        await this.prisma.order.update({
+          where: { id: payment.orderId },
+          data: { status: 'PAID', paidAt: new Date() },
+        });
+      } else {
+        // Deposit → credit wallet
+        await this.walletService.addToWallet(
+          payment.userId,
+          Number(payment.amount),
+          `Deposit via PayPal #${resourceId}`
+        );
+      }
+
+      return { processed: true, success: true };
+    } catch (error) {
+      this.logger.error('PayPal webhook processing failed:', error);
+      return { processed: false, success: false };
+    }
   }
 
   async capturePayPalPayment(paypalOrderId: string) {

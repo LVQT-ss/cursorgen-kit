@@ -7,12 +7,14 @@ import { PaymentsController } from './payments.controller';
 
 import { WalletModule } from '../wallet/wallet.module';
 import { DepositPromotionsModule } from '../deposit-promotions/deposit-promotions.module';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
   imports: [
     HttpModule,
     forwardRef(() => WalletModule),
     DepositPromotionsModule,
+    SettingsModule,
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService, PayOSService, PayPalService],

@@ -127,6 +127,59 @@ export class PayPalService {
     }
   }
 
+  /**
+   * Create a PayPal order for wallet deposit (no orderId needed)
+   */
+  async createDepositOrder(dto: {
+    amount: number;
+    depositId: string;
+    returnUrl?: string;
+    cancelUrl?: string;
+  }): Promise<{ orderId: string; checkoutUrl: string }> {
+    const accessToken = await this.getAccessToken();
+
+    const orderRequest: PayPalOrderRequest = {
+      intent: 'CAPTURE',
+      purchase_units: [{
+        description: `KeyHay Wallet Deposit #${dto.depositId}`,
+        amount: {
+          currency_code: 'USD',
+          value: dto.amount.toFixed(2),
+        },
+      }],
+      application_context: {
+        return_url: dto.returnUrl || 'https://KeyHay.com/wallet?deposit=success',
+        cancel_url: dto.cancelUrl || 'https://KeyHay.com/wallet?deposit=cancelled',
+      },
+    };
+
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(`${this.baseUrl}/v2/checkout/orders`, orderRequest, {
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: this.timeout,
+        }),
+      );
+
+      const order = response.data;
+      const approvalLink = order.links.find(link => link.rel === 'approve');
+      if (!approvalLink) {
+        throw new InternalServerErrorException('PayPal approval URL not found');
+      }
+
+      return {
+        orderId: order.id,
+        checkoutUrl: approvalLink.href,
+      };
+    } catch (error) {
+      this.logger.error('PayPal createDepositOrder failed:', error.response?.data || error.message);
+      throw new InternalServerErrorException('Failed to create PayPal deposit order');
+    }
+  }
+
   async captureOrder(paypalOrderId: string): Promise<any> {
     const accessToken = await this.getAccessToken();
 

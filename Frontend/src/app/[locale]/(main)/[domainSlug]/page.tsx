@@ -12,7 +12,7 @@ import { TopSellingProducts } from '@/components/features/product/TopSellingProd
 import { useRouteResolver } from '@/hooks/useRouteResolver';
 
 const topSellingTexts = {
-      vi: 'San pham ban chay',
+      vi: 'Sản phẩm bán chạy',
       en: 'Best Sellers',
 };
 

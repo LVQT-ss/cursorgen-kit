@@ -105,10 +105,34 @@ export function useFormatPrice() {
       // Format wallet balance (same logic but semantic name)
       const formatBalance = formatPrice;
 
+      // Force-format as VND regardless of locale
+      const formatAsVnd = (amountVnd: number): string => {
+            if (!amountVnd && amountVnd !== 0) return '';
+            return new Intl.NumberFormat('vi-VN', {
+                  style: 'currency',
+                  currency: 'VND',
+                  maximumFractionDigits: 0,
+            }).format(amountVnd);
+      };
+
+      // Force-format VND amount as USD regardless of locale (converts using depositRate)
+      const formatAsUsd = (amountVnd: number): string => {
+            if (!amountVnd && amountVnd !== 0) return '';
+            const usd = amountVnd / depositRate;
+            return new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD',
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+            }).format(usd);
+      };
+
       return {
             formatPrice,
             formatPriceCompact,
             formatBalance,
+            formatAsVnd,
+            formatAsUsd,
             depositRate,
             locale,
             isUsd: locale === 'en',

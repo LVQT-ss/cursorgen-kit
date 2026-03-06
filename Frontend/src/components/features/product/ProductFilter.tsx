@@ -12,7 +12,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useLocale } from 'next-intl';
-import { X, RotateCcw } from 'lucide-react';
+import { X, RotateCcw, Search } from 'lucide-react';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
 
 const texts = {
@@ -155,29 +155,32 @@ export function ProductFilter({
 
     return (
         <div className="space-y-6">
-            {/* Quick Filter Tags */}
-            {availableQuickTags.length > 0 && (
+            {/* Category Filter Pills — show all sub-categories */}
+            {subCategories.length > 0 && (
                 <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">
-                        {t.quickFilter}
-                    </h3>
+                    <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">
+                            {t.quickFilter}
+                        </h3>
+                        {selectedGenreIds.length > 0 && (
+                            <span className="text-xs text-primary font-medium">
+                                {selectedGenreIds.length} {t.selected}
+                            </span>
+                        )}
+                    </div>
                     <div className="flex flex-wrap gap-2">
-                        {availableQuickTags.map(tag => {
-                            const matched = subCategories.find(c => {
-                                const name = getName(c).toLowerCase();
-                                return name === tag.toLowerCase() || name.includes(tag.toLowerCase());
-                            });
-                            const isActive = matched ? selectedGenreIds.includes(matched.id) : false;
+                        {subCategories.map(cat => {
+                            const isActive = selectedGenreIds.includes(cat.id);
                             return (
                                 <button
-                                    key={tag}
-                                    onClick={() => handleQuickTag(tag)}
+                                    key={cat.id}
+                                    onClick={() => handleGenreToggle(cat.id)}
                                     className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 border ${isActive
                                         ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                                         : 'bg-muted/50 text-muted-foreground border-transparent hover:bg-muted hover:text-foreground'
                                         }`}
                                 >
-                                    {tag}
+                                    {getName(cat)}
                                     {isActive && <X className="inline-block w-3 h-3 ml-1" />}
                                 </button>
                             );
@@ -204,47 +207,6 @@ export function ProductFilter({
                     </SelectContent>
                 </Select>
             </div>
-
-            {/* Genre Checkboxes (multi-select) */}
-            {subCategories.length > 0 && (
-                <div>
-                    <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">
-                            {t.genres}
-                        </h3>
-                        {selectedGenreIds.length > 0 && (
-                            <span className="text-xs text-primary font-medium">
-                                {selectedGenreIds.length} {t.selected}
-                            </span>
-                        )}
-                    </div>
-                    <div className="space-y-1 max-h-[240px] overflow-y-auto pr-1">
-                        {subCategories.map(cat => (
-                            <div
-                                key={cat.id}
-                                className={`flex items-center gap-2.5 p-2 rounded-lg cursor-pointer transition-colors ${selectedGenreIds.includes(cat.id)
-                                    ? 'bg-primary/10'
-                                    : 'hover:bg-muted/50'
-                                    }`}
-                                onClick={() => handleGenreToggle(cat.id)}
-                            >
-                                <Checkbox
-                                    id={`genre-${cat.id}`}
-                                    checked={selectedGenreIds.includes(cat.id)}
-                                    onCheckedChange={() => handleGenreToggle(cat.id)}
-                                    className="pointer-events-none"
-                                />
-                                <Label
-                                    htmlFor={`genre-${cat.id}`}
-                                    className="text-sm cursor-pointer flex-1 pointer-events-none"
-                                >
-                                    {getName(cat)}
-                                </Label>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
 
             {/* Price Range */}
             <div>

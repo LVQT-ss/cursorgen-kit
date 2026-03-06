@@ -34,7 +34,8 @@ import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { usePendingDepositStore } from '@/stores/pending-deposit.store';
 
-const DEPOSIT_AMOUNTS = [50000, 100000, 200000, 500000, 1000000];
+const DEPOSIT_AMOUNTS_VND = [50000, 100000, 200000, 500000, 1000000];
+const DEPOSIT_AMOUNTS_USD = [5, 10, 20, 50, 100];
 
 interface DepositDialogProps {
       open: boolean;
@@ -53,7 +54,10 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
       const [loading, setLoading] = useState(false);
       const [cancelLoading, setCancelLoading] = useState(false);
       const [promotion, setPromotion] = useState<DepositPromotion | null>(null);
-      const { formatPrice: formatCurrency } = useFormatPrice();
+      const { formatAsVnd, formatAsUsd, depositRate } = useFormatPrice();
+
+      // Currency formatting based on selected method
+      const fmt = (amountVnd: number) => method === 'PAYPAL' ? formatAsUsd(amountVnd) : formatAsVnd(amountVnd);
 
       // QR Code state
       const [step, setStep] = useState<DepositStep>('select');
@@ -130,27 +134,59 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                   return;
             }
 
-            if (amount < 10000) {
+            if (method === 'PAYOS' && amount < 10000) {
                   toast.error('Minimum deposit is 10,000 VND');
                   return;
+            }
+            if (method === 'PAYPAL' && amount < 10000) {
+                  // Check minimum $1 USD
+                  const usdCheck = amount / depositRate;
+                  if (usdCheck < 1) {
+                        toast.error('Minimum PayPal deposit is $1.00 USD');
+                        return;
+                  }
             }
 
             try {
                   setLoading(true);
-                  const response = await walletApi.createDeposit({
+
+                  const depositData: any = {
                         amount,
                         paymentMethod: method,
-                  });
+                  };
 
+                  // For PayPal, add return/cancel URLs
+                  if (method === 'PAYPAL') {
+                        const baseUrl = window.location.origin;
+                        depositData.returnUrl = `${baseUrl}/wallet?deposit=success`;
+                        depositData.cancelUrl = `${baseUrl}/wallet?deposit=cancelled`;
+                  }
+
+                  const response = await walletApi.createDeposit(depositData);
                   const data = response.data;
 
-                  if (data.qrCode) {
-                        // Show QR code inline
+                  if (method === 'PAYPAL' && data.checkoutUrl) {
+                        // PayPal: redirect to PayPal checkout
+                        window.open(data.checkoutUrl, '_blank');
+                        toast.info(locale === 'vi'
+                              ? 'Trang PayPal đã mở trong tab mới. Hoàn tất thanh toán để nạp tiền.'
+                              : 'PayPal checkout opened in a new tab. Complete payment to deposit.');
+                        // Save pending state
+                        setPending({
+                              amount,
+                              qrCode: '',
+                              checkoutUrl: data.checkoutUrl,
+                              paymentId: data.paymentId || '',
+                              createdAt: Date.now(),
+                        });
+                        queryClient.invalidateQueries({ queryKey: ['wallet-pending-deposits'] });
+                        onOpenChange(false);
+                  } else if (data.qrCode) {
+                        // PayOS: Show QR code inline
                         setQrCode(data.qrCode);
                         setCheckoutUrl(data.checkoutUrl || '');
                         setPaymentId(data.paymentId || '');
                         setStep('qr');
-                        // Save to store for floating badge
                         setPending({
                               amount,
                               qrCode: data.qrCode,
@@ -158,10 +194,8 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                               paymentId: data.paymentId || '',
                               createdAt: Date.now(),
                         });
-                        // Refresh pending deposits list on wallet page
                         queryClient.invalidateQueries({ queryKey: ['wallet-pending-deposits'] });
                   } else if (data.checkoutUrl) {
-                        // Fallback: open checkout URL in new tab
                         window.open(data.checkoutUrl, '_blank');
                         toast.info('Trang thanh toán đã mở trong tab mới');
                         queryClient.invalidateQueries({ queryKey: ['wallet-pending-deposits'] });
@@ -243,7 +277,7 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                                             </p>
                                                             <p className="text-xs text-muted-foreground truncate">
                                                                   Bonus <span className="font-bold text-amber-600">{promotion.discountPercent}%</span>
-                                                                  {promotion.maxBonus && <span> (max {formatCurrency(promotion.maxBonus)})</span>}
+                                                                  {promotion.maxBonus && <span> (max {formatAsVnd(promotion.maxBonus)})</span>}
                                                             </p>
                                                       </div>
                                                 </div>
@@ -254,30 +288,57 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                     <div className="space-y-3">
                                           <Label className="text-sm font-medium">Chọn số tiền</Label>
                                           <div className="grid grid-cols-3 gap-2">
-                                                {DEPOSIT_AMOUNTS.map((val) => (
-                                                      <Button
-                                                            key={val}
-                                                            variant={amount === val ? 'default' : 'outline'}
-                                                            onClick={() => setAmount(val)}
-                                                            className="h-11 text-sm relative"
-                                                            size="sm"
-                                                      >
-                                                            {formatCurrency(val)}
-                                                      </Button>
-                                                ))}
+                                                {(method === 'PAYPAL' ? DEPOSIT_AMOUNTS_USD : DEPOSIT_AMOUNTS_VND).map((val) => {
+                                                      const vndAmount = method === 'PAYPAL' ? val * depositRate : val;
+                                                      const isSelected = amount === vndAmount;
+                                                      return (
+                                                            <Button
+                                                                  key={val}
+                                                                  variant={isSelected ? 'default' : 'outline'}
+                                                                  onClick={() => setAmount(vndAmount)}
+                                                                  className="h-11 text-sm relative"
+                                                                  size="sm"
+                                                            >
+                                                                  {method === 'PAYPAL'
+                                                                        ? `$${val}`
+                                                                        : formatAsVnd(val)
+                                                                  }
+                                                            </Button>
+                                                      );
+                                                })}
                                           </div>
-
                                           <div className="space-y-1.5">
-                                                <Label className="text-xs text-muted-foreground">Hoặc nhập số tiền khác</Label>
+                                                <Label className="text-xs text-muted-foreground">
+                                                      {method === 'PAYPAL'
+                                                            ? (locale === 'vi' ? 'Hoặc nhập số USD khác' : 'Or enter custom USD amount')
+                                                            : (locale === 'vi' ? 'Hoặc nhập số tiền khác' : 'Or enter custom amount')
+                                                      }
+                                                </Label>
                                                 <div className="relative">
-                                                      <Input
-                                                            type="number"
-                                                            min={10000}
-                                                            value={amount}
-                                                            onChange={(e) => setAmount(Number(e.target.value))}
-                                                            className="pl-8 h-10"
-                                                      />
-                                                      <span className="absolute left-3 top-2.5 text-sm text-muted-foreground">₫</span>
+                                                      {method === 'PAYPAL' ? (
+                                                            <Input
+                                                                  type="number"
+                                                                  min={1}
+                                                                  step={0.5}
+                                                                  value={Math.round((amount / depositRate) * 100) / 100}
+                                                                  onChange={(e) => {
+                                                                        const usd = Number(e.target.value);
+                                                                        setAmount(Math.round(usd * depositRate));
+                                                                  }}
+                                                                  className="pl-8 h-10"
+                                                            />
+                                                      ) : (
+                                                            <Input
+                                                                  type="number"
+                                                                  min={10000}
+                                                                  value={amount}
+                                                                  onChange={(e) => setAmount(Number(e.target.value))}
+                                                                  className="pl-8 h-10"
+                                                            />
+                                                      )}
+                                                      <span className="absolute left-3 top-2.5 text-sm text-muted-foreground">
+                                                            {method === 'PAYPAL' ? '$' : '₫'}
+                                                      </span>
                                                 </div>
                                           </div>
                                     </div>
@@ -297,14 +358,14 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                                       </div>
                                                 </Label>
 
-                                                <Label className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 opacity-50 ${method === 'PAYPAL' ? 'border-primary bg-accent/50' : ''}`}>
-                                                      <RadioGroupItem value="PAYPAL" disabled />
+                                                <Label className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-accent transition-colors ${method === 'PAYPAL' ? 'border-primary bg-accent/50 ring-1 ring-primary/20' : ''}`}>
+                                                      <RadioGroupItem value="PAYPAL" />
                                                       <div className="h-8 w-8 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 shrink-0">
                                                             <CreditCard className="h-4 w-4" />
                                                       </div>
                                                       <div>
-                                                            <div className="font-medium text-sm text-muted-foreground">PayPal (Coming Soon)</div>
-                                                            <div className="text-xs text-muted-foreground">Visa, Mastercard</div>
+                                                            <div className="font-medium text-sm">PayPal</div>
+                                                            <div className="text-xs text-muted-foreground">Visa, Mastercard, PayPal Balance</div>
                                                       </div>
                                                 </Label>
                                           </RadioGroup>
@@ -313,12 +374,23 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                     {/* Summary */}
                                     <div className="rounded-lg bg-muted/50 p-4 space-y-2">
                                           <div className="flex justify-between text-sm">
-                                                <span className="text-muted-foreground">Số tiền nạp</span>
-                                                <span className="font-medium">{formatCurrency(amount)}</span>
+                                                <span className="text-muted-foreground">
+                                                      {method === 'PAYPAL' ? 'Deposit amount' : 'Số tiền nạp'}
+                                                </span>
+                                                <div className="text-right">
+                                                      <span className="font-medium">{fmt(amount)}</span>
+                                                      {method === 'PAYPAL' && (
+                                                            <p className="text-[10px] text-muted-foreground">≈ {formatAsVnd(amount)} credited</p>
+                                                      )}
+                                                </div>
                                           </div>
                                           <div className="flex justify-between text-sm">
-                                                <span className="text-muted-foreground">Phí</span>
-                                                <span className="text-green-600 font-medium">Miễn phí</span>
+                                                <span className="text-muted-foreground">
+                                                      {method === 'PAYPAL' ? 'Fee' : 'Phí'}
+                                                </span>
+                                                <span className="text-green-600 font-medium">
+                                                      {method === 'PAYPAL' ? 'Free' : 'Miễn phí'}
+                                                </span>
                                           </div>
 
                                           {promotion && bonusInfo.bonus > 0 && (
@@ -327,22 +399,24 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                                             <Gift className="h-3 w-3" />
                                                             Bonus ({promotion.discountPercent}%)
                                                       </span>
-                                                      <span className="text-amber-700 font-bold">+{formatCurrency(bonusInfo.bonus)}</span>
+                                                      <span className="text-amber-700 font-bold">+{formatAsVnd(bonusInfo.bonus)}</span>
                                                 </div>
                                           )}
 
                                           {promotion && bonusInfo.meetsMinimum === false && (
                                                 <div className="text-xs text-amber-600 bg-amber-50 p-2 rounded">
-                                                      Nạp tối thiểu {formatCurrency(promotion.minAmount!)} để nhận bonus {promotion.discountPercent}%
+                                                      Nạp tối thiểu {fmt(promotion.minAmount!)} để nhận bonus {promotion.discountPercent}%
                                                 </div>
                                           )}
 
                                           <div className="border-t pt-2 flex justify-between items-center">
-                                                <span className="font-bold text-sm">Tổng nhận</span>
+                                                <span className="font-bold text-sm">
+                                                      {method === 'PAYPAL' ? 'Total credited' : 'Tổng nhận'}
+                                                </span>
                                                 <div className="text-right">
-                                                      <span className="font-bold text-lg text-primary">{formatCurrency(bonusInfo.total)}</span>
+                                                      <span className="font-bold text-lg text-primary">{formatAsVnd(bonusInfo.total)}</span>
                                                       {bonusInfo.bonus > 0 && (
-                                                            <p className="text-[10px] text-green-600">gồm {formatCurrency(bonusInfo.bonus)} bonus</p>
+                                                            <p className="text-[10px] text-green-600">gồm {formatAsVnd(bonusInfo.bonus)} bonus</p>
                                                       )}
                                                 </div>
                                           </div>
@@ -352,7 +426,7 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                     <Button
                                           className="w-full h-11 text-base shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
                                           onClick={handleDeposit}
-                                          disabled={loading || amount < 10000}
+                                          disabled={loading || (method === 'PAYOS' && amount < 10000) || (method === 'PAYPAL' && amount / depositRate < 1)}
                                     >
                                           {loading ? (
                                                 <>
@@ -361,7 +435,10 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                                 </>
                                           ) : (
                                                 <>
-                                                      Xác nhận nạp {formatCurrency(amount)}
+                                                      {method === 'PAYPAL'
+                                                            ? `Pay ${formatAsUsd(amount)} via PayPal`
+                                                            : `Xác nhận nạp ${formatAsVnd(amount)}`
+                                                      }
                                                       <ArrowRight className="ml-2 h-4 w-4" />
                                                 </>
                                           )}
@@ -370,7 +447,12 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                     {/* Security note */}
                                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                           <ShieldCheck className="w-3.5 h-3.5 text-green-600 shrink-0" />
-                                          <span>Thanh toán bảo mật qua PayOS. Số dư cập nhật tức thì.</span>
+                                          <span>
+                                                {method === 'PAYPAL'
+                                                      ? 'Secure payment via PayPal. Balance updated after confirmation.'
+                                                      : 'Thanh toán bảo mật qua PayOS. Số dư cập nhật tức thì.'
+                                                }
+                                          </span>
                                     </div>
                               </div>
                         )}
@@ -405,7 +487,7 @@ export function DepositDialog({ open, onOpenChange, onDepositSuccess }: DepositD
                                           </div>
                                           <div className="flex justify-between items-center border-t pt-2">
                                                 <span className="text-sm text-muted-foreground">Số tiền</span>
-                                                <span className="text-xl font-bold text-primary">{formatCurrency(amount)}</span>
+                                                <span className="text-xl font-bold text-primary">{formatAsVnd(amount)}</span>
                                           </div>
                                     </div>
 

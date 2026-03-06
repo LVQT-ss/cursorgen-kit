@@ -5,18 +5,7 @@ import { createPortal } from 'react-dom';
 import { SearchBox } from './SearchBox';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, Search, X, Wallet, ArrowLeft, Plus, ChevronDown } from 'lucide-react';
-
-function BrandLogo({ className = 'h-5 w-5' }: { className?: string }) {
-    return (
-        <svg viewBox="0 0 32 32" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="32" height="32" rx="8" className="fill-primary" />
-            <path d="M8 12.5C8 10.567 9.567 9 11.5 9H16L12 16H16L10 23L12 17H8V12.5Z" fill="white" opacity="0.9" />
-            <path d="M16 9H20.5C22.433 9 24 10.567 24 12.5V17H20L24 10L20 20H24L18 23L16 16L20 16L16 9Z" fill="white" opacity="0.6" />
-        </svg>
-    );
-}
-
+import { Menu, Search, X, Wallet, ArrowLeft, Plus, ChevronDown, KeyRoundIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
@@ -228,8 +217,7 @@ export function Header() {
                                     className="flex items-center gap-2 font-bold text-xl mb-6"
                                     onClick={() => setMobileMenuOpen(false)}
                                 >
-                                    <BrandLogo className="h-7 w-7" />
-                                    <span className="font-heading">KeyHay</span>
+                                    <span className="font-heading text-yellow-500">KeyHay</span>
                                 </Link>
 
                                 {/* Navigation */}
@@ -263,8 +251,11 @@ export function Header() {
                         href="/"
                         className={`flex items-center gap-1.5 font-bold shrink-0 ${isProductDetailPage ? 'hidden md:flex' : ''}`}
                     >
-                        <BrandLogo className="h-6 w-6" />
-                        <span className="hidden sm:inline text-lg font-heading tracking-tight">KeyHay</span>
+
+                        <span className="flex items-center gap-1 text-lg font-heading tracking-tight text-yellow-500">
+                            <KeyRoundIcon className="h-5 w-5" />
+                            KeyHay
+                        </span>
                     </Link>
                 </div>
 
@@ -282,27 +273,40 @@ export function Header() {
                     ))}
                 </div>
 
-                {/* Center: Desktop Navigation */}
-                <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs lg:text-sm shrink-0">
-                    {visibleNav.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className={`transition-colors hover:text-foreground/80 whitespace-nowrap px-1.5 py-1 rounded-md hover:bg-accent/50 ${pathname === item.href ? 'text-foreground font-medium' : 'text-foreground/60'
-                                }`}
-                        >
-                            {item.name}
-                        </Link>
-                    ))}
+                {/* Center: Desktop Navigation — Animated Underline Style */}
+                <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 text-xs lg:text-sm shrink-0">
+                    {visibleNav.map((item) => {
+                        const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className="relative group whitespace-nowrap px-2 lg:px-3 py-3.5"
+                            >
+                                <span className={`transition-colors duration-200 ${isActive
+                                    ? 'text-foreground font-semibold'
+                                    : 'text-foreground/55 group-hover:text-foreground/90'
+                                    }`}>
+                                    {item.name}
+                                </span>
+                                {/* Animated underline */}
+                                <span className={`absolute bottom-1 left-2 lg:left-3 right-2 lg:right-3 h-[2px] rounded-full transition-all duration-300 ease-out ${isActive
+                                        ? 'scale-x-100 bg-yellow-500'
+                                        : 'scale-x-0 group-hover:scale-x-100 bg-yellow-500/50'
+                                    }`} style={{ transformOrigin: 'left center' }} />
+                            </Link>
+                        );
+                    })}
                     {overflowNav.length > 0 && (
                         <div
                             ref={moreRef}
                             onMouseEnter={handleMoreEnter}
                             onMouseLeave={() => setMoreOpen(false)}
                         >
-                            <button className="flex items-center gap-0.5 transition-colors hover:text-foreground/80 whitespace-nowrap px-1.5 py-1 rounded-md hover:bg-accent/50 text-foreground/60">
+                            <button className="relative group flex items-center gap-0.5 whitespace-nowrap px-2 lg:px-3 py-3.5 text-foreground/55 hover:text-foreground/90 transition-colors duration-200">
                                 {locale === 'vi' ? 'Thêm' : 'More'}
                                 <ChevronDown className="h-3 w-3" />
+                                <span className="absolute bottom-1 left-3 right-3 h-[2px] rounded-full bg-yellow-500/50 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out" style={{ transformOrigin: 'left center' }} />
                             </button>
                         </div>
                     )}
