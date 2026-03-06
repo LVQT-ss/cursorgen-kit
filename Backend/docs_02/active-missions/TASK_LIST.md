@@ -29,6 +29,7 @@
 | **T17** | **Steam Import Data Fixes**        | 🟡 MEDIUM | 0.5 day  | ✅ DONE |
 | **T18** | **Admin Product Category Filter** | 🔴 HIGH   | 0.5 day  | ✅ DONE |
 | **T20** | **SEO Reroll Accounts**           | 🔴 HIGH   | 0.5 day  | ✅ DONE |
+| **T21** | **PayPal Deposit Integration**    | 🔴 HIGH   | 0.5 day  | ✅ DONE |
 
 ---
 
@@ -346,6 +347,35 @@ POST /import/generate-default-plans
 - Nếu products đã tồn tại, cần re-import để cập nhật descriptions (xóa products cũ hoặc tạo endpoint update)
 - Thay ảnh placeholder bằng ảnh thật cho từng game trước khi deploy production
 - Các meta fields sẽ được Frontend dùng cho `<meta>` tags và JSON-LD schema
+
+---
+
+## ✅ T21: PayPal Deposit Integration (2026-03-07)
+
+**Mô tả**: Tích hợp PayPal cho nạp ví (deposit). Trước đó PayPal chỉ hỗ trợ Order, deposit chỉ qua PayOS.
+
+✅ **Backend đã làm:**
+
+- [x] `payments.module.ts` — Import `SettingsModule` để đọc `currency.depositRate`
+- [x] `payments.service.ts`:
+  - Inject `SettingsService`, xóa placeholder `'PayPal not implemented for deposit yet'`
+  - Thêm PayPal deposit logic: đọc depositRate → quy đổi VND→USD → gọi `createDepositOrder()` → lưu Payment (method=PAYPAL, amount=VND)
+  - Rewrite `handlePayPalWebhook()` → hỗ trợ cả Order (có orderId) và Deposit (không có orderId → credit wallet)
+  - Thêm `confirmPayPalDeposit()` — capture PayPal order qua polling (backup cho webhook)
+- [x] `paypal.service.ts` — Thêm `createDepositOrder()` method (tạo PayPal order không cần orderId)
+
+**Env variables cần:**
+```env
+PAYPAL_CLIENT_ID=xxx
+PAYPAL_CLIENT_SECRET=xxx
+PAYPAL_MODE=sandbox|live
+PAYPAL_WEBHOOK_ID=WH-xxx (optional, có polling backup)
+```
+
+**Files thay đổi:**
+- `src/modules/payments/payments.module.ts`
+- `src/modules/payments/payments.service.ts`
+- `src/modules/payments/services/paypal.service.ts`
 
 ---
 

@@ -29,6 +29,7 @@
 | **T17** | **Steam Import Data Fixes**        | 🟡 MEDIUM | 0.5 day  | ✅ DONE |
 | **T18** | **Admin Product Category Filter** | 🔴 HIGH   | 0.5 day  | ✅ DONE |
 | **T20** | **SEO Reroll Accounts**           | 🔴 HIGH   | 0.5 day  | ✅ DONE |
+| **T21** | **PayPal Deposit + Currency**     | 🔴 HIGH   | 0.5 day  | ✅ DONE |
 
 ---
 
@@ -345,6 +346,7 @@ GEMINI_API_KEY=your-key
 | T15     | CS2 Skins Marketplace Redesign | 2026-02-13     | Full frontend + backend redesign              |
 | T16     | WEBAPP Service Detail Page     | 2026-02-25     | Premium service detail page with pricing      |
 | T20     | SEO Reroll Accounts            | 2026-02-25     | Sitemap, schemas, category metadata, rich descriptions |
+| T21     | PayPal Deposit + Currency      | 2026-03-07     | PayPal deposit, USD/VND currency switch                |
 
 ---
 
@@ -617,6 +619,34 @@ CategoryPage (domainCode === 'WEBAPP')
 - Kiểm tra rich results: https://search.google.com/test/rich-results
 - Thay ảnh placeholder của reroll accounts bằng ảnh thật cho từng game
 - Nếu muốn cập nhật descriptions cho products đã tồn tại → re-import từ admin
+
+---
+
+## ✅ T21: PayPal Deposit + Currency Display (2026-03-07)
+
+**Mô tả**: Tích hợp PayPal cho nạp ví. Khi chọn PayOS → hiển thị VNĐ, chọn PayPal → hiển thị USD. Quy đổi qua `currency.depositRate`.
+
+✅ **Frontend đã làm:**
+
+- [x] `useFormatPrice.ts` — Thêm `formatAsVnd()` (force VND) và `formatAsUsd()` (force USD, quy đổi qua depositRate)
+- [x] `DepositDialog.tsx`:
+  - Enable PayPal (bỏ disabled, opacity-50, "Coming Soon")
+  - Currency display chuyển theo method: PayOS→VNĐ buttons (50k, 100k...), PayPal→USD buttons ($5, $10, $20...)
+  - Input label: `₫` khi PayOS, `$` khi PayPal
+  - Summary: hiển thị "≈ X VNĐ credited" khi PayPal
+  - Button: "Pay $X.XX via PayPal" / "Xác nhận nạp X₫"
+  - PayPal flow: mở PayPal checkout trong tab mới (không QR)
+  - Security note thay đổi theo method
+
+✅ **Backend đã làm:** (chi tiết trong Backend TASK_LIST T21)
+
+- PayPal deposit logic ở `payments.service.ts`
+- `createDepositOrder()` ở `paypal.service.ts`
+- PayPal webhook + polling capture cho deposits
+
+**Files thay đổi:**
+- `src/hooks/useFormatPrice.ts`
+- `src/components/features/wallet/DepositDialog.tsx`
 
 ---
 

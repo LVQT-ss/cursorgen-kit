@@ -521,13 +521,29 @@ async approveWithdraw(requestId: string, adminId: string) {
 
 ### 1. Nạp Tiền (Deposit)
 
+**Hỗ trợ 2 phương thức: PayOS (VND) + PayPal (USD)**
+
 ```
-User → Nạp 100k → PayOS Gateway → Webhook → Update Wallet Balance (+100k)
+PayOS:  User → Nạp 100k VND → PayOS Gateway → Webhook/Polling → Credit Wallet (+100k)
+PayPal: User → Nạp $10 USD → PayPal Checkout → Capture/Webhook → Credit Wallet (+100k VND)
 ```
+
+**PayPal Deposit Flow:**
+1. User chọn PayPal → Frontend hiển thị USD amounts ($5, $10, $20...)
+2. Backend đọc `currency.depositRate` từ Settings (default: 10,000 VND/USD)
+3. Quy đổi: `usdAmount = amountVnd / depositRate`
+4. Gọi `PayPalService.createDepositOrder()` → trả về `checkoutUrl`
+5. User thanh toán trên PayPal sandbox/live
+6. Xác nhận qua 2 kênh (giống PayOS):
+   - **Webhook**: PayPal gọi `/api/v1/payments/paypal/webhook` → `handlePayPalWebhook()` → credit wallet
+   - **Polling**: Frontend gọi `confirm-all` → `confirmPayPalDeposit()` → `captureOrder()` → credit wallet
+
+**Payment record lưu amount gốc bằng VND**, method = `PAYPAL`, `paypalOrderId` thay vì `payosOrderCode`.
 
 **Webhook Logic:**
 - Nếu `payment.orderId` is NULL → Đây là Deposit.
-- `WalletService.addToWallet(userId, amount)`.
+- PayOS: `WalletService.addToWallet(userId, amount)`.
+- PayPal: `captureOrder()` → `WalletService.addToWallet(userId, amount)`.
 
 ### 2. Mua bằng Ví (Wallet Payment)
 
