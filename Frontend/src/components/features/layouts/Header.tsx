@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { SearchBox } from './SearchBox';
 import Link from 'next/link';
@@ -46,6 +46,11 @@ export function Header() {
     const moreRef = useRef<HTMLDivElement>(null);
     const [morePos, setMorePos] = useState({ top: 0, left: 0 });
 
+    // Auto-overflow nav detection
+    const headerContainerRef = useRef<HTMLDivElement>(null);
+    const navMeasureRef = useRef<HTMLDivElement>(null);
+    const [maxVisibleNav, setMaxVisibleNav] = useState(99);
+
     const handleMoreEnter = () => {
         if (moreRef.current) {
             const rect = moreRef.current.getBoundingClientRect();
@@ -79,8 +84,8 @@ export function Header() {
             'accounts': { vi: 'Trò Chơi', en: 'Game' },
             'dich-vu': { vi: 'Nạp Game', en: 'Top Up Game' },
             'services': { vi: 'Nạp Game', en: 'Top Up Game' },
-            'giai-tri-hoc-tap': { vi: 'Giải Trí & Học Tập', en: 'Apps & Tools' },
-            'digital-services': { vi: 'Giải Trí & Học Tập', en: 'Apps & Tools' },
+            'giai-tri-hoc-tap': { vi: 'Giải Trí & AI', en: 'Apps & AI' },
+            'digital-services': { vi: 'Giải Trí & AI', en: 'Apps & AI' },
             'dich-vu-mxh': { vi: 'Dịch Vụ MXH', en: 'Social Media' },
             'social-services': { vi: 'Dịch Vụ MXH', en: 'Social Media' },
         };
@@ -103,16 +108,71 @@ export function Header() {
         return [...dynamicLinks, { name: 'Blog', href: '/blog' }];
     }, [domainTypes, locale]);
 
-    // Show all nav items — no "More" dropdown needed
-    const MAX_VISIBLE_NAV = 99;
-    const visibleNav = navigation;
-    const overflowNav: typeof navigation = [];
+    // Auto-detect nav overflow using ResizeObserver
+    useEffect(() => {
+        const container = headerContainerRef.current;
+        const measureDiv = navMeasureRef.current;
+        if (!container || !measureDiv) return;
+
+        const recalculate = () => {
+            const containerWidth = container.offsetWidth;
+
+            // Measure left and right sections
+            const leftEl = container.querySelector('[data-section="left"]') as HTMLElement;
+            const rightEl = container.querySelector('[data-section="right"]') as HTMLElement;
+            if (!leftEl || !rightEl) return;
+
+            const leftWidth = leftEl.getBoundingClientRect().width;
+            const rightWidth = rightEl.getBoundingClientRect().width;
+            const sectionGaps = 24; // gaps between sections
+
+            const availableForNav = containerWidth - leftWidth - rightWidth - sectionGaps;
+
+            // Measure each nav item from the hidden measurement div
+            const items = measureDiv.querySelectorAll('[data-measure-item]');
+            const widths: number[] = [];
+            items.forEach(item => widths.push((item as HTMLElement).getBoundingClientRect().width));
+
+            if (widths.length === 0) return;
+
+            const navGap = 6; // gap-1.5
+            const moreButtonWidth = 72; // "Thêm ▾" button width
+
+            // Check if all items fit without "More" button
+            const totalAllItems = widths.reduce((sum, w, i) => sum + w + (i > 0 ? navGap : 0), 0);
+            if (totalAllItems <= availableForNav) {
+                setMaxVisibleNav(widths.length);
+                return;
+            }
+
+            // Not all fit — find how many fit WITH the "More" button
+            let total = 0;
+            let count = 0;
+            for (let i = 0; i < widths.length; i++) {
+                const itemWidth = widths[i] + (i > 0 ? navGap : 0);
+                if (total + itemWidth + moreButtonWidth + navGap > availableForNav) break;
+                total += itemWidth;
+                count++;
+            }
+
+            setMaxVisibleNav(Math.max(1, count));
+        };
+
+        const ro = new ResizeObserver(() => requestAnimationFrame(recalculate));
+        ro.observe(container);
+        requestAnimationFrame(recalculate);
+
+        return () => ro.disconnect();
+    }, [navigation]);
+
+    const visibleNav = navigation.slice(0, maxVisibleNav);
+    const overflowNav = navigation.slice(maxVisibleNav);
 
     // Check if we're on a product detail page (3+ segments after locale)
     const pathSegments = pathname?.split('/').filter(Boolean) || [];
     const isProductDetailPage = pathSegments.length >= 4; // locale/domain/category/product
 
-    const { formatPrice: formatBalance } = useFormatPrice();
+    const { formatPriceCompact } = useFormatPrice();
 
     const handleSearch = () => {
         if (searchQuery.trim()) {
@@ -132,9 +192,9 @@ export function Header() {
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="container flex h-14 items-center gap-2 justify-between">
+            <div ref={headerContainerRef} className="container flex h-14 items-center gap-2 justify-between">
                 {/* Left: Back button (product detail) or Logo */}
-                <div className="flex items-center gap-2 shrink-0">
+                <div data-section="left" className="flex items-center gap-2 shrink-0">
                     {/* Mobile: Back button on product detail, nothing otherwise */}
                     {isProductDetailPage ? (
                         <Button
@@ -208,6 +268,20 @@ export function Header() {
                     </Link>
                 </div>
 
+                {/* Hidden measurement div — always renders all items for width calculation */}
+                <div
+                    ref={navMeasureRef}
+                    className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs lg:text-sm"
+                    style={{ visibility: 'hidden', position: 'absolute', pointerEvents: 'none' }}
+                    aria-hidden="true"
+                >
+                    {navigation.map((item) => (
+                        <span key={item.href} data-measure-item className="whitespace-nowrap px-1.5 py-1">
+                            {item.name}
+                        </span>
+                    ))}
+                </div>
+
                 {/* Center: Desktop Navigation */}
                 <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs lg:text-sm shrink-0">
                     {visibleNav.map((item) => (
@@ -257,7 +331,7 @@ export function Header() {
                 </nav>
 
                 {/* Right: Actions */}
-                <div className="flex items-center gap-1 shrink-0 ml-auto">
+                <div data-section="right" className="flex items-center gap-1 shrink-0 ml-auto">
                     {/* Mobile only: Search icon → go to search page */}
                     <Button
                         variant="ghost"
@@ -278,7 +352,7 @@ export function Header() {
                             className="flex items-center gap-1 text-xs font-medium text-primary md:hidden px-2 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors group"
                         >
                             <Wallet className="h-3.5 w-3.5" />
-                            <span>{formatBalance(walletBalance)}</span>
+                            <span>{formatPriceCompact(walletBalance)}</span>
                             <div className="flex items-center justify-center w-3.5 h-3.5 rounded-full bg-primary/20 group-hover:bg-primary group-hover:text-white text-primary transition-colors">
                                 <Plus className="h-2.5 w-2.5" />
                             </div>

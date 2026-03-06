@@ -61,9 +61,9 @@ export function useFormatPrice() {
             }).format(amountVnd);
       };
 
-      // Compact format for small spaces (e.g., "250K" or "$25")
+      // Compact format for small spaces (e.g., "30K", "1.5Tr", "$25")
       const formatPriceCompact = (amountVnd: number): string => {
-            if (!amountVnd && amountVnd !== 0) return '';
+            if (!amountVnd && amountVnd !== 0) return '0đ';
 
             if (locale === 'en') {
                   const usd = amountVnd / depositRate;
@@ -76,10 +76,30 @@ export function useFormatPrice() {
                   }).format(usd);
             }
 
-            return new Intl.NumberFormat('vi-VN', {
-                  notation: 'compact',
-                  maximumFractionDigits: 0,
-            }).format(amountVnd) + 'đ';
+            // Custom Vietnamese compact format
+            const abs = Math.abs(amountVnd);
+            const sign = amountVnd < 0 ? '-' : '';
+
+            if (abs >= 1_000_000_000) {
+                  // Billions: 1.5Tỷ
+                  const val = abs / 1_000_000_000;
+                  const formatted = val % 1 === 0 ? val.toFixed(0) : val.toFixed(1);
+                  return `${sign}${formatted}Tỷ`;
+            }
+            if (abs >= 1_000_000) {
+                  // Millions: 1Tr, 1.5Tr, 10Tr
+                  const val = abs / 1_000_000;
+                  const formatted = val % 1 === 0 ? val.toFixed(0) : val.toFixed(1);
+                  return `${sign}${formatted}Tr`;
+            }
+            if (abs >= 1_000) {
+                  // Thousands: 30K, 500K
+                  const val = abs / 1_000;
+                  const formatted = val % 1 === 0 ? val.toFixed(0) : val.toFixed(1);
+                  return `${sign}${formatted}K`;
+            }
+
+            return `${sign}${abs}đ`;
       };
 
       // Format wallet balance (same logic but semantic name)

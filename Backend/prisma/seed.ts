@@ -597,6 +597,108 @@ async function main() {
 
   console.log('✅ 3 game account products created (COC, CR, Epic Games)');
 
+  // ─── Clash of Clans — Individual TH level products ───
+  const cocProducts = [
+    { sku: 'COC-TH11', slugVi: 'coc-th11-3workers-lv9', slugEn: 'coc-th11-3workers-lv9', nameVi: 'Acc Clash of Clans TH11 + 3 Workers + King Queen Warden Lv9', nameEn: 'Clash of Clans TH11 + 3 Workers + King Queen Warden Lv9', price: 100000, desc: 'TH11, 3 workers, king queen warden lv9' },
+    { sku: 'COC-TH12', slugVi: 'coc-th12-3workers-lv9', slugEn: 'coc-th12-3workers-lv9', nameVi: 'Acc Clash of Clans TH12 + 3 Workers + King Queen Warden Lv9', nameEn: 'Clash of Clans TH12 + 3 Workers + King Queen Warden Lv9', price: 120000, desc: 'TH12, 3 workers, king queen warden lv9' },
+    { sku: 'COC-TH13', slugVi: 'coc-th13-4workers-super', slugEn: 'coc-th13-4workers-super', nameVi: 'Acc Clash of Clans TH13 + 4 Workers + Super Barbarian/Goblin', nameEn: 'Clash of Clans TH13 + 4 Workers + Super Barbarian/Goblin', price: 200000, desc: 'TH13, 4 workers, super Barbarian/Goblin' },
+    { sku: 'COC-TH14A', slugVi: 'coc-th14-4workers-no-supercell', slugEn: 'coc-th14-4workers-no-supercell', nameVi: 'Acc Clash of Clans TH14 + 4 Workers (Chưa gắn Supercell ID)', nameEn: 'Clash of Clans TH14 + 4 Workers (No Supercell ID)', price: 250000, desc: 'TH14, 4 workers, chưa gắn supercell id' },
+    { sku: 'COC-TH14B', slugVi: 'coc-th14-5workers-lv9', slugEn: 'coc-th14-5workers-lv9', nameVi: 'Acc Clash of Clans TH14 + 5 Workers + King Queen Warden Lv9', nameEn: 'Clash of Clans TH14 + 5 Workers + King Queen Warden Lv9', price: 250000, desc: 'TH14, 5 workers, king queen warden lv9' },
+    { sku: 'COC-TH15A', slugVi: 'coc-th15-1000gems-5workers', slugEn: 'coc-th15-1000gems-5workers', nameVi: 'Acc Clash of Clans TH15 + 1000 Gems + 5 Workers + King Queen Warden Lv10+', nameEn: 'Clash of Clans TH15 + 1000 Gems + 5 Workers + King Queen Warden Lv10+', price: 400000, desc: 'TH15, 1000 gems, 5 workers, king queen warden lv10+' },
+    { sku: 'COC-TH15B', slugVi: 'coc-th15-5workers-lv10', slugEn: 'coc-th15-5workers-lv10', nameVi: 'Acc Clash of Clans TH15 + 5 Workers + King Queen Warden Lv10+', nameEn: 'Clash of Clans TH15 + 5 Workers + King Queen Warden Lv10+', price: 500000, desc: 'TH15, 5 workers, king queen warden lv10+' },
+    { sku: 'COC-TH16', slugVi: 'coc-th16-2000gems-5workers', slugEn: 'coc-th16-2000gems-5workers', nameVi: 'Acc Clash of Clans TH16 + 5 Workers + 2000 Gems + King Queen Warden Lv10+', nameEn: 'Clash of Clans TH16 + 5 Workers + 2000 Gems + King Queen Warden Lv10+', price: 400000, desc: 'TH16, 5 workers, 2000 gems, king queen warden lv10+' },
+  ];
+  for (const p of cocProducts) {
+    await prisma.product.upsert({
+      where: { sku: p.sku },
+      update: { price: p.price, categoryId: gameAccountsCategory.id },
+      create: {
+        sku: p.sku, slugVi: p.slugVi, slugEn: p.slugEn,
+        nameVi: p.nameVi, nameEn: p.nameEn,
+        descriptionVi: `${p.desc}. Giao tài khoản ngay sau khi thanh toán, bảo hành đổi trả.`,
+        descriptionEn: `${p.desc}. Instant delivery after payment, warranty included.`,
+        price: p.price, type: 'GAME_ACCOUNT',
+        categoryId: gameAccountsCategory.id, status: 'ACTIVE', stockCount: 10,
+        gameInfo: { platform: 'iOS/Android', game: 'Clash of Clans' },
+      },
+    });
+  }
+  console.log(`✅ ${cocProducts.length} Clash of Clans products created`);
+
+  // ─── Clash Royale — Individual tier products ───
+  const crProducts = [
+    { sku: 'CR-50CARDS', slugVi: 'cr-50-the-bai-random-skin', slugEn: 'cr-50cards-random-skin', nameVi: 'Acc Clash Royale Mở Khoá 50 Thẻ Bài / Random Card Skin Emoji', nameEn: 'Clash Royale 50 Cards Unlocked / Random Card Skin Emoji', price: 200000, desc: 'Mở khóa 50 thẻ bài, random card skin emoji' },
+    { sku: 'CR-KL8', slugVi: 'cr-king-lv8-trophies-1013', slugEn: 'cr-king-lv8-trophies-1013', nameVi: 'Acc Clash Royale King Lv8 - Trophies 1013 - Gold 7139 - Gems 455', nameEn: 'Clash Royale King Lv8 - Trophies 1013 - Gold 7139 - Gems 455', price: 100000, desc: 'King Lv8, Trophies 1013, Gold 7139, Gems 455' },
+    { sku: 'CR-KL30', slugVi: 'cr-king-lv30-arena-electro-valley', slugEn: 'cr-king-lv30-electro-valley', nameVi: 'Acc Clash Royale King Lv30+ - Arena Electro Valley - Lv15 Cards 9', nameEn: 'Clash Royale King Lv30+ - Arena Electro Valley - Lv15 Cards x9', price: 300000, desc: 'King Lv30+, Arena Electro Valley, 9x Lv15 Cards' },
+  ];
+  for (const p of crProducts) {
+    await prisma.product.upsert({
+      where: { sku: p.sku },
+      update: { price: p.price, categoryId: gameAccountsCategory.id },
+      create: {
+        sku: p.sku, slugVi: p.slugVi, slugEn: p.slugEn,
+        nameVi: p.nameVi, nameEn: p.nameEn,
+        descriptionVi: `${p.desc}. Giao tài khoản ngay sau khi thanh toán.`,
+        descriptionEn: `${p.desc}. Instant delivery after payment.`,
+        price: p.price, type: 'GAME_ACCOUNT',
+        categoryId: gameAccountsCategory.id, status: 'ACTIVE', stockCount: 10,
+        gameInfo: { platform: 'iOS/Android', game: 'Clash Royale' },
+      },
+    });
+  }
+  console.log(`✅ ${crProducts.length} Clash Royale products created`);
+
+  // ─── CS2 / CSGO — Individual account type products ───
+  const cs2Products = [
+    { sku: 'CS2-MEDAL5Y', slugVi: 'cs2-acc-medal-5-nam-du-playtime-faceit', slugEn: 'cs2-acc-medal-5y-faceit-ready', nameVi: 'Acc CS2 / CSGO Có Medal 5 Năm, Đủ Thời Gian Chơi Faceit', nameEn: 'CS2 / CSGO Account 5 Year Medal, Faceit Eligible', price: 100000, desc: 'Medal 5 năm, đủ thời gian chơi Faceit' },
+    { sku: 'CS2-FACEIT600', slugVi: 'cs2-acc-du-tg-faceit-600h', slugEn: 'cs2-acc-faceit-600h-ready', nameVi: 'Acc CS2 / CSGO Đủ Thời Gian Chơi Faceit 600+ Giờ', nameEn: 'CS2 / CSGO Account Faceit Eligible 600+ Hours', price: 60000, desc: 'Đủ thời gian chơi Faceit 600+ giờ' },
+    { sku: 'CS2-MEDAL10Y', slugVi: 'cs2-acc-medal-5-10-nam', slugEn: 'cs2-acc-medal-5-10y', nameVi: 'Acc CS2 / CSGO Có Medal 5-10 Năm', nameEn: 'CS2 / CSGO Account 5-10 Year Medal', price: 200000, desc: 'Medal 5-10 năm' },
+    { sku: 'CS2-PRIME', slugVi: 'cs2-acc-co-prime', slugEn: 'cs2-acc-with-prime', nameVi: 'Acc CS2 / CSGO Có Prime', nameEn: 'CS2 / CSGO Account With Prime', price: 250000, desc: 'Tài khoản có Prime status' },
+  ];
+  for (const p of cs2Products) {
+    await prisma.product.upsert({
+      where: { sku: p.sku },
+      update: { price: p.price, categoryId: gameAccountsCategory.id },
+      create: {
+        sku: p.sku, slugVi: p.slugVi, slugEn: p.slugEn,
+        nameVi: p.nameVi, nameEn: p.nameEn,
+        descriptionVi: `${p.desc}. Giao tài khoản ngay sau khi thanh toán, bảo hành đổi trả.`,
+        descriptionEn: `${p.desc}. Instant delivery after payment, warranty included.`,
+        price: p.price, type: 'GAME_ACCOUNT',
+        categoryId: gameAccountsCategory.id, status: 'ACTIVE', stockCount: 10,
+        gameInfo: { platform: 'PC', game: 'CS2/CSGO' },
+      },
+    });
+  }
+  console.log(`✅ ${cs2Products.length} CS2/CSGO products created`);
+
+  // ─── Epic Game — Từng game riêng lẻ ───
+  const epicGames = [
+    { sku: 'EPIC-HOGWARTS', slugVi: 'tk-epic-game-hogwarts-legacy', slugEn: 'epic-game-hogwarts-legacy', nameVi: 'Tài Khoản Epic Game - Hogwarts Legacy', nameEn: 'Epic Game Account - Hogwarts Legacy', price: 150000, originalPrice: 300000 },
+    { sku: 'EPIC-RUST', slugVi: 'tk-epic-game-rust', slugEn: 'epic-game-rust', nameVi: 'Tài Khoản Epic Game - Rust', nameEn: 'Epic Game Account - Rust', price: 120000, originalPrice: 250000 },
+    { sku: 'EPIC-GTAV', slugVi: 'tk-epic-game-gta-v', slugEn: 'epic-game-gta-v', nameVi: 'Tài Khoản Epic Game - GTA V', nameEn: 'Epic Game Account - GTA V', price: 100000, originalPrice: 200000 },
+    { sku: 'EPIC-RDR2', slugVi: 'tk-epic-game-rdr2', slugEn: 'epic-game-rdr2', nameVi: 'Tài Khoản Epic Game - Red Dead Redemption 2', nameEn: 'Epic Game Account - Red Dead Redemption 2', price: 150000, originalPrice: 300000 },
+    { sku: 'EPIC-WITCHER3', slugVi: 'tk-epic-game-witcher-3', slugEn: 'epic-game-witcher-3', nameVi: 'Tài Khoản Epic Game - The Witcher 3', nameEn: 'Epic Game Account - The Witcher 3', price: 100000, originalPrice: 200000 },
+    { sku: 'EPIC-CYBERPUNK', slugVi: 'tk-epic-game-cyberpunk-2077', slugEn: 'epic-game-cyberpunk-2077', nameVi: 'Tài Khoản Epic Game - Cyberpunk 2077', nameEn: 'Epic Game Account - Cyberpunk 2077', price: 150000, originalPrice: 300000 },
+  ];
+  for (const p of epicGames) {
+    await prisma.product.upsert({
+      where: { sku: p.sku },
+      update: { price: p.price, nameVi: p.nameVi, nameEn: p.nameEn, categoryId: gameAccountsCategory.id },
+      create: {
+        sku: p.sku, slugVi: p.slugVi, slugEn: p.slugEn,
+        nameVi: p.nameVi, nameEn: p.nameEn,
+        descriptionVi: `${p.nameVi} bản quyền, đăng nhập và chơi ngay. Giao tài khoản sau khi thanh toán, bảo hành đổi trả.`,
+        descriptionEn: `${p.nameEn} full license, login and play instantly. Instant delivery, warranty included.`,
+        price: p.price, originalPrice: p.originalPrice, type: 'GAME_ACCOUNT',
+        categoryId: gameAccountsCategory.id, status: 'ACTIVE', stockCount: 15,
+        gameInfo: { platform: 'PC', store: 'Epic Games Store' },
+      },
+    });
+  }
+  console.log(`✅ ${epicGames.length} Epic Game individual products created`);
+
+
   // ─── AI Products from Divine Shop ───
   const aiProducts = [
     // === ChatGPT Plus/Go ===

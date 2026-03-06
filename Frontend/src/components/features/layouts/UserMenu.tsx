@@ -24,7 +24,7 @@ import { DepositDialog } from '@/components/features/wallet/DepositDialog';
 export function UserMenu() {
     const { user, isAuthenticated, isHydrated, logout, refreshUser } = useAuthStore();
     const router = useRouter();
-    const { formatPrice: formatCurrency } = useFormatPrice();
+    const { formatPrice: formatCurrency, formatPriceCompact } = useFormatPrice();
     const [depositOpen, setDepositOpen] = useState(false);
 
     const handleLogout = () => {
@@ -77,7 +77,7 @@ export function UserMenu() {
             >
                 <Wallet className="h-4 w-4 text-primary" />
                 <span className="text-xs font-semibold text-primary">
-                    {formatCurrency(user.walletBalance || 0)}
+                    {formatPriceCompact(user.walletBalance || 0)}
                 </span>
                 <div className="flex items-center justify-center w-4 h-4 rounded-full bg-primary/20 group-hover:bg-primary group-hover:text-white text-primary transition-colors">
                     <Plus className="h-3 w-3" />

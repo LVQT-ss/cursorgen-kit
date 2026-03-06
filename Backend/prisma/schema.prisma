@@ -1,4 +1,4 @@
-// Prisma schema for DailyAcc247
+// Prisma schema for KeyHay
 generator client {
   provider = "prisma-client-js"
 }
