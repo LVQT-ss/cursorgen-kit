@@ -97,6 +97,11 @@ const configuration = () => {
       ttl: env.RATE_LIMIT_TTL,
       max: env.RATE_LIMIT_MAX,
     },
+
+    // AI
+    ai: {
+      geminiApiKey: env.GEMINI_API_KEY,
+    },
   };
 };
 

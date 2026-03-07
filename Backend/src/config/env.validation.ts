@@ -60,6 +60,9 @@ export const envSchema = z.object({
   // Google OAuth
   GOOGLE_CLIENT_ID: z.string().optional(),
 
+  // AI (Gemini)
+  GEMINI_API_KEY: z.string().optional(),
+
   // Frontend
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   ALLOWED_ORIGINS: z.string().default('http://localhost:3000'),

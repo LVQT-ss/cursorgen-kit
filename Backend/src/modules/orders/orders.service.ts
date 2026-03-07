@@ -18,6 +18,7 @@ export class OrdersService {
     private walletService: WalletService,
     @Inject(forwardRef(() => PaymentsService))
     private paymentsService: PaymentsService,
+    @Inject(forwardRef(() => OrderDeliveryService))
     private orderDeliveryService: OrderDeliveryService,
     // private orderQueueService: OrderQueueService, // DISABLED - using direct delivery
     @Inject(forwardRef(() => NotificationService))
