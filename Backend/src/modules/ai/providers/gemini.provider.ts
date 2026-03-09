@@ -46,7 +46,7 @@ export class GeminiProvider {
                   });
 
                   const chat = model.startChat({
-                        history: conversationHistory,
+                        history: this.ensureUserFirst(conversationHistory),
                   });
 
                   const result: GenerateContentResult = await chat.sendMessage(userMessage);
@@ -62,5 +62,14 @@ export class GeminiProvider {
 
                   return null;
             }
+      }
+
+      /**
+       * Ensure conversation history starts with 'user' role (Gemini API requirement).
+       */
+      private ensureUserFirst(history: GeminiMessage[]): GeminiMessage[] {
+            const firstUserIndex = history.findIndex(m => m.role === 'user');
+            if (firstUserIndex <= 0) return history;
+            return history.slice(firstUserIndex);
       }
 }
