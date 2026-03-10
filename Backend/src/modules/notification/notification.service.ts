@@ -1,4 +1,4 @@
-import { Injectable, Inject, forwardRef } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { ChatGateway } from "../chat/chat.gateway";
 import { CreateNotificationDto } from "./dto/create-notification.dto";

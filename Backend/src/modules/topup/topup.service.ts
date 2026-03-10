@@ -2,7 +2,6 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  Logger,
 } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { CryptoService } from "../../common/crypto/crypto.service";
@@ -10,7 +9,7 @@ import { CreateTopupDto } from "./dto/create-topup.dto";
 import { CreateServiceDto } from "./dto/create-service.dto";
 import { UpdateServiceDto } from "./dto/update-service.dto";
 import { UpdateTopupStatusDto } from "./dto/update-topup-status.dto";
-import { TopupStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
+import { TopupStatus } from "@prisma/client";
 
 @Injectable()
 export class TopupService {

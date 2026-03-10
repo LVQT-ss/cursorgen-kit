@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { CreateBlogPostDto } from "./dto/create-blog-post.dto";
-import { CreateBlogCategoryDto } from "./dto/create-blog-category.dto";
 import { UpdateBlogPostDto } from "./dto/update-blog-post.dto";
 
 @Injectable()

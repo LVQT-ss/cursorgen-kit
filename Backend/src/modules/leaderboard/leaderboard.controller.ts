@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from "@nestjs/common";
+import { Controller, Get } from "@nestjs/common";
 import { LeaderboardService } from "./leaderboard.service";
 import { Public } from "../../common/decorators/public.decorator";
 

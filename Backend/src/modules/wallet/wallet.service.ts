@@ -12,7 +12,6 @@ import { PayOSService } from "../payments/services/payos.service";
 import { CreateDepositDto } from "./dto/create-deposit.dto";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { WalletFilterDto } from "./dto/wallet-filter.dto";
-import { WalletTransactionType } from "@prisma/client";
 
 @Injectable()
 export class WalletService {

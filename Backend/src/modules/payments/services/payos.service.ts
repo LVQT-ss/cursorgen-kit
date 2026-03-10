@@ -7,7 +7,8 @@ import {
 import { HttpService } from "@nestjs/axios";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../../../database/prisma.service";
-import { firstValueFrom, timeout, retry, catchError } from "rxjs";
+import { firstValueFrom, timeout, catchError } from "rxjs";
+import * as crypto from "crypto";
 
 interface PayOSPaymentRequest {
   orderCode: string;
@@ -233,7 +234,7 @@ export class PayOSService {
   public verifyWebhookSignature(payload: PayOSWebhookPayload): boolean {
     const payosConfig = this.configService.get("payos");
     const signature = payload.signature;
-    const expectedSignature = require("crypto")
+    const expectedSignature = crypto
       .createHmac("sha256", payosConfig.checksumKey)
       .update(JSON.stringify(payload.data))
       .digest("hex");
@@ -241,11 +242,11 @@ export class PayOSService {
     return signature === expectedSignature;
   }
 
-  private generateSignature(data: any): string {
+  private generateSignature(data: Record<string, string | number>): string {
     const payosConfig = this.configService.get("payos");
     const sortedData = Object.keys(data)
       .sort()
-      .reduce((acc, key) => {
+      .reduce((acc: Record<string, string | number>, key) => {
         acc[key] = data[key];
         return acc;
       }, {});
@@ -259,7 +260,7 @@ export class PayOSService {
       `PayOS checksumKey (first 8): ${payosConfig.checksumKey?.substring(0, 8)}...`,
     );
 
-    const signature = require("crypto")
+    const signature = crypto
       .createHmac("sha256", payosConfig.checksumKey)
       .update(queryString)
       .digest("hex");

@@ -1,11 +1,4 @@
-import {
-  IsOptional,
-  IsString,
-  IsNumber,
-  IsEnum,
-  Min,
-  Max,
-} from "class-validator";
+import { IsOptional, IsString, IsNumber, IsEnum, Min } from "class-validator";
 import { Type } from "class-transformer";
 import { ProductType, ProductStatus } from "@prisma/client";
 import { PaginationDto } from "../../../common/dto/pagination.dto";

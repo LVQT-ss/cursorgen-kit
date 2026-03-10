@@ -5,7 +5,6 @@ import {
   Body,
   Param,
   Query,
-  Patch,
   UseGuards,
 } from "@nestjs/common";
 import { WithdrawService } from "./withdraw.service";

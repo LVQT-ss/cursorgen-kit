@@ -8,7 +8,6 @@ import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { ConfigModule } from "./config/config.module";
 import { ConfigService } from "@nestjs/config";
-import { BullModule } from "@nestjs/bullmq";
 import { PrismaModule } from "./database/prisma.module";
 import { CommonModule } from "./common/common.module";
 import { AuthModule } from "./modules/auth/auth.module";

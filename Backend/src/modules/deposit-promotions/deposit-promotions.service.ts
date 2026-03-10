@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Inject,
-} from "@nestjs/common";
+import { Injectable, NotFoundException, Inject } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { CreateDepositPromotionDto } from "./dto/create-deposit-promotion.dto";
 import { UpdateDepositPromotionDto } from "./dto/update-deposit-promotion.dto";

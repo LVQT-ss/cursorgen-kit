@@ -1,11 +1,4 @@
-import {
-  IsString,
-  IsOptional,
-  IsBoolean,
-  IsArray,
-  IsEnum,
-  IsUUID,
-} from "class-validator";
+import { IsString, IsOptional, IsArray, IsEnum } from "class-validator";
 
 export class CreateBlogPostDto {
   @IsString()
