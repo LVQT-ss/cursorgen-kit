@@ -9,8 +9,8 @@ import {
   MaxLength,
   Min,
   IsObject,
-} from 'class-validator';
-import { ProductType, ProductStatus } from '@prisma/client';
+} from "class-validator";
+import { ProductType, ProductStatus } from "@prisma/client";
 
 export class CreateProductDto {
   @IsString()
@@ -42,7 +42,7 @@ export class CreateProductDto {
 
   @IsString()
   @IsOptional()
-  currency?: string = 'VND';
+  currency?: string = "VND";
 
   @IsString()
   categoryId: string;

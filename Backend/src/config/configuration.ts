@@ -1,4 +1,4 @@
-import { envSchema, type EnvConfig } from './env.validation';
+import { envSchema, type EnvConfig } from "./env.validation";
 
 const configuration = () => {
   // Validate environment variables
@@ -84,7 +84,7 @@ const configuration = () => {
     // Frontend
     frontend: {
       url: env.FRONTEND_URL,
-      allowedOrigins: env.ALLOWED_ORIGINS.split(','),
+      allowedOrigins: env.ALLOWED_ORIGINS.split(","),
     },
 
     // Monitoring

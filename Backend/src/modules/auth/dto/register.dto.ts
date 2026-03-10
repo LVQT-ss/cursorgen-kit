@@ -1,5 +1,12 @@
-import { IsEmail, IsString, IsOptional, IsPhoneNumber, MinLength, IsEnum } from 'class-validator';
-import { Language } from '@prisma/client';
+import {
+  IsEmail,
+  IsString,
+  IsOptional,
+  IsPhoneNumber,
+  MinLength,
+  IsEnum,
+} from "class-validator";
+import { Language } from "@prisma/client";
 
 export class RegisterDto {
   @IsEmail()
@@ -14,7 +21,7 @@ export class RegisterDto {
   fullName: string;
 
   @IsOptional()
-  @IsPhoneNumber('VN')
+  @IsPhoneNumber("VN")
   phone?: string;
 
   @IsOptional()

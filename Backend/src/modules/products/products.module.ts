@@ -1,8 +1,8 @@
-import { Module, forwardRef } from '@nestjs/common';
-import { ProductsService } from './products.service';
-import { ProductsController } from './products.controller';
-import { AuthModule } from '../auth/auth.module';
-import { OrdersModule } from '../orders/orders.module';
+import { Module, forwardRef } from "@nestjs/common";
+import { ProductsService } from "./products.service";
+import { ProductsController } from "./products.controller";
+import { AuthModule } from "../auth/auth.module";
+import { OrdersModule } from "../orders/orders.module";
 
 @Module({
   imports: [AuthModule, forwardRef(() => OrdersModule)],
@@ -10,4 +10,4 @@ import { OrdersModule } from '../orders/orders.module';
   providers: [ProductsService],
   exports: [ProductsService],
 })
-export class ProductsModule { }
+export class ProductsModule {}

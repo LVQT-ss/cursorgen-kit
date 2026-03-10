@@ -1,5 +1,5 @@
-import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
-import { WalletTransactionType } from '@prisma/client';
+import { IsEnum, IsNumber, IsOptional, IsString } from "class-validator";
+import { WalletTransactionType } from "@prisma/client";
 
 export class CreateTransactionDto {
   @IsEnum(WalletTransactionType)

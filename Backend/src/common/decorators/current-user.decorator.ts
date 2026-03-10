@@ -1,8 +1,11 @@
-import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { createParamDecorator, ExecutionContext } from "@nestjs/common";
+import { User } from "@prisma/client";
 
 export const CurrentUser = createParamDecorator(
-  (data: keyof User, ctx: ExecutionContext): User | User[keyof User] | undefined => {
+  (
+    data: keyof User,
+    ctx: ExecutionContext,
+  ): User | User[keyof User] | undefined => {
     const request = ctx.switchToHttp().getRequest();
     const user = request.user as User | undefined;
 

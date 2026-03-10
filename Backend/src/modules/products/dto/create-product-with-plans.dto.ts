@@ -1,5 +1,11 @@
-import { IsString, IsArray, IsObject, ValidateNested, IsOptional } from 'class-validator';
-import { Type } from 'class-transformer';
+import {
+  IsString,
+  IsArray,
+  IsObject,
+  ValidateNested,
+  IsOptional,
+} from "class-validator";
+import { Type } from "class-transformer";
 
 class PlanDto {
   @IsString()

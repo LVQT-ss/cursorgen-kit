@@ -1,15 +1,20 @@
-import { Injectable, Logger, BadRequestException, InternalServerErrorException } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
-import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../../database/prisma.service';
-import { firstValueFrom, timeout } from 'rxjs';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  InternalServerErrorException,
+} from "@nestjs/common";
+import { HttpService } from "@nestjs/axios";
+import { ConfigService } from "@nestjs/config";
+import { PrismaService } from "../../../database/prisma.service";
+import { firstValueFrom, timeout } from "rxjs";
 
 interface PayPalOrderRequest {
-  intent: 'CAPTURE';
+  intent: "CAPTURE";
   purchase_units: Array<{
     description: string; // Anti-dispute: Use clean description
     amount: {
-      currency_code: 'USD';
+      currency_code: "USD";
       value: string;
     };
   }>;
@@ -55,10 +60,11 @@ export class PayPalService {
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
   ) {
-    const paypalConfig = this.configService.get('paypal');
-    this.baseUrl = paypalConfig.mode === 'sandbox'
-      ? 'https://api-m.sandbox.paypal.com'
-      : 'https://api-m.paypal.com';
+    const paypalConfig = this.configService.get("paypal");
+    this.baseUrl =
+      paypalConfig.mode === "sandbox"
+        ? "https://api-m.sandbox.paypal.com"
+        : "https://api-m.paypal.com";
   }
 
   async createOrder(dto: {
@@ -68,36 +74,42 @@ export class PayPalService {
     returnUrl?: string;
     cancelUrl?: string;
   }): Promise<{ orderId: string; checkoutUrl: string }> {
-    const paypalConfig = this.configService.get('paypal');
+    const paypalConfig = this.configService.get("paypal");
 
     // Get access token
     const accessToken = await this.getAccessToken();
 
     // Anti-dispute: Use clean product description
     const orderRequest: PayPalOrderRequest = {
-      intent: 'CAPTURE',
-      purchase_units: [{
-        description: 'Premium Digital Gaming Content', // Clean description
-        amount: {
-          currency_code: 'USD',
-          value: dto.amount.toFixed(2),
+      intent: "CAPTURE",
+      purchase_units: [
+        {
+          description: "Premium Digital Gaming Content", // Clean description
+          amount: {
+            currency_code: "USD",
+            value: dto.amount.toFixed(2),
+          },
         },
-      }],
+      ],
       application_context: {
-        return_url: dto.returnUrl || 'https://KeyHay.com/payment/success',
-        cancel_url: dto.cancelUrl || 'https://KeyHay.com/payment/cancel',
+        return_url: dto.returnUrl || "https://KeyHay.com/payment/success",
+        cancel_url: dto.cancelUrl || "https://KeyHay.com/payment/cancel",
       },
     };
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.baseUrl}/v2/checkout/orders`, orderRequest, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
+        this.httpService.post(
+          `${this.baseUrl}/v2/checkout/orders`,
+          orderRequest,
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            timeout: this.timeout,
           },
-          timeout: this.timeout,
-        }),
+        ),
       );
 
       const order = response.data;
@@ -111,19 +123,21 @@ export class PayPalService {
       });
 
       // Find approval URL
-      const approvalLink = order.links.find(link => link.rel === 'approve');
+      const approvalLink = order.links.find((link) => link.rel === "approve");
       if (!approvalLink) {
-        throw new InternalServerErrorException('PayPal approval URL not found');
+        throw new InternalServerErrorException("PayPal approval URL not found");
       }
 
       return {
         orderId: order.id,
         checkoutUrl: approvalLink.href,
       };
-
     } catch (error) {
-      this.logger.error('PayPal createOrder failed:', error.response?.data || error.message);
-      throw new InternalServerErrorException('Failed to create PayPal order');
+      this.logger.error(
+        "PayPal createOrder failed:",
+        error.response?.data || error.message,
+      );
+      throw new InternalServerErrorException("Failed to create PayPal order");
     }
   }
 
@@ -139,35 +153,43 @@ export class PayPalService {
     const accessToken = await this.getAccessToken();
 
     const orderRequest: PayPalOrderRequest = {
-      intent: 'CAPTURE',
-      purchase_units: [{
-        description: `KeyHay Wallet Deposit #${dto.depositId}`,
-        amount: {
-          currency_code: 'USD',
-          value: dto.amount.toFixed(2),
+      intent: "CAPTURE",
+      purchase_units: [
+        {
+          description: `KeyHay Wallet Deposit #${dto.depositId}`,
+          amount: {
+            currency_code: "USD",
+            value: dto.amount.toFixed(2),
+          },
         },
-      }],
+      ],
       application_context: {
-        return_url: dto.returnUrl || 'https://KeyHay.com/wallet?deposit=success',
-        cancel_url: dto.cancelUrl || 'https://KeyHay.com/wallet?deposit=cancelled',
+        return_url:
+          dto.returnUrl || "https://KeyHay.com/wallet?deposit=success",
+        cancel_url:
+          dto.cancelUrl || "https://KeyHay.com/wallet?deposit=cancelled",
       },
     };
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.baseUrl}/v2/checkout/orders`, orderRequest, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
+        this.httpService.post(
+          `${this.baseUrl}/v2/checkout/orders`,
+          orderRequest,
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            timeout: this.timeout,
           },
-          timeout: this.timeout,
-        }),
+        ),
       );
 
       const order = response.data;
-      const approvalLink = order.links.find(link => link.rel === 'approve');
+      const approvalLink = order.links.find((link) => link.rel === "approve");
       if (!approvalLink) {
-        throw new InternalServerErrorException('PayPal approval URL not found');
+        throw new InternalServerErrorException("PayPal approval URL not found");
       }
 
       return {
@@ -175,8 +197,13 @@ export class PayPalService {
         checkoutUrl: approvalLink.href,
       };
     } catch (error) {
-      this.logger.error('PayPal createDepositOrder failed:', error.response?.data || error.message);
-      throw new InternalServerErrorException('Failed to create PayPal deposit order');
+      this.logger.error(
+        "PayPal createDepositOrder failed:",
+        error.response?.data || error.message,
+      );
+      throw new InternalServerErrorException(
+        "Failed to create PayPal deposit order",
+      );
     }
   }
 
@@ -185,72 +212,94 @@ export class PayPalService {
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.baseUrl}/v2/checkout/orders/${paypalOrderId}/capture`, {}, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
+        this.httpService.post(
+          `${this.baseUrl}/v2/checkout/orders/${paypalOrderId}/capture`,
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            timeout: this.timeout,
           },
-          timeout: this.timeout,
-        }),
+        ),
       );
 
       return response.data;
-
     } catch (error) {
-      this.logger.error('PayPal captureOrder failed:', error.response?.data || error.message);
-      throw new InternalServerErrorException('Failed to capture PayPal payment');
+      this.logger.error(
+        "PayPal captureOrder failed:",
+        error.response?.data || error.message,
+      );
+      throw new InternalServerErrorException(
+        "Failed to capture PayPal payment",
+      );
     }
   }
 
-  async markAsShipped(paypalOrderId: string, trackingNumber: string): Promise<void> {
+  async markAsShipped(
+    paypalOrderId: string,
+    trackingNumber: string,
+  ): Promise<void> {
     const accessToken = await this.getAccessToken();
 
     // Find the captured payment
     const capture = await this.getOrderCaptures(paypalOrderId);
 
-    if (!capture || capture.status !== 'COMPLETED') {
-      throw new BadRequestException('Payment not captured or not completed');
+    if (!capture || capture.status !== "COMPLETED") {
+      throw new BadRequestException("Payment not captured or not completed");
     }
 
     try {
       // Mark as shipped (anti-dispute measure)
       await firstValueFrom(
-        this.httpService.post(`${this.baseUrl}/v2/payments/captures/${capture.id}/track`, {
-          tracking_number: trackingNumber,
-          carrier: 'OTHER',
-          notify_payer: true,
-        }, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
+        this.httpService.post(
+          `${this.baseUrl}/v2/payments/captures/${capture.id}/track`,
+          {
+            tracking_number: trackingNumber,
+            carrier: "OTHER",
+            notify_payer: true,
           },
-        }),
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+          },
+        ),
       );
 
-      this.logger.log(`PayPal order ${paypalOrderId} marked as shipped with tracking: ${trackingNumber}`);
-
+      this.logger.log(
+        `PayPal order ${paypalOrderId} marked as shipped with tracking: ${trackingNumber}`,
+      );
     } catch (error) {
       // Log but don't throw - delivery should still proceed
-      this.logger.error('Failed to mark PayPal as shipped:', error.response?.data || error.message);
+      this.logger.error(
+        "Failed to mark PayPal as shipped:",
+        error.response?.data || error.message,
+      );
     }
   }
 
-  async handleWebhook(payload: PayPalWebhookPayload): Promise<{ processed: boolean; success: boolean }> {
+  async handleWebhook(
+    payload: PayPalWebhookPayload,
+  ): Promise<{ processed: boolean; success: boolean }> {
     try {
-      this.logger.log(`Processing PayPal webhook: ${payload.event_type} for ${payload.resource.id}`);
+      this.logger.log(
+        `Processing PayPal webhook: ${payload.event_type} for ${payload.resource.id}`,
+      );
 
       // Verify webhook signature (simplified - in production use proper verification)
       // TODO: Implement proper PayPal webhook signature verification
 
-      if (payload.event_type === 'PAYMENT.CAPTURE.COMPLETED') {
+      if (payload.event_type === "PAYMENT.CAPTURE.COMPLETED") {
         await this.handlePaymentCompleted(payload.resource.id);
         return { processed: true, success: true };
       }
 
       return { processed: true, success: false };
-
     } catch (error) {
-      this.logger.error('PayPal webhook processing failed:', error);
+      this.logger.error("PayPal webhook processing failed:", error);
       return { processed: false, success: false };
     }
   }
@@ -267,7 +316,7 @@ export class PayPalService {
       return;
     }
 
-    if (payment.status === 'SUCCESS') {
+    if (payment.status === "SUCCESS") {
       this.logger.log(`Duplicate PayPal webhook for payment ${payment.id}`);
       return;
     }
@@ -277,7 +326,7 @@ export class PayPalService {
       await tx.payment.update({
         where: { id: payment.id },
         data: {
-          status: 'SUCCESS',
+          status: "SUCCESS",
           gatewayTransId: captureId,
           paidAt: new Date(),
         },
@@ -287,13 +336,16 @@ export class PayPalService {
       await tx.order.update({
         where: { id: payment.orderId },
         data: {
-          status: 'PAID',
+          status: "PAID",
           paidAt: new Date(),
         },
       });
 
       // IMMEDIATELY mark as shipped (anti-dispute)
-      await this.markAsShipped(payment.paypalOrderId!, payment.order.orderNumber);
+      await this.markAsShipped(
+        payment.paypalOrderId!,
+        payment.order.orderNumber,
+      );
 
       // Create delivery log with anti-dispute evidence
       await tx.deliveryLog.create({
@@ -301,12 +353,12 @@ export class PayPalService {
           orderId: payment.orderId,
           paymentId: payment.id,
           deliveredAt: new Date(),
-          deliveryType: 'INSTANT',
+          deliveryType: "INSTANT",
           paypalShipped: true,
           paypalShippedAt: new Date(),
           paypalTrackingId: payment.order.orderNumber,
-          userIp: '127.0.0.1', // Placeholder for webhook
-          userAgent: 'PayPal Webhook',
+          userIp: "127.0.0.1", // Placeholder for webhook
+          userAgent: "PayPal Webhook",
         },
       });
     });
@@ -321,25 +373,33 @@ export class PayPalService {
   }
 
   private async getAccessToken(): Promise<string> {
-    const paypalConfig = this.configService.get('paypal');
+    const paypalConfig = this.configService.get("paypal");
 
-    const auth = Buffer.from(`${paypalConfig.clientId}:${paypalConfig.clientSecret}`).toString('base64');
+    const auth = Buffer.from(
+      `${paypalConfig.clientId}:${paypalConfig.clientSecret}`,
+    ).toString("base64");
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.baseUrl}/v1/oauth2/token`, 'grant_type=client_credentials', {
-          headers: {
-            'Authorization': `Basic ${auth}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
+        this.httpService.post(
+          `${this.baseUrl}/v1/oauth2/token`,
+          "grant_type=client_credentials",
+          {
+            headers: {
+              Authorization: `Basic ${auth}`,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
           },
-        }),
+        ),
       );
 
       return response.data.access_token;
-
     } catch (error) {
-      this.logger.error('Failed to get PayPal access token:', error.response?.data || error.message);
-      throw new InternalServerErrorException('PayPal authentication failed');
+      this.logger.error(
+        "Failed to get PayPal access token:",
+        error.response?.data || error.message,
+      );
+      throw new InternalServerErrorException("PayPal authentication failed");
     }
   }
 
@@ -350,15 +410,17 @@ export class PayPalService {
       const response = await firstValueFrom(
         this.httpService.get(`${this.baseUrl}/v2/checkout/orders/${orderId}`, {
           headers: {
-            'Authorization': `Bearer ${accessToken}`,
+            Authorization: `Bearer ${accessToken}`,
           },
         }),
       );
 
       return response.data.purchase_units[0].payments.captures[0];
-
     } catch (error) {
-      this.logger.error('Failed to get order captures:', error.response?.data || error.message);
+      this.logger.error(
+        "Failed to get order captures:",
+        error.response?.data || error.message,
+      );
       return null;
     }
   }

@@ -1,11 +1,15 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service';
-import { CreateCategoryDto } from './dto/create-category.dto';
-import { UpdateCategoryDto } from './dto/update-category.dto';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from "@nestjs/common";
+import { PrismaService } from "../../database/prisma.service";
+import { CreateCategoryDto } from "./dto/create-category.dto";
+import { UpdateCategoryDto } from "./dto/update-category.dto";
 
 @Injectable()
 export class CategoriesService {
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService) {}
 
   async create(dto: CreateCategoryDto) {
     // Generate slugs
@@ -15,15 +19,12 @@ export class CategoriesService {
     // Check if slugs exist
     const existingSlug = await this.prisma.category.findFirst({
       where: {
-        OR: [
-          { slugVi },
-          { slugEn },
-        ],
+        OR: [{ slugVi }, { slugEn }],
       },
     });
 
     if (existingSlug) {
-      throw new ConflictException('Category slug already exists');
+      throw new ConflictException("Category slug already exists");
     }
 
     // Check parent exists if provided
@@ -32,7 +33,7 @@ export class CategoriesService {
         where: { id: dto.parentId },
       });
       if (!parent) {
-        throw new NotFoundException('Parent category not found');
+        throw new NotFoundException("Parent category not found");
       }
     }
 
@@ -67,10 +68,7 @@ export class CategoriesService {
 
     return this.prisma.category.findMany({
       where,
-      orderBy: [
-        { sortOrder: 'asc' },
-        { createdAt: 'desc' },
-      ],
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       include: {
         domainType: true,
         _count: {
@@ -86,10 +84,7 @@ export class CategoriesService {
         ...(includeInactive ? {} : { isActive: true }),
         ...(domainTypeId && { domainTypeId }),
       },
-      orderBy: [
-        { sortOrder: 'asc' },
-        { createdAt: 'desc' },
-      ],
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       include: {
         domainType: true,
         _count: {
@@ -112,7 +107,7 @@ export class CategoriesService {
     });
 
     if (!category) {
-      throw new NotFoundException('Category not found');
+      throw new NotFoundException("Category not found");
     }
 
     return category;
@@ -121,10 +116,7 @@ export class CategoriesService {
   async findBySlug(slug: string) {
     const category = await this.prisma.category.findFirst({
       where: {
-        OR: [
-          { slugVi: slug },
-          { slugEn: slug },
-        ],
+        OR: [{ slugVi: slug }, { slugEn: slug }],
         isActive: true,
       },
       include: {
@@ -132,7 +124,7 @@ export class CategoriesService {
         parent: true,
         children: {
           where: { isActive: true },
-          orderBy: { sortOrder: 'asc' },
+          orderBy: { sortOrder: "asc" },
           include: {
             _count: {
               select: { products: true },
@@ -146,7 +138,7 @@ export class CategoriesService {
     });
 
     if (!category) {
-      throw new NotFoundException('Category not found');
+      throw new NotFoundException("Category not found");
     }
 
     return category;
@@ -179,7 +171,7 @@ export class CategoriesService {
       });
 
       if (existingSlug) {
-        throw new ConflictException('Category slug already exists');
+        throw new ConflictException("Category slug already exists");
       }
     }
 
@@ -189,12 +181,12 @@ export class CategoriesService {
         where: { id: dto.parentId },
       });
       if (!parent) {
-        throw new NotFoundException('Parent category not found');
+        throw new NotFoundException("Parent category not found");
       }
 
       // Prevent circular reference
       if (dto.parentId === id) {
-        throw new ConflictException('Category cannot be its own parent');
+        throw new ConflictException("Category cannot be its own parent");
       }
     }
 
@@ -224,7 +216,7 @@ export class CategoriesService {
     });
 
     if (childrenCount > 0) {
-      throw new ConflictException('Cannot delete category with children');
+      throw new ConflictException("Cannot delete category with children");
     }
 
     // Check if has products
@@ -233,7 +225,7 @@ export class CategoriesService {
     });
 
     if (productsCount > 0) {
-      throw new ConflictException('Cannot delete category with products');
+      throw new ConflictException("Cannot delete category with products");
     }
 
     return this.prisma.category.delete({
@@ -244,12 +236,12 @@ export class CategoriesService {
   private generateSlug(name: string): string {
     return name
       .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '') // Remove accents
-      .replace(/[^a-z0-9\s-]/g, '') // Remove special chars
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "") // Remove accents
+      .replace(/[^a-z0-9\s-]/g, "") // Remove special chars
       .trim()
-      .replace(/\s+/g, '-') // Replace spaces with hyphens
-      .replace(/-+/g, '-'); // Replace multiple hyphens with single
+      .replace(/\s+/g, "-") // Replace spaces with hyphens
+      .replace(/-+/g, "-"); // Replace multiple hyphens with single
   }
 
   private buildTree(categories: any[]): any[] {
@@ -257,12 +249,12 @@ export class CategoriesService {
     const roots: any[] = [];
 
     // Create category map for quick lookup
-    categories.forEach(cat => {
+    categories.forEach((cat) => {
       categoryMap.set(cat.id, { ...cat, children: [] });
     });
 
     // Build tree
-    categories.forEach(cat => {
+    categories.forEach((cat) => {
       if (cat.parentId) {
         const parent = categoryMap.get(cat.parentId);
         if (parent) {

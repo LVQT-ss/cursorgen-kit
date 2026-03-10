@@ -1,5 +1,12 @@
-import { IsArray, IsOptional, IsString, IsNumber, ValidateNested, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsOptional,
+  IsString,
+  IsNumber,
+  ValidateNested,
+  Min,
+} from "class-validator";
+import { Type } from "class-transformer";
 
 class OrderItemDto {
   @IsString()

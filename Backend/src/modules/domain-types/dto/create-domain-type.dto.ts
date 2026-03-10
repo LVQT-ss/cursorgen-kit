@@ -1,34 +1,34 @@
-import { IsString, IsOptional, IsNumber, IsBoolean } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsBoolean } from "class-validator";
 
 export class CreateDomainTypeDto {
-    @IsString()
-    code: string;
+  @IsString()
+  code: string;
 
-    @IsString()
-    slugVi: string;
+  @IsString()
+  slugVi: string;
 
-    @IsString()
-    slugEn: string;
+  @IsString()
+  slugEn: string;
 
-    @IsString()
-    nameVi: string;
+  @IsString()
+  nameVi: string;
 
-    @IsString()
-    nameEn: string;
+  @IsString()
+  nameEn: string;
 
-    @IsOptional()
-    @IsString()
-    description?: string;
+  @IsOptional()
+  @IsString()
+  description?: string;
 
-    @IsOptional()
-    @IsString()
-    icon?: string;
+  @IsOptional()
+  @IsString()
+  icon?: string;
 
-    @IsOptional()
-    @IsNumber()
-    sortOrder?: number;
+  @IsOptional()
+  @IsNumber()
+  sortOrder?: number;
 
-    @IsOptional()
-    @IsBoolean()
-    isActive?: boolean;
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }

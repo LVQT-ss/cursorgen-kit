@@ -1,7 +1,7 @@
-import { Module } from '@nestjs/common';
-import { WithdrawService } from './withdraw.service';
-import { WithdrawController } from './withdraw.controller';
-import { WalletModule } from '../wallet/wallet.module';
+import { Module } from "@nestjs/common";
+import { WithdrawService } from "./withdraw.service";
+import { WithdrawController } from "./withdraw.controller";
+import { WalletModule } from "../wallet/wallet.module";
 
 @Module({
   imports: [WalletModule],

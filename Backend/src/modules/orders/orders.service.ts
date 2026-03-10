@@ -1,14 +1,20 @@
-import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
-import { OrderDeliveryService } from './order-delivery.service';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
+import { OrderDeliveryService } from "./order-delivery.service";
 // import { OrderQueueService } from '../../jobs/queues/order.queue'; // DISABLED - using direct delivery
-import { PrismaService } from '../../database/prisma.service';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { OrderFilterDto } from './dto/order-filter.dto';
-import { OrderStatus, PaymentMethod } from '@prisma/client';
-import { WalletService } from '../wallet/wallet.service';
-import { PaymentsService } from '../payments/payments.service';
-import { NotificationService } from '../notification/notification.service';
-import { MailService } from '../mail/mail.service';
+import { PrismaService } from "../../database/prisma.service";
+import { CreateOrderDto } from "./dto/create-order.dto";
+import { OrderFilterDto } from "./dto/order-filter.dto";
+import { OrderStatus, PaymentMethod } from "@prisma/client";
+import { WalletService } from "../wallet/wallet.service";
+import { PaymentsService } from "../payments/payments.service";
+import { NotificationService } from "../notification/notification.service";
+import { MailService } from "../mail/mail.service";
 
 @Injectable()
 export class OrdersService {
@@ -24,8 +30,7 @@ export class OrdersService {
     @Inject(forwardRef(() => NotificationService))
     private notificationService: NotificationService,
     private mailService: MailService,
-  ) { }
-
+  ) {}
 
   async createOrder(userId: string, dto: CreateOrderDto) {
     // =============================================
@@ -39,8 +44,12 @@ export class OrdersService {
         where: { id: item.productId },
       });
 
-      if (!product) throw new NotFoundException(`Product ${item.productId} not found`);
-      if (product.status !== 'ACTIVE') throw new BadRequestException(`Product ${product.nameVi} is not available`);
+      if (!product)
+        throw new NotFoundException(`Product ${item.productId} not found`);
+      if (product.status !== "ACTIVE")
+        throw new BadRequestException(
+          `Product ${product.nameVi} is not available`,
+        );
 
       // Collect real price from DB for server-side calculation
       productPrices.set(product.id, {
@@ -53,34 +62,46 @@ export class OrdersService {
     // STEP 2: SERVER-SIDE PRICE CALCULATION
     // Ignore client prices entirely - prevent price manipulation
     // =============================================
-    const verifiedItems = dto.items.map(item => {
+    const verifiedItems = dto.items.map((item) => {
       const dbProduct = productPrices.get(item.productId)!;
       const unitPrice = dbProduct.price;
       const totalPrice = unitPrice * item.quantity;
       return { ...item, unitPrice, totalPrice };
     });
 
-    const subtotal = verifiedItems.reduce((sum, item) => sum + item.totalPrice, 0);
+    const subtotal = verifiedItems.reduce(
+      (sum, item) => sum + item.totalPrice,
+      0,
+    );
     const discount = 0; // Server controls discount - no coupon system yet
     const total = subtotal - discount;
 
     // Log price mismatch for monitoring (detect attack attempts)
     if (Number(dto.total) !== total) {
-      console.warn(`[PRICE MISMATCH] userId=${userId} clientTotal=${dto.total} serverTotal=${total}`);
+      console.warn(
+        `[PRICE MISMATCH] userId=${userId} clientTotal=${dto.total} serverTotal=${total}`,
+      );
     }
 
-    console.log('Creating Order:', { userId, paymentMethod: dto.paymentMethod, serverTotal: total });
+    console.log("Creating Order:", {
+      userId,
+      paymentMethod: dto.paymentMethod,
+      serverTotal: total,
+    });
 
     // =============================================
     // STEP 3: Wallet check with SERVER-CALCULATED total
     // =============================================
     if (dto.paymentMethod === PaymentMethod.WALLET) {
       const userWallet = await this.walletService.getWalletBalance(userId);
-      console.log('Wallet Check:', { balance: userWallet.balance, required: total });
+      console.log("Wallet Check:", {
+        balance: userWallet.balance,
+        required: total,
+      });
 
       if (userWallet.balance < total) {
-        console.error('Insufficient wallet balance');
-        throw new BadRequestException('Insufficient wallet balance');
+        console.error("Insufficient wallet balance");
+        throw new BadRequestException("Insufficient wallet balance");
       }
     }
 
@@ -92,8 +113,10 @@ export class OrdersService {
         const orderNumber = await this.generateOrderNumber();
 
         orderResult = await this.prisma.$transaction(async (tx) => {
-          const existing = await tx.order.findUnique({ where: { orderNumber } });
-          if (existing) throw new Error('Retry');
+          const existing = await tx.order.findUnique({
+            where: { orderNumber },
+          });
+          if (existing) throw new Error("Retry");
 
           const order = await tx.order.create({
             data: {
@@ -103,10 +126,10 @@ export class OrdersService {
               subtotal: subtotal,
               discount: discount,
               total: total,
-              customerEmail: '',
+              customerEmail: "",
               note: dto.note,
               items: {
-                create: verifiedItems.map(item => ({
+                create: verifiedItems.map((item) => ({
                   productId: item.productId,
                   productName: item.productName,
                   productSku: item.productSku,
@@ -128,7 +151,7 @@ export class OrdersService {
                 userId,
                 method: PaymentMethod.WALLET,
                 amount: order.total,
-                status: 'SUCCESS',
+                status: "SUCCESS",
                 paidAt: new Date(),
               },
             });
@@ -137,34 +160,36 @@ export class OrdersService {
             const deductResult = await tx.user.updateMany({
               where: {
                 id: userId,
-                walletBalance: { gte: order.total } // Condition: Balance must be >= Total
+                walletBalance: { gte: order.total }, // Condition: Balance must be >= Total
               },
-              data: { walletBalance: { decrement: order.total } }
+              data: { walletBalance: { decrement: order.total } },
             });
 
             if (deductResult.count === 0) {
-              throw new BadRequestException('Insufficient wallet balance (Transaction failed)');
+              throw new BadRequestException(
+                "Insufficient wallet balance (Transaction failed)",
+              );
             }
 
             // Record Transaction
             await tx.walletTransaction.create({
               data: {
                 userId,
-                type: 'PURCHASE',
+                type: "PURCHASE",
                 amount: order.total.toNumber() * -1,
-                balanceBefore: 0, // Note: Tracking precise before/after in concurrent env is hard without lock. 
+                balanceBefore: 0, // Note: Tracking precise before/after in concurrent env is hard without lock.
                 // For audit, we accept 0 or fetch fresh. Ideally we fetch fresh if needed but optional here.
                 balanceAfter: 0,
                 orderId: order.id,
                 paymentId: payment.id,
-                note: `Order ${order.orderNumber}`
-              }
+                note: `Order ${order.orderNumber}`,
+              },
             });
 
             // Update Order
             await tx.order.update({
               where: { id: order.id },
-              data: { status: 'PAID', paidAt: new Date() }
+              data: { status: "PAID", paidAt: new Date() },
             });
 
             return {
@@ -187,11 +212,11 @@ export class OrdersService {
 
         break; // Success
       } catch (error) {
-        console.error('Order creation error:', error.message, error.code);
-        if (error.code === 'P2002' || error.message === 'Retry') {
+        console.error("Order creation error:", error.message, error.code);
+        if (error.code === "P2002" || error.message === "Retry") {
           retries--;
           console.log(`Retry remaining: ${retries}`);
-          await new Promise(res => setTimeout(res, 50));
+          await new Promise((res) => setTimeout(res, 50));
           continue;
         }
         throw error;
@@ -199,8 +224,8 @@ export class OrdersService {
     }
 
     if (!orderResult) {
-      console.error('Order creation failed after all retries');
-      throw new BadRequestException('System busy, please try again.');
+      console.error("Order creation failed after all retries");
+      throw new BadRequestException("System busy, please try again.");
     }
 
     // Get user email for email notifications
@@ -210,50 +235,73 @@ export class OrdersService {
     });
 
     // Send notification to customer about order creation
-    this.sendOrderNotification(userId, orderResult.order.orderNumber, 'ORDER_CREATED').catch(console.error);
+    this.sendOrderNotification(
+      userId,
+      orderResult.order.orderNumber,
+      "ORDER_CREATED",
+    ).catch(console.error);
 
     // Send notification to admins about new order
-    this.notifyAdminsNewOrder(orderResult.order.orderNumber, orderResult.order.total).catch(console.error);
+    this.notifyAdminsNewOrder(
+      orderResult.order.orderNumber,
+      orderResult.order.total,
+    ).catch(console.error);
 
     // Send email: Order Created
     if (user?.email) {
-      this.mailService.sendOrderCreatedEmail(user.email, {
-        orderNumber: orderResult.order.orderNumber,
-        total: `${orderResult.order.total.toLocaleString()}đ`,
-        itemCount: orderResult.order.items.length,
-      }).catch(console.error);
+      this.mailService
+        .sendOrderCreatedEmail(user.email, {
+          orderNumber: orderResult.order.orderNumber,
+          total: `${orderResult.order.total.toLocaleString()}đ`,
+          itemCount: orderResult.order.items.length,
+        })
+        .catch(console.error);
     }
 
     // If Wallet, return immediately
     if (dto.paymentMethod === PaymentMethod.WALLET) {
       // Trigger delivery DIRECTLY (không cần Redis/Queue)
       // Async để không block response nhưng vẫn giao hàng ngay
-      this.triggerDelivery(orderResult.order).catch(err => {
-        console.error(`[OrdersService] Delivery failed for order ${orderResult.order.orderNumber}:`, err);
+      this.triggerDelivery(orderResult.order).catch((err) => {
+        console.error(
+          `[OrdersService] Delivery failed for order ${orderResult.order.orderNumber}:`,
+          err,
+        );
       });
 
       // Notify: Payment success (wallet)
-      this.sendOrderNotification(userId, orderResult.order.orderNumber, 'PAYMENT_SUCCESS').catch(console.error);
+      this.sendOrderNotification(
+        userId,
+        orderResult.order.orderNumber,
+        "PAYMENT_SUCCESS",
+      ).catch(console.error);
 
       // Send email: Payment Success
       if (user?.email) {
-        this.mailService.sendPaymentSuccessEmail(user.email, {
-          orderNumber: orderResult.order.orderNumber,
-          total: `${orderResult.order.total.toLocaleString()}đ`,
-          paymentMethod: 'Wallet',
-        }).catch(console.error);
+        this.mailService
+          .sendPaymentSuccessEmail(user.email, {
+            orderNumber: orderResult.order.orderNumber,
+            total: `${orderResult.order.total.toLocaleString()}đ`,
+            paymentMethod: "Wallet",
+          })
+          .catch(console.error);
       }
 
       return orderResult;
     }
 
-
     // Call Payment Service
-    if (dto.paymentMethod === 'PAYOS') {
-      const paymentResult = await this.paymentsService.createPayOSPayment(orderResult.order.id, userId);
+    if (dto.paymentMethod === "PAYOS") {
+      const paymentResult = await this.paymentsService.createPayOSPayment(
+        orderResult.order.id,
+        userId,
+      );
       return { ...orderResult, payment: paymentResult };
-    } else if (dto.paymentMethod === 'PAYPAL') {
-      const paymentResult = await this.paymentsService.createPayPalPayment(orderResult.order.id, userId);
+    } else if (dto.paymentMethod === "PAYPAL") {
+      const paymentResult = await this.paymentsService.createPayPalPayment(
+        orderResult.order.id,
+        userId,
+      );
       return { ...orderResult, payment: paymentResult };
     }
 
@@ -320,7 +368,7 @@ export class OrdersService {
         skip: filters.skip,
         take: filters.take,
         orderBy: {
-          [filters.sortBy || 'createdAt']: filters.sortOrder || 'desc',
+          [filters.sortBy || "createdAt"]: filters.sortOrder || "desc",
         },
       }),
       this.prisma.order.count({ where }),
@@ -394,7 +442,7 @@ export class OrdersService {
     });
 
     if (!order) {
-      throw new NotFoundException('Order not found');
+      throw new NotFoundException("Order not found");
     }
 
     return order;
@@ -465,7 +513,7 @@ export class OrdersService {
         skip: filters.skip,
         take: filters.take,
         orderBy: {
-          [filters.sortBy || 'createdAt']: filters.sortOrder || 'desc',
+          [filters.sortBy || "createdAt"]: filters.sortOrder || "desc",
         },
       }),
       this.prisma.order.count({ where }),
@@ -482,13 +530,17 @@ export class OrdersService {
     };
   }
 
-  async updateOrderStatus(orderId: string, status: OrderStatus, adminNote?: string) {
+  async updateOrderStatus(
+    orderId: string,
+    status: OrderStatus,
+    adminNote?: string,
+  ) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
     });
 
     if (!order) {
-      throw new NotFoundException('Order not found');
+      throw new NotFoundException("Order not found");
     }
 
     const updatedOrder = await this.prisma.order.update({
@@ -503,20 +555,27 @@ export class OrdersService {
 
     // Send notification to customer on status change
     if (status === OrderStatus.COMPLETED) {
-      this.sendOrderNotification(order.userId, order.orderNumber, 'ORDER_COMPLETED').catch(console.error);
+      this.sendOrderNotification(
+        order.userId,
+        order.orderNumber,
+        "ORDER_COMPLETED",
+      ).catch(console.error);
     } else if (status === OrderStatus.CANCELLED) {
-      this.sendOrderNotification(order.userId, order.orderNumber, 'ORDER_CANCELLED').catch(console.error);
+      this.sendOrderNotification(
+        order.userId,
+        order.orderNumber,
+        "ORDER_CANCELLED",
+      ).catch(console.error);
     }
 
     return updatedOrder;
   }
 
-
   private async generateOrderNumber(): Promise<string> {
     const date = new Date();
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
 
     // Find the last order number for today
     const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -527,7 +586,7 @@ export class OrdersService {
         },
       },
       orderBy: {
-        createdAt: 'desc',
+        createdAt: "desc",
       },
       select: {
         orderNumber: true,
@@ -537,7 +596,7 @@ export class OrdersService {
     let sequence = 1;
     if (lastOrder) {
       // Extract sequence number, handle potential parse errors
-      const parts = lastOrder.orderNumber.split('-');
+      const parts = lastOrder.orderNumber.split("-");
       if (parts.length >= 2) {
         const lastSequence = parseInt(parts[1].substring(0, 4)) || 0;
         sequence = lastSequence + 1;
@@ -545,8 +604,11 @@ export class OrdersService {
     }
 
     // Add random suffix to prevent collision in high-concurrency scenarios
-    const randomSuffix = Math.random().toString(36).substring(2, 5).toUpperCase();
-    return `DA${year}${month}${day}-${String(sequence).padStart(4, '0')}${randomSuffix}`;
+    const randomSuffix = Math.random()
+      .toString(36)
+      .substring(2, 5)
+      .toUpperCase();
+    return `DA${year}${month}${day}-${String(sequence).padStart(4, "0")}${randomSuffix}`;
   }
 
   // =============================================
@@ -558,7 +620,9 @@ export class OrdersService {
    * This is a fallback when Redis/BullMQ is not available
    */
   private async triggerDelivery(order: any): Promise<void> {
-    console.log(`[OrdersService] Triggering delivery for order ${order.orderNumber}...`);
+    console.log(
+      `[OrdersService] Triggering delivery for order ${order.orderNumber}...`,
+    );
 
     try {
       // Fetch fresh order with items
@@ -568,20 +632,29 @@ export class OrdersService {
       });
 
       if (!freshOrder) {
-        console.error(`[OrdersService] Order ${order.id} not found for delivery`);
+        console.error(
+          `[OrdersService] Order ${order.id} not found for delivery`,
+        );
         return;
       }
 
-      if (freshOrder.status !== 'PAID') {
-        console.warn(`[OrdersService] Order ${order.orderNumber} status is ${freshOrder.status}, skipping delivery`);
+      if (freshOrder.status !== "PAID") {
+        console.warn(
+          `[OrdersService] Order ${order.orderNumber} status is ${freshOrder.status}, skipping delivery`,
+        );
         return;
       }
 
       // Execute delivery
       await this.orderDeliveryService.deliverOrder(freshOrder);
-      console.log(`[OrdersService] Order ${order.orderNumber} delivered successfully!`);
+      console.log(
+        `[OrdersService] Order ${order.orderNumber} delivered successfully!`,
+      );
     } catch (err: any) {
-      console.error(`[OrdersService] Failed to deliver order ${order.orderNumber}:`, err.message);
+      console.error(
+        `[OrdersService] Failed to deliver order ${order.orderNumber}:`,
+        err.message,
+      );
       throw err;
     }
   }
@@ -593,30 +666,37 @@ export class OrdersService {
   private async sendOrderNotification(
     userId: string,
     orderNumber: string,
-    type: 'ORDER_CREATED' | 'PAYMENT_SUCCESS' | 'ORDER_COMPLETED' | 'ORDER_CANCELLED'
+    type:
+      | "ORDER_CREATED"
+      | "PAYMENT_SUCCESS"
+      | "ORDER_COMPLETED"
+      | "ORDER_CANCELLED",
   ) {
-    const notifications: Record<string, { titleVi: string; titleEn: string; messageVi: string; messageEn: string }> = {
+    const notifications: Record<
+      string,
+      { titleVi: string; titleEn: string; messageVi: string; messageEn: string }
+    > = {
       ORDER_CREATED: {
-        titleVi: 'Đơn hàng mới',
-        titleEn: 'New Order',
+        titleVi: "Đơn hàng mới",
+        titleEn: "New Order",
         messageVi: `Đơn hàng ${orderNumber} đã được tạo thành công.`,
         messageEn: `Order ${orderNumber} has been created successfully.`,
       },
       PAYMENT_SUCCESS: {
-        titleVi: 'Thanh toán thành công',
-        titleEn: 'Payment Successful',
+        titleVi: "Thanh toán thành công",
+        titleEn: "Payment Successful",
         messageVi: `Đơn hàng ${orderNumber} đã được thanh toán thành công.`,
         messageEn: `Order ${orderNumber} has been paid successfully.`,
       },
       ORDER_COMPLETED: {
-        titleVi: 'Đơn hàng hoàn thành',
-        titleEn: 'Order Completed',
+        titleVi: "Đơn hàng hoàn thành",
+        titleEn: "Order Completed",
         messageVi: `Đơn hàng ${orderNumber} đã được hoàn thành. Cảm ơn bạn!`,
         messageEn: `Order ${orderNumber} has been completed. Thank you!`,
       },
       ORDER_CANCELLED: {
-        titleVi: 'Đơn hàng đã hủy',
-        titleEn: 'Order Cancelled',
+        titleVi: "Đơn hàng đã hủy",
+        titleEn: "Order Cancelled",
         messageVi: `Đơn hàng ${orderNumber} đã bị hủy.`,
         messageEn: `Order ${orderNumber} has been cancelled.`,
       },
@@ -636,8 +716,8 @@ export class OrdersService {
     // Get all admin users
     const admins = await this.prisma.user.findMany({
       where: {
-        role: { in: ['ADMIN', 'SUPER_ADMIN'] },
-        status: 'ACTIVE',
+        role: { in: ["ADMIN", "SUPER_ADMIN"] },
+        status: "ACTIVE",
       },
       select: { id: true },
     });
@@ -645,11 +725,11 @@ export class OrdersService {
     // Send notification to each admin
     for (const admin of admins) {
       await this.notificationService.create(admin.id, {
-        titleVi: '🛒 Đơn hàng mới',
-        titleEn: '🛒 New Order',
+        titleVi: "🛒 Đơn hàng mới",
+        titleEn: "🛒 New Order",
         messageVi: `Có đơn hàng mới ${orderNumber} - ${total}đ`,
         messageEn: `New order ${orderNumber} - ${total}đ`,
-        type: 'ADMIN_NEW_ORDER',
+        type: "ADMIN_NEW_ORDER",
         data: { orderNumber, total: total.toString() },
       });
     }

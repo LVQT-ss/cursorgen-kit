@@ -1,7 +1,7 @@
-import { Module, forwardRef } from '@nestjs/common';
-import { WalletService } from './wallet.service';
-import { WalletController } from './wallet.controller';
-import { PaymentsModule } from '../payments/payments.module';
+import { Module, forwardRef } from "@nestjs/common";
+import { WalletService } from "./wallet.service";
+import { WalletController } from "./wallet.controller";
+import { PaymentsModule } from "../payments/payments.module";
 
 @Module({
   imports: [forwardRef(() => PaymentsModule)],
@@ -9,4 +9,4 @@ import { PaymentsModule } from '../payments/payments.module';
   providers: [WalletService],
   exports: [WalletService],
 })
-export class WalletModule { }
+export class WalletModule {}

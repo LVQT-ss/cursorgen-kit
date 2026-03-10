@@ -1,11 +1,16 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service';
-import { WalletService } from '../wallet/wallet.service';
-import { NotificationService } from '../notification/notification.service';
-import { CreateRefundReportDto } from './dto/create-refund-report.dto';
-import { ApproveRefundDto } from './dto/approve-refund.dto';
-import { RefundFilterDto } from './dto/refund-filter.dto';
-import { RefundReportStatus, OrderStatus } from '@prisma/client';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from "@nestjs/common";
+import { PrismaService } from "../../database/prisma.service";
+import { WalletService } from "../wallet/wallet.service";
+import { NotificationService } from "../notification/notification.service";
+import { CreateRefundReportDto } from "./dto/create-refund-report.dto";
+import { ApproveRefundDto } from "./dto/approve-refund.dto";
+import { RefundFilterDto } from "./dto/refund-filter.dto";
+import { RefundReportStatus, OrderStatus } from "@prisma/client";
 
 @Injectable()
 export class RefundReportsService {
@@ -24,21 +29,33 @@ export class RefundReportsService {
       },
     });
 
-    if (!order) throw new NotFoundException('Đơn hàng không tồn tại');
-    if (order.userId !== userId) throw new ForbiddenException('Bạn không có quyền yêu cầu hoàn tiền cho đơn này');
+    if (!order) throw new NotFoundException("Đơn hàng không tồn tại");
+    if (order.userId !== userId)
+      throw new ForbiddenException(
+        "Bạn không có quyền yêu cầu hoàn tiền cho đơn này",
+      );
     if (order.status !== OrderStatus.COMPLETED) {
-      throw new BadRequestException('Chỉ được yêu cầu hoàn tiền cho đơn hàng đã giao (COMPLETED)');
+      throw new BadRequestException(
+        "Chỉ được yêu cầu hoàn tiền cho đơn hàng đã giao (COMPLETED)",
+      );
     }
 
-    const hasPending = order.refundReports.some(r => r.status === RefundReportStatus.PENDING);
+    const hasPending = order.refundReports.some(
+      (r) => r.status === RefundReportStatus.PENDING,
+    );
     if (hasPending) {
-      throw new BadRequestException('Đơn hàng này đã có yêu cầu hoàn tiền đang chờ xử lý');
+      throw new BadRequestException(
+        "Đơn hàng này đã có yêu cầu hoàn tiền đang chờ xử lý",
+      );
     }
 
-    const payment = order.payments.find(p => p.id === dto.paymentId);
-    if (!payment) throw new BadRequestException('Payment không thuộc đơn hàng này');
-    if (payment.status !== 'SUCCESS') {
-      throw new BadRequestException('Chỉ được yêu cầu hoàn tiền cho giao dịch đã thanh toán thành công');
+    const payment = order.payments.find((p) => p.id === dto.paymentId);
+    if (!payment)
+      throw new BadRequestException("Payment không thuộc đơn hàng này");
+    if (payment.status !== "SUCCESS") {
+      throw new BadRequestException(
+        "Chỉ được yêu cầu hoàn tiền cho giao dịch đã thanh toán thành công",
+      );
     }
 
     const reportNumber = await this.generateReportNumber();
@@ -82,7 +99,7 @@ export class RefundReportsService {
         include: {
           order: { select: { orderNumber: true, total: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         skip: filters.skip,
         take: filters.take,
       }),
@@ -90,7 +107,7 @@ export class RefundReportsService {
     ]);
 
     return {
-      data: reports.map(r => ({
+      data: reports.map((r) => ({
         id: r.id,
         reportNumber: r.reportNumber,
         orderNumber: r.order.orderNumber,
@@ -120,8 +137,9 @@ export class RefundReportsService {
       },
     });
 
-    if (!report) throw new NotFoundException('Yêu cầu hoàn tiền không tồn tại');
-    if (report.userId !== userId) throw new ForbiddenException('Bạn không có quyền xem yêu cầu này');
+    if (!report) throw new NotFoundException("Yêu cầu hoàn tiền không tồn tại");
+    if (report.userId !== userId)
+      throw new ForbiddenException("Bạn không có quyền xem yêu cầu này");
 
     return {
       ...report,
@@ -140,10 +158,17 @@ export class RefundReportsService {
       this.prisma.refundReport.findMany({
         where,
         include: {
-          order: { select: { orderNumber: true, total: true, status: true, customerEmail: true } },
+          order: {
+            select: {
+              orderNumber: true,
+              total: true,
+              status: true,
+              customerEmail: true,
+            },
+          },
           user: { select: { id: true, email: true, fullName: true } },
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: "asc" },
         skip: filters.skip,
         take: filters.take,
       }),
@@ -154,7 +179,7 @@ export class RefundReportsService {
     deadline.setDate(deadline.getDate() + 3);
 
     return {
-      data: reports.map(r => ({
+      data: reports.map((r) => ({
         id: r.id,
         reportNumber: r.reportNumber,
         orderNumber: r.order.orderNumber,
@@ -187,14 +212,16 @@ export class RefundReportsService {
       },
     });
 
-    if (!report) throw new NotFoundException('Yêu cầu hoàn tiền không tồn tại');
+    if (!report) throw new NotFoundException("Yêu cầu hoàn tiền không tồn tại");
     if (report.status !== RefundReportStatus.PENDING) {
-      throw new BadRequestException('Yêu cầu đã được xử lý');
+      throw new BadRequestException("Yêu cầu đã được xử lý");
     }
 
     const orderTotal = Number(report.order.total);
     if (dto.refundAmount > orderTotal) {
-      throw new BadRequestException(`Số tiền hoàn không được vượt quá tổng đơn (${orderTotal.toLocaleString('vi-VN')} VND)`);
+      throw new BadRequestException(
+        `Số tiền hoàn không được vượt quá tổng đơn (${orderTotal.toLocaleString("vi-VN")} VND)`,
+      );
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -224,14 +251,21 @@ export class RefundReportsService {
     );
 
     const [user] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: report.userId }, select: { preferredLanguage: true } }),
+      this.prisma.user.findUnique({
+        where: { id: report.userId },
+        select: { preferredLanguage: true },
+      }),
       this.notificationService.create(report.userId, {
         titleVi: `Yêu cầu hoàn tiền ${report.reportNumber} đã được duyệt`,
         titleEn: `Refund request ${report.reportNumber} has been approved`,
-        messageVi: `Đơn ${report.order.orderNumber} đã được hoàn tiền ${dto.refundAmount.toLocaleString('vi-VN')} VND vào ví.`,
+        messageVi: `Đơn ${report.order.orderNumber} đã được hoàn tiền ${dto.refundAmount.toLocaleString("vi-VN")} VND vào ví.`,
         messageEn: `Order ${report.order.orderNumber} has been refunded ${dto.refundAmount.toLocaleString()} VND to your wallet.`,
-        type: 'REFUND',
-        data: { reportId: id, orderId: report.orderId, refundAmount: dto.refundAmount },
+        type: "REFUND",
+        data: {
+          reportId: id,
+          orderId: report.orderId,
+          refundAmount: dto.refundAmount,
+        },
       }),
     ]);
 
@@ -251,9 +285,9 @@ export class RefundReportsService {
       include: { order: true },
     });
 
-    if (!report) throw new NotFoundException('Yêu cầu hoàn tiền không tồn tại');
+    if (!report) throw new NotFoundException("Yêu cầu hoàn tiền không tồn tại");
     if (report.status !== RefundReportStatus.PENDING) {
-      throw new BadRequestException('Yêu cầu đã được xử lý');
+      throw new BadRequestException("Yêu cầu đã được xử lý");
     }
 
     await this.prisma.refundReport.update({
@@ -275,7 +309,7 @@ export class RefundReportsService {
       messageEn: dto.adminNote
         ? `Order ${report.order.orderNumber}: ${dto.adminNote}`
         : `Refund request for order ${report.order.orderNumber} has been rejected.`,
-      type: 'REFUND',
+      type: "REFUND",
       data: { reportId: id, orderId: report.orderId },
     });
 
@@ -290,14 +324,14 @@ export class RefundReportsService {
 
   private async generateReportNumber(): Promise<string> {
     const date = new Date();
-    const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
+    const dateStr = date.toISOString().slice(0, 10).replace(/-/g, "");
     const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
     const count = await this.prisma.refundReport.count({
       where: { createdAt: { gte: today } },
     });
 
-    const seq = String(count + 1).padStart(4, '0');
+    const seq = String(count + 1).padStart(4, "0");
     return `RR-${dateStr}-${seq}`;
   }
 }

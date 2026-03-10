@@ -1,7 +1,7 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty } from "class-validator";
 
 export class GoogleLoginDto {
-      @IsString()
-      @IsNotEmpty()
-      credential: string; // Google id_token from client-side Sign-In
+  @IsString()
+  @IsNotEmpty()
+  credential: string; // Google id_token from client-side Sign-In
 }

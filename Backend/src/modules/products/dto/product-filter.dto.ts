@@ -1,7 +1,14 @@
-import { IsOptional, IsString, IsNumber, IsEnum, Min, Max } from 'class-validator';
-import { Type } from 'class-transformer';
-import { ProductType, ProductStatus } from '@prisma/client';
-import { PaginationDto } from '../../../common/dto/pagination.dto';
+import {
+  IsOptional,
+  IsString,
+  IsNumber,
+  IsEnum,
+  Min,
+  Max,
+} from "class-validator";
+import { Type } from "class-transformer";
+import { ProductType, ProductStatus } from "@prisma/client";
+import { PaginationDto } from "../../../common/dto/pagination.dto";
 
 export class ProductFilterDto extends PaginationDto {
   @IsOptional()
@@ -38,9 +45,9 @@ export class ProductFilterDto extends PaginationDto {
 
   @IsOptional()
   @IsString()
-  sortBy?: string = 'createdAt';
+  sortBy?: string = "createdAt";
 
   @IsOptional()
   @IsString()
-  sortOrder?: 'asc' | 'desc' = 'desc';
+  sortOrder?: "asc" | "desc" = "desc";
 }

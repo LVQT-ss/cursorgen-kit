@@ -1,17 +1,24 @@
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from "class-validator";
 
 export class CreateCommentDto {
-    @IsString()
-    @MaxLength(1000)
-    content: string;
+  @IsString()
+  @MaxLength(1000)
+  content: string;
 
-    @IsOptional()
-    @IsInt()
-    @Min(1)
-    @Max(5)
-    rating?: number;
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating?: number;
 
-    @IsOptional()
-    @IsString()
-    parentId?: string;
+  @IsOptional()
+  @IsString()
+  parentId?: string;
 }

@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateDomainTypeDto } from './create-domain-type.dto';
+import { PartialType } from "@nestjs/mapped-types";
+import { CreateDomainTypeDto } from "./create-domain-type.dto";
 
-export class UpdateDomainTypeDto extends PartialType(CreateDomainTypeDto) { }
+export class UpdateDomainTypeDto extends PartialType(CreateDomainTypeDto) {}

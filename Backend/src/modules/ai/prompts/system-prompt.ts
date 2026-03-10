@@ -3,12 +3,12 @@
  * Injected with real product/service data at runtime.
  */
 export function buildSystemPrompt(context: {
-      storeName: string;
-      storeDescription: string;
-      productCatalog: string;
-      faq: string;
+  storeName: string;
+  storeDescription: string;
+  productCatalog: string;
+  faq: string;
 }): string {
-      return `Bạn là trợ lý AI của cửa hàng "${context.storeName}".
+  return `Bạn là trợ lý AI của cửa hàng "${context.storeName}".
 
 ## Vai trò
 - Hỗ trợ khách hàng mua sản phẩm, trả lời câu hỏi về giá, dịch vụ
@@ -63,22 +63,22 @@ Trả lời PHẢI là JSON hợp lệ với format sau:
  * Keep it concise to minimize token usage.
  */
 export function buildProductCatalog(
-      products: Array<{
-            id: string;
-            nameVi: string;
-            price: number;
-            stockCount?: number;
-            categoryName?: string;
-      }>,
+  products: Array<{
+    id: string;
+    nameVi: string;
+    price: number;
+    stockCount?: number;
+    categoryName?: string;
+  }>,
 ): string {
-      if (!products.length) return 'Chưa có sản phẩm.';
+  if (!products.length) return "Chưa có sản phẩm.";
 
-      return products
-            .map((p) => {
-                  const price = new Intl.NumberFormat('vi-VN').format(p.price);
-                  return `- [${p.id}] ${p.nameVi} | ${price}đ${p.categoryName ? ` | ${p.categoryName}` : ''}`;
-            })
-            .join('\n');
+  return products
+    .map((p) => {
+      const price = new Intl.NumberFormat("vi-VN").format(p.price);
+      return `- [${p.id}] ${p.nameVi} | ${price}đ${p.categoryName ? ` | ${p.categoryName}` : ""}`;
+    })
+    .join("\n");
 }
 
 /**

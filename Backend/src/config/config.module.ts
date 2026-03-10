@@ -1,7 +1,7 @@
-import { Module, Global } from '@nestjs/common';
-import { ConfigModule as NestConfigModule } from '@nestjs/config';
-import configuration from './configuration';
-import { CONFIG_PROVIDER } from './config.provider';
+import { Module, Global } from "@nestjs/common";
+import { ConfigModule as NestConfigModule } from "@nestjs/config";
+import configuration from "./configuration";
+import { CONFIG_PROVIDER } from "./config.provider";
 
 @Global()
 @Module({
@@ -18,4 +18,4 @@ import { CONFIG_PROVIDER } from './config.provider';
   providers: [CONFIG_PROVIDER],
   exports: [CONFIG_PROVIDER],
 })
-export class ConfigModule { }
+export class ConfigModule {}

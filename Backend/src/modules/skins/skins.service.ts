@@ -17,7 +17,7 @@ export class SkinsService {
     private prisma: PrismaService,
     private cryptoService: CryptoService,
     private settingsService: SettingsService,
-  ) { }
+  ) {}
 
   // --- Admin ---
   async createSkin(dto: CreateSkinDto) {
@@ -274,7 +274,8 @@ export class SkinsService {
       paramIndex++;
     }
 
-    const whereClause = conditions.length > 0 ? conditions.join(" AND ") : "1=1";
+    const whereClause =
+      conditions.length > 0 ? conditions.join(" AND ") : "1=1";
 
     // Count total groups
     const countQuery = `
@@ -447,10 +448,7 @@ export class SkinsService {
       // Price filter: always require price > 0 (never overwritten)
       AND: [
         {
-          OR: [
-            { marketPriceVnd: { gt: 0 } },
-            { price: { gt: 0 } },
-          ],
+          OR: [{ marketPriceVnd: { gt: 0 } }, { price: { gt: 0 } }],
         },
       ],
     };
@@ -643,12 +641,16 @@ export class SkinsService {
    * Shows ALL combos (even if not in stock) so user can order any variant.
    */
   async getOrderPricing(weapon: string, skinType: string) {
-    const markup = await this.settingsService.getValue<number>('skins.markup', 15);
+    const markup = await this.settingsService.getValue<number>(
+      "skins.markup",
+      15,
+    );
     const markupMultiplier = (100 + markup) / 100;
 
     // Get pricing data grouped by exterior + statTrak (includes ALL skins, not just available)
     // Uses COALESCE to fall back to 'price' if 'market_price_vnd' hasn't been synced yet
-    const pricingData: any[] = await this.prisma.$queryRawUnsafe(`
+    const pricingData: any[] = await this.prisma.$queryRawUnsafe(
+      `
       SELECT
         s.exterior,
         s.stat_trak as "statTrak",
@@ -675,7 +677,10 @@ export class SkinsService {
           ELSE 6
         END,
         s.stat_trak ASC
-    `, weapon, skinType);
+    `,
+      weapon,
+      skinType,
+    );
 
     // Get skin metadata (rarity, collection, etc.)
     const skinMeta = await this.prisma.cs2Skin.findFirst({
@@ -689,13 +694,15 @@ export class SkinsService {
       },
     });
 
-    const options = pricingData.map(item => {
+    const options = pricingData.map((item) => {
       const marketPriceVnd = Number(item.marketPriceVnd);
       return {
         exterior: item.exterior,
         statTrak: item.statTrak,
         marketPriceVnd,
-        marketPriceUsd: item.marketPriceUsd ? Number(item.marketPriceUsd) : null,
+        marketPriceUsd: item.marketPriceUsd
+          ? Number(item.marketPriceUsd)
+          : null,
         sellingPrice: Math.round(marketPriceVnd * markupMultiplier),
         availableCount: item.availableCount,
         inStock: item.availableCount > 0,
@@ -706,7 +713,7 @@ export class SkinsService {
     return {
       weapon,
       skinType,
-      rarity: skinMeta?.rarity || 'Mil-Spec',
+      rarity: skinMeta?.rarity || "Mil-Spec",
       rarityColor: skinMeta?.rarityColor || null,
       collection: skinMeta?.collection || null,
       description: skinMeta?.description || null,
@@ -729,7 +736,14 @@ export class SkinsService {
     page?: number;
     limit?: number;
   }) {
-    const { weapon, skinType, exterior, statTrak, page = 1, limit = 20 } = params;
+    const {
+      weapon,
+      skinType,
+      exterior,
+      statTrak,
+      page = 1,
+      limit = 20,
+    } = params;
     const skip = (page - 1) * limit;
 
     const where = {
@@ -746,7 +760,7 @@ export class SkinsService {
         where,
         skip,
         take: limit,
-        orderBy: { price: 'asc' },
+        orderBy: { price: "asc" },
         select: {
           id: true,
           name: true,
@@ -762,10 +776,12 @@ export class SkinsService {
     ]);
 
     return {
-      data: data.map(item => ({
+      data: data.map((item) => ({
         ...item,
         price: Number(item.price),
-        marketPriceVnd: item.marketPriceVnd ? Number(item.marketPriceVnd) : null,
+        marketPriceVnd: item.marketPriceVnd
+          ? Number(item.marketPriceVnd)
+          : null,
         float: item.float ? Number(item.float) : null,
       })),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
@@ -778,7 +794,10 @@ export class SkinsService {
    * If not in stock → create a PENDING request for admin to fulfill.
    */
   async createSkinOrder(userId: string, dto: CreateSkinOrderDto) {
-    const markup = await this.settingsService.getValue<number>('skins.markup', 15);
+    const markup = await this.settingsService.getValue<number>(
+      "skins.markup",
+      15,
+    );
     const markupMultiplier = (100 + markup) / 100;
 
     // Find market price for this combo (fall back to admin price if market price not synced)
@@ -788,17 +807,16 @@ export class SkinsService {
         skinType: dto.skinType,
         exterior: dto.exterior,
         statTrak: dto.statTrak || false,
-        OR: [
-          { marketPriceVnd: { not: null, gt: 0 } },
-          { price: { gt: 0 } },
-        ],
+        OR: [{ marketPriceVnd: { not: null, gt: 0 } }, { price: { gt: 0 } }],
       },
       select: { marketPriceVnd: true, price: true, name: true },
-      orderBy: { marketPriceVnd: 'asc' },
+      orderBy: { marketPriceVnd: "asc" },
     });
 
     if (!pricingRef) {
-      throw new BadRequestException('No pricing data available for this skin combination');
+      throw new BadRequestException(
+        "No pricing data available for this skin combination",
+      );
     }
 
     const basePrice = Number(pricingRef.marketPriceVnd || pricingRef.price);
@@ -826,10 +844,12 @@ export class SkinsService {
         isAvailable: true,
         price: { gt: 0 },
       },
-      orderBy: { price: 'asc' },
+      orderBy: { price: "asc" },
     });
 
-    const skinName = inStockSkin?.name || `${dto.statTrak ? 'StatTrak™ ' : ''}${dto.weapon} | ${dto.skinType} (${dto.exterior})`;
+    const skinName =
+      inStockSkin?.name ||
+      `${dto.statTrak ? "StatTrak™ " : ""}${dto.weapon} | ${dto.skinType} (${dto.exterior})`;
 
     return this.prisma.$transaction(async (tx) => {
       // If in stock, mark it unavailable
@@ -845,7 +865,8 @@ export class SkinsService {
         data: {
           requestNumber: this.generateRequestNumber(),
           userId,
-          skinId: inStockSkin?.id || (await this.getOrCreatePlaceholderSkin(tx, dto)),
+          skinId:
+            inStockSkin?.id || (await this.getOrCreatePlaceholderSkin(tx, dto)),
           steamTradeLink: this.cryptoService.encrypt(dto.steamTradeLink),
           price: sellingPrice,
           status: inStockSkin ? SkinTradeStatus.PAID : SkinTradeStatus.PENDING,
@@ -863,7 +884,7 @@ export class SkinsService {
 
       if (deductResult.count === 0) {
         throw new BadRequestException(
-          'Insufficient wallet balance (Transaction failed)',
+          "Insufficient wallet balance (Transaction failed)",
         );
       }
 
@@ -878,7 +899,7 @@ export class SkinsService {
       await tx.walletTransaction.create({
         data: {
           userId,
-          type: 'PURCHASE',
+          type: "PURCHASE",
           amount: sellingPrice * -1,
           balanceBefore,
           balanceAfter,
@@ -903,7 +924,7 @@ export class SkinsService {
     tx: any,
     dto: CreateSkinOrderDto,
   ): Promise<string> {
-    const marketHashName = `${dto.statTrak ? 'StatTrak™ ' : ''}${dto.weapon} | ${dto.skinType} (${dto.exterior})`;
+    const marketHashName = `${dto.statTrak ? "StatTrak™ " : ""}${dto.weapon} | ${dto.skinType} (${dto.exterior})`;
 
     // Try finding an existing skin (even unavailable) to link to
     const existing = await tx.cs2Skin.findFirst({
@@ -944,9 +965,9 @@ export class SkinsService {
    */
   async getVersion() {
     const setting = await this.prisma.systemSetting.findUnique({
-      where: { key: 'skins.dataVersion' },
+      where: { key: "skins.dataVersion" },
     });
-    const version = setting?.value || '1';
+    const version = setting?.value || "1";
 
     // Get total available groups count (lightweight)
     const countResult: any[] = await this.prisma.$queryRawUnsafe(`
@@ -971,7 +992,10 @@ export class SkinsService {
    * Returns ALL groups with market price, cached in IndexedDB
    */
   async findAllGrouped() {
-    const markup = await this.settingsService.getValue<number>('skins.markup', 15);
+    const markup = await this.settingsService.getValue<number>(
+      "skins.markup",
+      15,
+    );
     const markupMultiplier = (100 + markup) / 100;
 
     const data: any[] = await this.prisma.$queryRawUnsafe(`
@@ -1009,21 +1033,21 @@ export class SkinsService {
    */
   async assignEstimatedPrices() {
     const RARITY_PRICE_USD: Record<string, { min: number; max: number }> = {
-      'Contraband': { min: 10000, max: 200000 },
-      'Covert': { min: 500, max: 15000 },
-      'Classified': { min: 200, max: 5000 },
-      'Restricted': { min: 50, max: 1500 },
-      'Mil-Spec': { min: 10, max: 500 },
-      'Industrial Grade': { min: 5, max: 100 },
-      'Consumer Grade': { min: 3, max: 50 },
+      Contraband: { min: 10000, max: 200000 },
+      Covert: { min: 500, max: 15000 },
+      Classified: { min: 200, max: 5000 },
+      Restricted: { min: 50, max: 1500 },
+      "Mil-Spec": { min: 10, max: 500 },
+      "Industrial Grade": { min: 5, max: 100 },
+      "Consumer Grade": { min: 3, max: 50 },
     };
 
     const EXTERIOR_MULT: Record<string, number> = {
-      'Factory New': 2.0,
-      'Minimal Wear': 1.3,
-      'Field-Tested': 1.0,
-      'Well-Worn': 0.7,
-      'Battle-Scarred': 0.5,
+      "Factory New": 2.0,
+      "Minimal Wear": 1.3,
+      "Field-Tested": 1.0,
+      "Well-Worn": 0.7,
+      "Battle-Scarred": 0.5,
     };
 
     const STATTRAK_MULT = 1.5;
@@ -1033,7 +1057,7 @@ export class SkinsService {
       let hash = 0;
       for (let i = 0; i < str.length; i++) {
         const char = str.charCodeAt(i);
-        hash = ((hash << 5) - hash) + char;
+        hash = (hash << 5) - hash + char;
         hash = hash & hash;
       }
       return Math.abs(hash);
@@ -1042,10 +1066,7 @@ export class SkinsService {
     // Find skins without market prices
     const skins = await this.prisma.cs2Skin.findMany({
       where: {
-        OR: [
-          { marketPriceVnd: null },
-          { marketPriceVnd: 0 },
-        ],
+        OR: [{ marketPriceVnd: null }, { marketPriceVnd: 0 }],
       },
       select: {
         id: true,
@@ -1057,7 +1078,11 @@ export class SkinsService {
     });
 
     if (skins.length === 0) {
-      return { updated: 0, recalculated: 0, message: 'All skins already have market prices' };
+      return {
+        updated: 0,
+        recalculated: 0,
+        message: "All skins already have market prices",
+      };
     }
 
     let updated = 0;
@@ -1067,16 +1092,18 @@ export class SkinsService {
       const batch = skins.slice(i, i + batchSize);
 
       const updates = batch.map((skin) => {
-        const rarityRange = RARITY_PRICE_USD[skin.rarity || ''] || RARITY_PRICE_USD['Mil-Spec'];
-        const extMult = EXTERIOR_MULT[skin.exterior || ''] || 1.0;
+        const rarityRange =
+          RARITY_PRICE_USD[skin.rarity || ""] || RARITY_PRICE_USD["Mil-Spec"];
+        const extMult = EXTERIOR_MULT[skin.exterior || ""] || 1.0;
         const stMult = skin.statTrak ? STATTRAK_MULT : 1.0;
 
         const hash = simpleHash(skin.name || skin.id);
         const fraction = (hash % 100) / 100;
 
-        const basePriceUsd = rarityRange.min + fraction * (rarityRange.max - rarityRange.min);
+        const basePriceUsd =
+          rarityRange.min + fraction * (rarityRange.max - rarityRange.min);
         const adjustedUsd = basePriceUsd * extMult * stMult;
-        const priceVnd = Math.round(adjustedUsd * USD_TO_VND / 100);
+        const priceVnd = Math.round((adjustedUsd * USD_TO_VND) / 100);
         const priceUsd = Math.round(adjustedUsd) / 100;
 
         return this.prisma.cs2Skin.update({
@@ -1094,7 +1121,7 @@ export class SkinsService {
 
     // Recalculate selling prices
     const markupResult = await this.prisma.systemSetting.findUnique({
-      where: { key: 'skins.markup' },
+      where: { key: "skins.markup" },
     });
     const markup = markupResult ? Number(markupResult.value) : 15;
     const multiplier = (100 + markup) / 100;
@@ -1127,18 +1154,18 @@ export class SkinsService {
   async incrementDataVersion() {
     try {
       await this.prisma.systemSetting.upsert({
-        where: { key: 'skins.dataVersion' },
+        where: { key: "skins.dataVersion" },
         update: {
           value: String(Date.now()),
           updatedAt: new Date(),
         },
         create: {
-          key: 'skins.dataVersion',
+          key: "skins.dataVersion",
           value: String(Date.now()),
-          type: 'NUMBER',
-          category: 'SKINS',
+          type: "NUMBER",
+          category: "SKINS",
           isPublic: true,
-          description: 'Data version for client-side cache invalidation',
+          description: "Data version for client-side cache invalidation",
         },
       });
     } catch {

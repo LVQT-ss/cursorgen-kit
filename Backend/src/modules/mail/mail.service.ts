@@ -1,7 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
-import { Transporter } from 'nodemailer';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import * as nodemailer from "nodemailer";
+import { Transporter } from "nodemailer";
 
 export interface SendMailOptions {
   to: string | string[];
@@ -17,25 +17,27 @@ export class MailService {
   private readonly isEnabled: boolean;
 
   constructor(private configService: ConfigService) {
-    const smtpHost = this.configService.get<string>('SMTP_HOST');
-    const smtpUser = this.configService.get<string>('SMTP_USER');
-    const smtpPass = this.configService.get<string>('SMTP_PASS');
+    const smtpHost = this.configService.get<string>("SMTP_HOST");
+    const smtpUser = this.configService.get<string>("SMTP_USER");
+    const smtpPass = this.configService.get<string>("SMTP_PASS");
 
     this.isEnabled = !!(smtpHost && smtpUser && smtpPass);
 
     if (this.isEnabled) {
       this.transporter = nodemailer.createTransport({
         host: smtpHost,
-        port: this.configService.get<number>('SMTP_PORT') || 587,
+        port: this.configService.get<number>("SMTP_PORT") || 587,
         secure: false, // true for 465, false for 587
         auth: {
           user: smtpUser,
           pass: smtpPass,
         },
       });
-      this.logger.log('Mail service initialized with SMTP');
+      this.logger.log("Mail service initialized with SMTP");
     } else {
-      this.logger.warn('Mail service disabled - SMTP credentials not configured');
+      this.logger.warn(
+        "Mail service disabled - SMTP credentials not configured",
+      );
     }
   }
 
@@ -46,12 +48,13 @@ export class MailService {
     }
 
     try {
-      const fromName = this.configService.get<string>('SMTP_FROM_NAME') || 'KeyHay';
-      const fromEmail = this.configService.get<string>('SMTP_USER');
+      const fromName =
+        this.configService.get<string>("SMTP_FROM_NAME") || "KeyHay";
+      const fromEmail = this.configService.get<string>("SMTP_USER");
 
       await this.transporter.sendMail({
         from: `"${fromName}" <${fromEmail}>`,
-        to: Array.isArray(options.to) ? options.to.join(', ') : options.to,
+        to: Array.isArray(options.to) ? options.to.join(", ") : options.to,
         subject: options.subject,
         html: options.html,
         text: options.text,
@@ -69,13 +72,16 @@ export class MailService {
   // ORDER EMAILS
   // =============================================
 
-  async sendOrderCreatedEmail(email: string, data: {
-    orderNumber: string;
-    total: string;
-    itemCount: number;
-    locale?: string;
-  }): Promise<boolean> {
-    const isVi = data.locale === 'vi';
+  async sendOrderCreatedEmail(
+    email: string,
+    data: {
+      orderNumber: string;
+      total: string;
+      itemCount: number;
+      locale?: string;
+    },
+  ): Promise<boolean> {
+    const isVi = data.locale === "vi";
 
     return this.sendMail({
       to: email,
@@ -86,13 +92,16 @@ export class MailService {
     });
   }
 
-  async sendPaymentSuccessEmail(email: string, data: {
-    orderNumber: string;
-    total: string;
-    paymentMethod: string;
-    locale?: string;
-  }): Promise<boolean> {
-    const isVi = data.locale === 'vi';
+  async sendPaymentSuccessEmail(
+    email: string,
+    data: {
+      orderNumber: string;
+      total: string;
+      paymentMethod: string;
+      locale?: string;
+    },
+  ): Promise<boolean> {
+    const isVi = data.locale === "vi";
 
     return this.sendMail({
       to: email,
@@ -103,11 +112,14 @@ export class MailService {
     });
   }
 
-  async sendOrderCompletedEmail(email: string, data: {
-    orderNumber: string;
-    locale?: string;
-  }): Promise<boolean> {
-    const isVi = data.locale === 'vi';
+  async sendOrderCompletedEmail(
+    email: string,
+    data: {
+      orderNumber: string;
+      locale?: string;
+    },
+  ): Promise<boolean> {
+    const isVi = data.locale === "vi";
 
     return this.sendMail({
       to: email,
@@ -118,12 +130,15 @@ export class MailService {
     });
   }
 
-  async sendRefundProcessedEmail(email: string, data: {
-    orderNumber: string;
-    refundAmount: string;
-    locale?: string;
-  }): Promise<boolean> {
-    const isVi = data.locale === 'vi';
+  async sendRefundProcessedEmail(
+    email: string,
+    data: {
+      orderNumber: string;
+      refundAmount: string;
+      locale?: string;
+    },
+  ): Promise<boolean> {
+    const isVi = data.locale === "vi";
 
     return this.sendMail({
       to: email,
@@ -166,7 +181,7 @@ export class MailService {
       ${content}
     </div>
     <div class="footer">
-      <p>${isVi ? 'Cảm ơn bạn đã mua sắm tại KeyHay!' : 'Thank you for shopping at KeyHay!'}</p>
+      <p>${isVi ? "Cảm ơn bạn đã mua sắm tại KeyHay!" : "Thank you for shopping at KeyHay!"}</p>
       <p>© 2026 KeyHay. All rights reserved.</p>
     </div>
   </div>
@@ -175,8 +190,12 @@ export class MailService {
     `;
   }
 
-  private getOrderCreatedTemplate(data: { orderNumber: string; total: string; itemCount: number }, isVi: boolean): string {
-    const content = isVi ? `
+  private getOrderCreatedTemplate(
+    data: { orderNumber: string; total: string; itemCount: number },
+    isVi: boolean,
+  ): string {
+    const content = isVi
+      ? `
       <h2>Đơn hàng đã được tạo!</h2>
       <div class="highlight">
         <p>Mã đơn hàng: <span class="order-number">${data.orderNumber}</span></p>
@@ -185,7 +204,8 @@ export class MailService {
       </div>
       <p>Vui lòng hoàn tất thanh toán để nhận tài khoản.</p>
       <a href="https://KeyHay.com/orders" class="btn">Xem đơn hàng</a>
-    ` : `
+    `
+      : `
       <h2>Order Created!</h2>
       <div class="highlight">
         <p>Order Number: <span class="order-number">${data.orderNumber}</span></p>
@@ -198,8 +218,12 @@ export class MailService {
     return this.getBaseTemplate(content, isVi);
   }
 
-  private getPaymentSuccessTemplate(data: { orderNumber: string; total: string; paymentMethod: string }, isVi: boolean): string {
-    const content = isVi ? `
+  private getPaymentSuccessTemplate(
+    data: { orderNumber: string; total: string; paymentMethod: string },
+    isVi: boolean,
+  ): string {
+    const content = isVi
+      ? `
       <h2>✅ Thanh toán thành công!</h2>
       <div class="highlight">
         <p>Mã đơn hàng: <span class="order-number">${data.orderNumber}</span></p>
@@ -208,7 +232,8 @@ export class MailService {
       </div>
       <p>Đơn hàng của bạn đang được xử lý. Bạn sẽ nhận được tài khoản trong giây lát.</p>
       <a href="https://KeyHay.com/orders" class="btn">Xem đơn hàng</a>
-    ` : `
+    `
+      : `
       <h2>✅ Payment Successful!</h2>
       <div class="highlight">
         <p>Order Number: <span class="order-number">${data.orderNumber}</span></p>
@@ -221,8 +246,12 @@ export class MailService {
     return this.getBaseTemplate(content, isVi);
   }
 
-  private getOrderCompletedTemplate(data: { orderNumber: string }, isVi: boolean): string {
-    const content = isVi ? `
+  private getOrderCompletedTemplate(
+    data: { orderNumber: string },
+    isVi: boolean,
+  ): string {
+    const content = isVi
+      ? `
       <h2>🎉 Đơn hàng hoàn thành!</h2>
       <div class="highlight">
         <p>Mã đơn hàng: <span class="order-number">${data.orderNumber}</span></p>
@@ -232,7 +261,8 @@ export class MailService {
       <p style="margin-top: 20px; font-size: 14px; color: #666;">
         Lưu ý: Vui lòng đổi mật khẩu ngay sau khi nhận tài khoản để đảm bảo an toàn.
       </p>
-    ` : `
+    `
+      : `
       <h2>🎉 Order Completed!</h2>
       <div class="highlight">
         <p>Order Number: <span class="order-number">${data.orderNumber}</span></p>
@@ -246,8 +276,12 @@ export class MailService {
     return this.getBaseTemplate(content, isVi);
   }
 
-  private getRefundTemplate(data: { orderNumber: string; refundAmount: string }, isVi: boolean): string {
-    const content = isVi ? `
+  private getRefundTemplate(
+    data: { orderNumber: string; refundAmount: string },
+    isVi: boolean,
+  ): string {
+    const content = isVi
+      ? `
       <h2>💰 Hoàn tiền đã xử lý</h2>
       <div class="highlight">
         <p>Mã đơn hàng: <span class="order-number">${data.orderNumber}</span></p>
@@ -255,7 +289,8 @@ export class MailService {
       </div>
       <p>Số tiền đã được hoàn vào ví của bạn. Cảm ơn bạn đã sử dụng dịch vụ.</p>
       <a href="https://KeyHay.com/wallet" class="btn">Xem ví</a>
-    ` : `
+    `
+      : `
       <h2>💰 Refund Processed</h2>
       <div class="highlight">
         <p>Order Number: <span class="order-number">${data.orderNumber}</span></p>

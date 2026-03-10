@@ -1,9 +1,9 @@
-import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service';
-import { CryptoService } from '../../common/crypto/crypto.service';
-import { OrderStatus } from '@prisma/client';
-import { NotificationService } from '../notification/notification.service';
-import { MailService } from '../mail/mail.service';
+import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
+import { PrismaService } from "../../database/prisma.service";
+import { CryptoService } from "../../common/crypto/crypto.service";
+import { OrderStatus } from "@prisma/client";
+import { NotificationService } from "../notification/notification.service";
+import { MailService } from "../mail/mail.service";
 
 @Injectable()
 export class OrderDeliveryService {
@@ -15,7 +15,7 @@ export class OrderDeliveryService {
     @Inject(forwardRef(() => NotificationService))
     private notificationService: NotificationService,
     private mailService: MailService,
-  ) { }
+  ) {}
 
   /**
    * Auto-deliver pending orders (PAID status)
@@ -41,8 +41,8 @@ export class OrderDeliveryService {
             product: {
               include: {
                 accounts: {
-                  where: { status: 'AVAILABLE' },
-                  orderBy: { createdAt: 'asc' }, // FIFO for accounts too
+                  where: { status: "AVAILABLE" },
+                  orderBy: { createdAt: "asc" }, // FIFO for accounts too
                   take: 100, // Limit to prevent memory issues
                 },
               },
@@ -50,7 +50,7 @@ export class OrderDeliveryService {
           },
         },
       },
-      orderBy: { paidAt: 'asc' }, // FIFO - oldest orders first
+      orderBy: { paidAt: "asc" }, // FIFO - oldest orders first
       take: 100, // Process in batches
     });
 
@@ -64,10 +64,15 @@ export class OrderDeliveryService {
           this.logger.log(`Delivered order: ${order.orderNumber}`);
         } catch (error) {
           failed.push(order.orderNumber);
-          this.logger.error(`Failed to deliver order ${order.orderNumber}:`, error.message);
+          this.logger.error(
+            `Failed to deliver order ${order.orderNumber}:`,
+            error.message,
+          );
         }
       } else {
-        this.logger.debug(`Cannot deliver order ${order.orderNumber}: insufficient stock`);
+        this.logger.debug(
+          `Cannot deliver order ${order.orderNumber}: insufficient stock`,
+        );
       }
     }
 
@@ -88,21 +93,25 @@ export class OrderDeliveryService {
         const availableAccounts = await tx.productAccount.findMany({
           where: {
             productId: item.productId,
-            status: 'AVAILABLE',
+            status: "AVAILABLE",
           },
-          orderBy: { createdAt: 'asc' },
+          orderBy: { createdAt: "asc" },
           take: item.quantity,
         });
 
         if (availableAccounts.length < item.quantity) {
-          throw new Error(`Insufficient accounts for product ${item.productId}`);
+          throw new Error(
+            `Insufficient accounts for product ${item.productId}`,
+          );
         }
 
         // Decrypt account credentials
-        const deliveredData = availableAccounts.map(account => ({
+        const deliveredData = availableAccounts.map((account) => ({
           username: this.cryptoService.decrypt(account.username),
           password: this.cryptoService.decrypt(account.password),
-          extraInfo: account.extraInfo ? this.cryptoService.decrypt(account.extraInfo) : null,
+          extraInfo: account.extraInfo
+            ? this.cryptoService.decrypt(account.extraInfo)
+            : null,
         }));
 
         // Update order item with delivered data
@@ -114,10 +123,10 @@ export class OrderDeliveryService {
         // Mark accounts as SOLD
         await tx.productAccount.updateMany({
           where: {
-            id: { in: availableAccounts.map(acc => acc.id) },
+            id: { in: availableAccounts.map((acc) => acc.id) },
           },
           data: {
-            status: 'SOLD',
+            status: "SOLD",
             soldAt: new Date(),
             orderId: order.id,
           },
@@ -146,11 +155,11 @@ export class OrderDeliveryService {
     // Send notification to user
     try {
       await this.notificationService.create(order.userId, {
-        titleVi: 'Đơn hàng đã được giao!',
-        titleEn: 'Order Delivered!',
+        titleVi: "Đơn hàng đã được giao!",
+        titleEn: "Order Delivered!",
         messageVi: `Đơn hàng #${order.orderNumber} đã được hoàn thành. Vui lòng kiểm tra tài khoản trong mục "Đơn hàng của tôi".`,
         messageEn: `Order #${order.orderNumber} has been completed. Please check your accounts in "My Orders".`,
-        type: 'ORDER_COMPLETED',
+        type: "ORDER_COMPLETED",
         data: { orderId: order.id, orderNumber: order.orderNumber },
       });
     } catch (err) {
@@ -176,7 +185,9 @@ export class OrderDeliveryService {
   /**
    * Deliver a single order by ID (Manual trigger by admin)
    */
-  async deliverSingleOrder(orderId: string): Promise<{ success: boolean; message: string; orderNumber?: string }> {
+  async deliverSingleOrder(
+    orderId: string,
+  ): Promise<{ success: boolean; message: string; orderNumber?: string }> {
     // Get order with items and products
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
@@ -186,8 +197,8 @@ export class OrderDeliveryService {
             product: {
               include: {
                 accounts: {
-                  where: { status: 'AVAILABLE' },
-                  orderBy: { createdAt: 'asc' },
+                  where: { status: "AVAILABLE" },
+                  orderBy: { createdAt: "asc" },
                   take: 100,
                 },
               },
@@ -198,21 +209,24 @@ export class OrderDeliveryService {
     });
 
     if (!order) {
-      return { success: false, message: 'Order not found' };
+      return { success: false, message: "Order not found" };
     }
 
     if (order.status !== OrderStatus.PAID) {
-      return { success: false, message: `Order is not in PAID status (current: ${order.status})` };
+      return {
+        success: false,
+        message: `Order is not in PAID status (current: ${order.status})`,
+      };
     }
 
     if (order.completedAt) {
-      return { success: false, message: 'Order has already been delivered' };
+      return { success: false, message: "Order has already been delivered" };
     }
 
     // Check stock availability
     if (!this.canDeliverOrder(order)) {
       const insufficientItems = order.items.filter(
-        (item: any) => item.product.accounts.length < item.quantity
+        (item: any) => item.product.accounts.length < item.quantity,
       );
       return {
         success: false,
@@ -224,11 +238,14 @@ export class OrderDeliveryService {
       await this.deliverOrder(order);
       return {
         success: true,
-        message: 'Order delivered successfully',
+        message: "Order delivered successfully",
         orderNumber: order.orderNumber,
       };
     } catch (error) {
-      this.logger.error(`Failed to deliver order ${order.orderNumber}:`, error.message);
+      this.logger.error(
+        `Failed to deliver order ${order.orderNumber}:`,
+        error.message,
+      );
       return { success: false, message: error.message };
     }
   }
@@ -270,7 +287,7 @@ export class OrderDeliveryService {
           data: {
             status: OrderStatus.CANCELLED,
             cancelledAt: new Date(),
-            adminNote: 'Auto-cancelled: Exceeded 7-day delivery timeout',
+            adminNote: "Auto-cancelled: Exceeded 7-day delivery timeout",
           },
         });
 
@@ -286,7 +303,7 @@ export class OrderDeliveryService {
         await tx.walletTransaction.create({
           data: {
             userId: order.userId,
-            type: 'REFUND',
+            type: "REFUND",
             amount: order.total,
             balanceBefore: order.user.walletBalance,
             balanceAfter: order.user.walletBalance.plus(order.total),

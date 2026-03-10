@@ -1,11 +1,18 @@
-import { Injectable, NotFoundException, BadRequestException, forwardRef, Inject, Logger } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service';
-import { PaymentsService } from '../payments/payments.service';
-import { PayOSService } from '../payments/services/payos.service';
-import { CreateDepositDto } from './dto/create-deposit.dto';
-import { CreateTransactionDto } from './dto/create-transaction.dto';
-import { WalletFilterDto } from './dto/wallet-filter.dto';
-import { WalletTransactionType } from '@prisma/client';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  forwardRef,
+  Inject,
+  Logger,
+} from "@nestjs/common";
+import { PrismaService } from "../../database/prisma.service";
+import { PaymentsService } from "../payments/payments.service";
+import { PayOSService } from "../payments/services/payos.service";
+import { CreateDepositDto } from "./dto/create-deposit.dto";
+import { CreateTransactionDto } from "./dto/create-transaction.dto";
+import { WalletFilterDto } from "./dto/wallet-filter.dto";
+import { WalletTransactionType } from "@prisma/client";
 
 @Injectable()
 export class WalletService {
@@ -17,7 +24,7 @@ export class WalletService {
     private paymentsService: PaymentsService,
     @Inject(forwardRef(() => PayOSService))
     private payosService: PayOSService,
-  ) { }
+  ) {}
 
   async getWalletBalance(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -34,7 +41,7 @@ export class WalletService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException("User not found");
     }
 
     // Calculate withdrawable amount (50% of balance)
@@ -71,7 +78,7 @@ export class WalletService {
       this.prisma.walletTransaction.findMany({
         where,
         orderBy: {
-          createdAt: filters.sortOrder || 'desc',
+          createdAt: filters.sortOrder || "desc",
         },
         skip: filters.skip,
         take: filters.take,
@@ -81,7 +88,7 @@ export class WalletService {
 
     // Calculate balance at each transaction (simplified)
     let runningBalance = 0;
-    const transactionsWithBalance = transactions.map(tx => {
+    const transactionsWithBalance = transactions.map((tx) => {
       runningBalance += Number(tx.amount);
       return {
         ...tx,
@@ -117,9 +124,10 @@ export class WalletService {
     // ATOMIC WALLET TRANSACTION - prevents race condition
     // Pattern: atomic increment/decrement → fetch balance → record
     // =============================================
-    const amount = dto.type === 'PURCHASE' || dto.type === 'WITHDRAW'
-      ? -Math.abs(dto.amount)
-      : Math.abs(dto.amount);
+    const amount =
+      dto.type === "PURCHASE" || dto.type === "WITHDRAW"
+        ? -Math.abs(dto.amount)
+        : Math.abs(dto.amount);
     const absAmount = Math.abs(dto.amount);
     const isDeduction = amount < 0;
 
@@ -137,9 +145,12 @@ export class WalletService {
 
         if (result.count === 0) {
           // Could be: user not found OR insufficient balance
-          const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
-          if (!user) throw new NotFoundException('User not found');
-          throw new BadRequestException('Insufficient wallet balance');
+          const user = await tx.user.findUnique({
+            where: { id: userId },
+            select: { id: true },
+          });
+          if (!user) throw new NotFoundException("User not found");
+          throw new BadRequestException("Insufficient wallet balance");
         }
       } else {
         // For DEPOSIT/REFUND: atomic increment (always safe)
@@ -149,7 +160,7 @@ export class WalletService {
             data: { walletBalance: { increment: absAmount } },
           });
         } catch (e: any) {
-          if (e.code === 'P2025') throw new NotFoundException('User not found');
+          if (e.code === "P2025") throw new NotFoundException("User not found");
           throw e;
         }
       }
@@ -180,18 +191,28 @@ export class WalletService {
     });
   }
 
-  async refundToWallet(userId: string, amount: number, orderId: string, note?: string) {
+  async refundToWallet(
+    userId: string,
+    amount: number,
+    orderId: string,
+    note?: string,
+  ) {
     return this.createTransaction(userId, {
-      type: 'REFUND',
+      type: "REFUND",
       amount,
       orderId,
       note: note || `Refund for order ${orderId}`,
     });
   }
 
-  async deductFromWallet(userId: string, amount: number, orderId: string, note?: string) {
+  async deductFromWallet(
+    userId: string,
+    amount: number,
+    orderId: string,
+    note?: string,
+  ) {
     return this.createTransaction(userId, {
-      type: 'PURCHASE',
+      type: "PURCHASE",
       amount,
       orderId,
       note: note || `Payment for order ${orderId}`,
@@ -200,7 +221,7 @@ export class WalletService {
 
   async addToWallet(userId: string, amount: number, note?: string) {
     return this.createTransaction(userId, {
-      type: 'DEPOSIT',
+      type: "DEPOSIT",
       amount,
       note,
     });
@@ -208,7 +229,7 @@ export class WalletService {
 
   async processWithdrawal(userId: string, amount: number, withdrawId: string) {
     return this.createTransaction(userId, {
-      type: 'WITHDRAW',
+      type: "WITHDRAW",
       amount,
       withdrawId,
       note: `Withdrawal request ${withdrawId}`,
@@ -233,7 +254,7 @@ export class WalletService {
 
       // 2. Aggregate by type (1 query thay vì fetch tất cả)
       this.prisma.walletTransaction.groupBy({
-        by: ['type'],
+        by: ["type"],
         where: { userId },
         _sum: { amount: true },
       }),
@@ -248,20 +269,20 @@ export class WalletService {
     ]);
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException("User not found");
     }
 
     // Parse aggregate results
     const statsMap = new Map(
-      aggregateStats.map(s => [s.type, Number(s._sum.amount) || 0])
+      aggregateStats.map((s) => [s.type, Number(s._sum.amount) || 0]),
     );
 
     return {
       currentBalance: Number(user.walletBalance),
-      totalDeposits: statsMap.get('DEPOSIT') || 0,
-      totalPurchases: Math.abs(statsMap.get('PURCHASE') || 0),
-      totalRefunds: statsMap.get('REFUND') || 0,
-      totalWithdrawals: Math.abs(statsMap.get('WITHDRAW') || 0),
+      totalDeposits: statsMap.get("DEPOSIT") || 0,
+      totalPurchases: Math.abs(statsMap.get("PURCHASE") || 0),
+      totalRefunds: statsMap.get("REFUND") || 0,
+      totalWithdrawals: Math.abs(statsMap.get("WITHDRAW") || 0),
       recentTransactions: recentCount,
       memberSince: user.createdAt,
     };
@@ -277,10 +298,10 @@ export class WalletService {
       where: {
         userId,
         orderId: null, // Deposits have no orderId
-        status: 'PENDING',
+        status: "PENDING",
         createdAt: { gte: thirtyMinAgo }, // Only show last 30 min
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       select: {
         id: true,
         amount: true,
@@ -292,7 +313,7 @@ export class WalletService {
       },
     });
 
-    return deposits.map(d => ({
+    return deposits.map((d) => ({
       ...d,
       amount: Number(d.amount),
     }));
@@ -305,18 +326,18 @@ export class WalletService {
         id: paymentId,
         userId,
         orderId: null,
-        status: 'PENDING',
+        status: "PENDING",
       },
     });
 
     if (!payment) {
-      throw new NotFoundException('Pending deposit not found');
+      throw new NotFoundException("Pending deposit not found");
     }
 
     // Mark as FAILED in DB first
     await this.prisma.payment.update({
       where: { id: paymentId },
-      data: { status: 'FAILED' },
+      data: { status: "FAILED" },
     });
 
     // Also cancel on PayOS so the QR/checkout link is invalidated (best-effort)
@@ -324,11 +345,13 @@ export class WalletService {
       try {
         await this.payosService.cancelPaymentLink(payment.payosOrderCode);
       } catch (e) {
-        this.logger.warn(`Failed to cancel PayOS link for ${payment.payosOrderCode}: ${e.message}`);
+        this.logger.warn(
+          `Failed to cancel PayOS link for ${payment.payosOrderCode}: ${e.message}`,
+        );
         // Don't fail the request - DB is already updated
       }
     }
 
-    return { success: true, message: 'Deposit cancelled' };
+    return { success: true, message: "Deposit cancelled" };
   }
 }

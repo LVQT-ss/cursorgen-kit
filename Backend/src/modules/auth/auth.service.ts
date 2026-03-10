@@ -1,14 +1,19 @@
-import { Injectable, UnauthorizedException, ConflictException, Logger } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { PrismaService } from '../../database/prisma.service';
-import { CryptoService } from '../../common/crypto/crypto.service';
-import { ConfigService } from '@nestjs/config';
-import { User, UserRole, UserStatus } from '@prisma/client';
-import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
-import { RefreshTokenDto } from './dto/refresh-token.dto';
-import { GoogleLoginDto } from './dto/google-login.dto';
-import { OAuth2Client } from 'google-auth-library';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  Logger,
+} from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { PrismaService } from "../../database/prisma.service";
+import { CryptoService } from "../../common/crypto/crypto.service";
+import { ConfigService } from "@nestjs/config";
+import { User, UserRole, UserStatus } from "@prisma/client";
+import { RegisterDto } from "./dto/register.dto";
+import { LoginDto } from "./dto/login.dto";
+import { RefreshTokenDto } from "./dto/refresh-token.dto";
+import { GoogleLoginDto } from "./dto/google-login.dto";
+import { OAuth2Client } from "google-auth-library";
 
 @Injectable()
 export class AuthService {
@@ -23,7 +28,7 @@ export class AuthService {
   ) {
     // Initialize Google OAuth client
     this.googleClient = new OAuth2Client(
-      this.configService.get('GOOGLE_CLIENT_ID'),
+      this.configService.get("GOOGLE_CLIENT_ID"),
     );
   }
 
@@ -34,7 +39,7 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new ConflictException('Email already exists');
+      throw new ConflictException("Email already exists");
     }
 
     // Hash password
@@ -47,10 +52,10 @@ export class AuthService {
         passwordHash,
         fullName: dto.fullName,
         phone: dto.phone,
-        preferredLanguage: dto.preferredLanguage || 'VI',
+        preferredLanguage: dto.preferredLanguage || "VI",
         role: UserRole.CUSTOMER,
         status: UserStatus.ACTIVE,
-        provider: 'LOCAL',
+        provider: "LOCAL",
       },
     });
 
@@ -73,12 +78,14 @@ export class AuthService {
     });
 
     if (!user || user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException("Invalid credentials");
     }
 
     // Google-only users cannot login with password
     if (!user.passwordHash) {
-      throw new UnauthorizedException('This account uses Google login. Please sign in with Google.');
+      throw new UnauthorizedException(
+        "This account uses Google login. Please sign in with Google.",
+      );
     }
 
     // Verify password
@@ -88,7 +95,7 @@ export class AuthService {
     );
 
     if (!isValidPassword) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException("Invalid credentials");
     }
 
     // Generate tokens
@@ -118,12 +125,12 @@ export class AuthService {
       // 1. Verify Google id_token
       const ticket = await this.googleClient.verifyIdToken({
         idToken: dto.credential,
-        audience: this.configService.get('GOOGLE_CLIENT_ID'),
+        audience: this.configService.get("GOOGLE_CLIENT_ID"),
       });
 
       const payload = ticket.getPayload();
       if (!payload || !payload.email) {
-        throw new UnauthorizedException('Invalid Google token');
+        throw new UnauthorizedException("Invalid Google token");
       }
 
       const { email, sub: googleId, name, picture } = payload;
@@ -131,10 +138,7 @@ export class AuthService {
       // 2. Find existing user by googleId OR email
       let user = await this.prisma.user.findFirst({
         where: {
-          OR: [
-            { googleId },
-            { email },
-          ],
+          OR: [{ googleId }, { email }],
         },
       });
 
@@ -146,7 +150,7 @@ export class AuthService {
             data: {
               googleId,
               avatar: user.avatar || picture,
-              provider: user.provider === 'LOCAL' ? 'LOCAL' : 'GOOGLE',
+              provider: user.provider === "LOCAL" ? "LOCAL" : "GOOGLE",
             },
           });
           this.logger.log(`Linked Google account to existing user: ${email}`);
@@ -154,7 +158,7 @@ export class AuthService {
 
         // Check if user is active
         if (user.status !== UserStatus.ACTIVE) {
-          throw new UnauthorizedException('Account is disabled');
+          throw new UnauthorizedException("Account is disabled");
         }
       } else {
         // 3b. New user - create account without password
@@ -162,12 +166,12 @@ export class AuthService {
           data: {
             email,
             googleId,
-            fullName: name || email.split('@')[0],
+            fullName: name || email.split("@")[0],
             avatar: picture,
-            provider: 'GOOGLE',
+            provider: "GOOGLE",
             role: UserRole.CUSTOMER,
             status: UserStatus.ACTIVE,
-            preferredLanguage: 'VI',
+            preferredLanguage: "VI",
           },
         });
         this.logger.log(`Created new Google user: ${email}`);
@@ -189,8 +193,8 @@ export class AuthService {
       };
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
-      this.logger.error('Google login failed:', error.message);
-      throw new UnauthorizedException('Google authentication failed');
+      this.logger.error("Google login failed:", error.message);
+      throw new UnauthorizedException("Google authentication failed");
     }
   }
 
@@ -202,7 +206,7 @@ export class AuthService {
     });
 
     if (!storedToken || storedToken.expiresAt < new Date()) {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException("Invalid refresh token");
     }
 
     // Delete old refresh token (rotate)
@@ -239,7 +243,7 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException("User not found");
     }
 
     return this.sanitizeUser(user);
@@ -253,12 +257,12 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload, {
-      expiresIn: this.configService.get('jwt.accessExpiry'),
+      expiresIn: this.configService.get("jwt.accessExpiry"),
     });
 
     const refreshToken = this.jwtService.sign(
-      { sub: user.id, type: 'refresh' },
-      { expiresIn: this.configService.get('jwt.refreshExpiry') },
+      { sub: user.id, type: "refresh" },
+      { expiresIn: this.configService.get("jwt.refreshExpiry") },
     );
 
     return { accessToken, refreshToken };

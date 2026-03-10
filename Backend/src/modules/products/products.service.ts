@@ -1,15 +1,21 @@
-import { Injectable, NotFoundException, ConflictException, Inject, forwardRef } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service';
-import { CryptoService } from '../../common/crypto/crypto.service';
-import { CreateProductDto } from './dto/create-product.dto';
-import { CreateProductWithPlansDto } from './dto/create-product-with-plans.dto';
-import { UpdateProductDto } from './dto/update-product.dto';
-import { ImportAccountsDto } from './dto/import-accounts.dto';
-import { ProductFilterDto } from './dto/product-filter.dto';
-import { ProductStatus } from '@prisma/client';
-import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { Cache } from 'cache-manager';
-import { OrderDeliveryService } from '../orders/order-delivery.service';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
+import { PrismaService } from "../../database/prisma.service";
+import { CryptoService } from "../../common/crypto/crypto.service";
+import { CreateProductDto } from "./dto/create-product.dto";
+import { CreateProductWithPlansDto } from "./dto/create-product-with-plans.dto";
+import { UpdateProductDto } from "./dto/update-product.dto";
+import { ImportAccountsDto } from "./dto/import-accounts.dto";
+import { ProductFilterDto } from "./dto/product-filter.dto";
+import { ProductStatus } from "@prisma/client";
+import { CACHE_MANAGER } from "@nestjs/cache-manager";
+import { Cache } from "cache-manager";
+import { OrderDeliveryService } from "../orders/order-delivery.service";
 
 @Injectable()
 export class ProductsService {
@@ -19,7 +25,7 @@ export class ProductsService {
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
     @Inject(forwardRef(() => OrderDeliveryService))
     private orderDeliveryService: OrderDeliveryService,
-  ) { }
+  ) {}
 
   async create(dto: CreateProductDto) {
     // Generate slugs
@@ -29,15 +35,12 @@ export class ProductsService {
     // Check if slugs exist
     const existingSlug = await this.prisma.product.findFirst({
       where: {
-        OR: [
-          { slugVi },
-          { slugEn },
-        ],
+        OR: [{ slugVi }, { slugEn }],
       },
     });
 
     if (existingSlug) {
-      throw new ConflictException('Product slug already exists');
+      throw new ConflictException("Product slug already exists");
     }
 
     // Check category exists
@@ -46,7 +49,7 @@ export class ProductsService {
     });
 
     if (!category) {
-      throw new NotFoundException('Category not found');
+      throw new NotFoundException("Category not found");
     }
 
     // Check parent product exists if provided
@@ -56,7 +59,7 @@ export class ProductsService {
       });
 
       if (!parentProduct) {
-        throw new NotFoundException('Parent product not found');
+        throw new NotFoundException("Parent product not found");
       }
     }
 
@@ -91,7 +94,9 @@ export class ProductsService {
         planNameVi: dto.planNameVi,
         planNameEn: dto.planNameEn,
         planPrice: dto.planPrice,
-        parent: dto.parentProductId ? { connect: { id: dto.parentProductId } } : undefined,
+        parent: dto.parentProductId
+          ? { connect: { id: dto.parentProductId } }
+          : undefined,
         status: ProductStatus.ACTIVE,
         category: {
           connect: { id: dto.categoryId },
@@ -167,7 +172,10 @@ export class ProductsService {
         where: { parentId: filters.categoryId },
         select: { id: true },
       });
-      const categoryIds = [filters.categoryId, ...childCategories.map(c => c.id)];
+      const categoryIds = [
+        filters.categoryId,
+        ...childCategories.map((c) => c.id),
+      ];
       where.categoryId = { in: categoryIds };
     }
 
@@ -200,9 +208,9 @@ export class ProductsService {
 
     if (filters.search) {
       where.OR = [
-        { nameVi: { contains: filters.search, mode: 'insensitive' } },
-        { nameEn: { contains: filters.search, mode: 'insensitive' } },
-        { sku: { contains: filters.search, mode: 'insensitive' } },
+        { nameVi: { contains: filters.search, mode: "insensitive" } },
+        { nameEn: { contains: filters.search, mode: "insensitive" } },
+        { sku: { contains: filters.search, mode: "insensitive" } },
       ];
     }
 
@@ -256,44 +264,48 @@ export class ProductsService {
               planNameEn: true,
               status: true,
               _count: {
-                select: { orderItems: true }
-              }
+                select: { orderItems: true },
+              },
             },
-            orderBy: { price: 'asc' }
+            orderBy: { price: "asc" },
           },
         },
         skip: filters.skip,
         take: filters.take,
         orderBy: {
-          [filters.sortBy || 'createdAt']: filters.sortOrder || 'desc',
+          [filters.sortBy || "createdAt"]: filters.sortOrder || "desc",
         },
       }),
       this.prisma.product.count({ where }),
     ]);
 
     // Batch fetch average ratings for all products in this page
-    const productIds = products.map(p => p.id);
-    const ratingAggregates = productIds.length > 0
-      ? await this.prisma.productComment.groupBy({
-        by: ['productId'],
-        where: {
-          productId: { in: productIds },
-          rating: { not: null },
-          isApproved: true,
-        },
-        _avg: { rating: true },
-        _count: { rating: true },
-      })
-      : [];
+    const productIds = products.map((p) => p.id);
+    const ratingAggregates =
+      productIds.length > 0
+        ? await this.prisma.productComment.groupBy({
+            by: ["productId"],
+            where: {
+              productId: { in: productIds },
+              rating: { not: null },
+              isApproved: true,
+            },
+            _avg: { rating: true },
+            _count: { rating: true },
+          })
+        : [];
 
     const ratingMap = new Map(
-      ratingAggregates.map(r => [r.productId, {
-        averageRating: Math.round((r._avg.rating || 0) * 10) / 10,
-        totalRatings: r._count.rating,
-      }])
+      ratingAggregates.map((r) => [
+        r.productId,
+        {
+          averageRating: Math.round((r._avg.rating || 0) * 10) / 10,
+          totalRatings: r._count.rating,
+        },
+      ]),
     );
 
-    const enrichedProducts = products.map(p => ({
+    const enrichedProducts = products.map((p) => ({
       ...p,
       averageRating: ratingMap.get(p.id)?.averageRating || 0,
       totalRatings: ratingMap.get(p.id)?.totalRatings || 0,
@@ -325,7 +337,7 @@ export class ProductsService {
       include: {
         category: true,
         accounts: {
-          where: { status: 'AVAILABLE' },
+          where: { status: "AVAILABLE" },
           select: {
             id: true,
             status: true,
@@ -342,7 +354,7 @@ export class ProductsService {
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException("Product not found");
     }
 
     await this.cacheManager.set(cacheKey, product, 5 * 60 * 1000); // 5 minutes
@@ -351,20 +363,17 @@ export class ProductsService {
 
   async findBySlug(slug: string) {
     const cacheKey = `products:slug:v2:${slug}`;
-    const cachedProduct = await this.cacheManager.get(cacheKey) as any;
+    const cachedProduct = (await this.cacheManager.get(cacheKey)) as any;
 
     if (cachedProduct) {
       // Increment view count via Redis (non-blocking, no DB write per view)
-      this.incrementViewCount(cachedProduct.id).catch(() => { });
+      this.incrementViewCount(cachedProduct.id).catch(() => {});
       return cachedProduct;
     }
 
     const product = await this.prisma.product.findFirst({
       where: {
-        OR: [
-          { slugVi: slug },
-          { slugEn: slug },
-        ],
+        OR: [{ slugVi: slug }, { slugEn: slug }],
         status: ProductStatus.ACTIVE,
       },
       include: {
@@ -388,7 +397,7 @@ export class ProductsService {
           },
         },
         accounts: {
-          where: { status: 'AVAILABLE' },
+          where: { status: "AVAILABLE" },
           select: {
             id: true,
             status: true,
@@ -396,8 +405,8 @@ export class ProductsService {
           },
         },
         children: {
-          where: { status: 'ACTIVE' },
-          orderBy: { price: 'asc' },
+          where: { status: "ACTIVE" },
+          orderBy: { price: "asc" },
           select: {
             id: true,
             sku: true,
@@ -415,7 +424,7 @@ export class ProductsService {
             type: true,
             categoryId: true,
             createdAt: true,
-          }
+          },
         },
         _count: {
           select: {
@@ -427,11 +436,11 @@ export class ProductsService {
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException("Product not found");
     }
 
     // Increment view count via Redis (non-blocking)
-    this.incrementViewCount(product.id).catch(() => { });
+    this.incrementViewCount(product.id).catch(() => {});
 
     // ─── Sibling Variants (same base product name, different duration/plan) ───
     const siblingVariants = await this.findSiblingVariants(product);
@@ -443,13 +452,13 @@ export class ProductsService {
         id: { not: product.id },
         // Exclude sibling variants from related products to avoid duplication
         ...(siblingVariants.length > 0
-          ? { id: { notIn: [product.id, ...siblingVariants.map(s => s.id)] } }
+          ? { id: { notIn: [product.id, ...siblingVariants.map((s) => s.id)] } }
           : { id: { not: product.id } }),
         parentProductId: null,
         status: ProductStatus.ACTIVE,
       },
       take: 4,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       select: {
         id: true,
         slugVi: true,
@@ -463,7 +472,13 @@ export class ProductsService {
         viewCount: true,
         soldCount: true,
         category: {
-          select: { id: true, nameVi: true, nameEn: true, slugVi: true, slugEn: true },
+          select: {
+            id: true,
+            nameVi: true,
+            nameEn: true,
+            slugVi: true,
+            slugEn: true,
+          },
         },
       },
     });
@@ -485,17 +500,14 @@ export class ProductsService {
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException("Product not found");
     }
 
     const parentId = product.parentProductId || productId;
 
     const variants = await this.prisma.product.findMany({
       where: {
-        OR: [
-          { id: parentId },
-          { parentProductId: parentId },
-        ],
+        OR: [{ id: parentId }, { parentProductId: parentId }],
       },
       select: {
         id: true,
@@ -519,7 +531,7 @@ export class ProductsService {
     const updateData: any = { ...dto };
 
     // Remove categoryId if empty string or undefined (prevents FK violation)
-    if (!updateData.categoryId || updateData.categoryId === '') {
+    if (!updateData.categoryId || updateData.categoryId === "") {
       delete updateData.categoryId;
     }
 
@@ -544,7 +556,7 @@ export class ProductsService {
       });
 
       if (existingSlug) {
-        throw new ConflictException('Product slug already exists');
+        throw new ConflictException("Product slug already exists");
       }
     }
 
@@ -569,12 +581,14 @@ export class ProductsService {
   async importAccounts(productId: string, dto: ImportAccountsDto) {
     const product = await this.findOne(productId);
 
-    const encryptedAccounts = dto.accounts.map(account => ({
+    const encryptedAccounts = dto.accounts.map((account) => ({
       productId,
       username: this.cryptoService.encrypt(account.username),
       password: this.cryptoService.encrypt(account.password),
-      extraInfo: account.extraInfo ? this.cryptoService.encrypt(account.extraInfo) : null,
-      status: 'AVAILABLE' as const,
+      extraInfo: account.extraInfo
+        ? this.cryptoService.encrypt(account.extraInfo)
+        : null,
+      status: "AVAILABLE" as const,
     }));
 
     // Import accounts
@@ -595,18 +609,24 @@ export class ProductsService {
     await this.cacheManager.del(`products:one:${productId}`);
 
     // Auto-trigger delivery for pending orders (async, don't wait)
-    this.orderDeliveryService.deliverPendingOrders().then(result => {
-      if (result.delivered.length > 0) {
-        console.log(`[Import] Auto-delivered ${result.delivered.length} orders after import`);
-      }
-    }).catch(err => {
-      console.error('[Import] Auto-delivery failed:', err.message);
-    });
+    this.orderDeliveryService
+      .deliverPendingOrders()
+      .then((result) => {
+        if (result.delivered.length > 0) {
+          console.log(
+            `[Import] Auto-delivered ${result.delivered.length} orders after import`,
+          );
+        }
+      })
+      .catch((err) => {
+        console.error("[Import] Auto-delivery failed:", err.message);
+      });
 
     return {
       imported: dto.accounts.length,
       productId,
-      message: 'Accounts imported successfully. Pending orders are being processed.',
+      message:
+        "Accounts imported successfully. Pending orders are being processed.",
     };
   }
 
@@ -615,11 +635,11 @@ export class ProductsService {
 
     // Check if has accounts
     if ((product as any)._count.accounts > 0) {
-      throw new ConflictException('Cannot delete product with accounts');
+      throw new ConflictException("Cannot delete product with accounts");
     }
 
     if ((product as any)._count.orderItems > 0) {
-      throw new ConflictException('Cannot delete product with orders');
+      throw new ConflictException("Cannot delete product with orders");
     }
 
     await this.prisma.product.delete({
@@ -649,22 +669,24 @@ export class ProductsService {
 
     // Sync to DB every 10 views to avoid frequent writes
     if (newCount % 10 === 0) {
-      this.prisma.product.update({
-        where: { id: productId },
-        data: { viewCount: { increment: 10 } },
-      }).catch(() => { }); // Fire and forget
+      this.prisma.product
+        .update({
+          where: { id: productId },
+          data: { viewCount: { increment: 10 } },
+        })
+        .catch(() => {}); // Fire and forget
     }
   }
 
   private generateSlug(name: string): string {
     return name
       .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9\s-]/g, '')
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s-]/g, "")
       .trim()
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-');
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
   }
 
   private generateSku(name: string): string {
@@ -679,7 +701,9 @@ export class ProductsService {
    * Also handles prefix variations: "Nâng cấp Figma Edu 1 năm" ↔ "Tài khoản Figma Edu 1 năm"
    */
   private async findSiblingVariants(product: any) {
-    const baseName = this.extractBaseName(product.nameVi || product.nameEn || '');
+    const baseName = this.extractBaseName(
+      product.nameVi || product.nameEn || "",
+    );
     if (!baseName || baseName.length < 3) return [];
 
     // Use 'contains' to find products sharing the base name regardless of prefix
@@ -690,11 +714,11 @@ export class ProductsService {
         parentProductId: null,
         status: ProductStatus.ACTIVE,
         OR: [
-          { nameVi: { contains: baseName, mode: 'insensitive' } },
-          { nameEn: { contains: baseName, mode: 'insensitive' } },
+          { nameVi: { contains: baseName, mode: "insensitive" } },
+          { nameEn: { contains: baseName, mode: "insensitive" } },
         ],
       },
-      orderBy: { price: 'asc' },
+      orderBy: { price: "asc" },
       select: {
         id: true,
         slugVi: true,
@@ -712,8 +736,8 @@ export class ProductsService {
     });
 
     // Filter: only keep candidates whose own base name matches exactly
-    return candidates.filter(c => {
-      const cBase = this.extractBaseName(c.nameVi || c.nameEn || '');
+    return candidates.filter((c) => {
+      const cBase = this.extractBaseName(c.nameVi || c.nameEn || "");
       return cBase === baseName;
     });
   }
@@ -727,27 +751,29 @@ export class ProductsService {
    * "Adobe CC Full App 100GB 1 tháng (Code)" → "Adobe CC Full App 100GB"
    */
   private extractBaseName(name: string): string {
-    return name
-      // Remove parenthetical suffixes like "(Code)", "(gia hạn)", "(First Time)", "(đăng ký lần đầu)"
-      .replace(/\s*\([^)]*\)\s*$/g, '')
-      // Remove common Vietnamese prefixes: "Nâng cấp", "Tài khoản"
-      .replace(/^(Nâng cấp|Tài khoản)\s+/i, '')
-      // Remove common English prefixes: "Upgrade", "Account"
-      .replace(/^(Upgrade|Account)\s+/i, '')
-      // Remove Vietnamese duration suffixes: "1 tháng", "28 ngày", "1 năm"
-      .replace(/\s+\d+\s*(ngày|tháng|năm|thang|nam|ngay)\b.*$/i, '')
-      // Remove "vĩnh viễn" / "vinh vien"
-      .replace(/\s+v[iĩ]nh vi[eễ]n\b.*$/i, '')
-      // Remove English duration suffixes: "7 Days", "1 Month", "1 Year"
-      .replace(/\s+\d+\s*(days?|months?|years?|mo)\b.*$/i, '')
-      .replace(/\s+lifetime\b.*$/i, '')
-      // Remove trailing "- Dùng chung/riêng" or "- Shared/Private"
-      .replace(/\s*-\s*(Dùng chung|Dùng riêng|Shared|Private)\s*$/i, '')
-      // Remove trailing "chính chủ"
-      .replace(/\s+chính chủ\s*$/i, '')
-      // Remove trailing dashes and whitespace
-      .replace(/[\s-]+$/, '')
-      .trim();
+    return (
+      name
+        // Remove parenthetical suffixes like "(Code)", "(gia hạn)", "(First Time)", "(đăng ký lần đầu)"
+        .replace(/\s*\([^)]*\)\s*$/g, "")
+        // Remove common Vietnamese prefixes: "Nâng cấp", "Tài khoản"
+        .replace(/^(Nâng cấp|Tài khoản)\s+/i, "")
+        // Remove common English prefixes: "Upgrade", "Account"
+        .replace(/^(Upgrade|Account)\s+/i, "")
+        // Remove Vietnamese duration suffixes: "1 tháng", "28 ngày", "1 năm"
+        .replace(/\s+\d+\s*(ngày|tháng|năm|thang|nam|ngay)\b.*$/i, "")
+        // Remove "vĩnh viễn" / "vinh vien"
+        .replace(/\s+v[iĩ]nh vi[eễ]n\b.*$/i, "")
+        // Remove English duration suffixes: "7 Days", "1 Month", "1 Year"
+        .replace(/\s+\d+\s*(days?|months?|years?|mo)\b.*$/i, "")
+        .replace(/\s+lifetime\b.*$/i, "")
+        // Remove trailing "- Dùng chung/riêng" or "- Shared/Private"
+        .replace(/\s*-\s*(Dùng chung|Dùng riêng|Shared|Private)\s*$/i, "")
+        // Remove trailing "chính chủ"
+        .replace(/\s+chính chủ\s*$/i, "")
+        // Remove trailing dashes and whitespace
+        .replace(/[\s-]+$/, "")
+        .trim()
+    );
   }
 
   // ============================================
@@ -762,7 +788,7 @@ export class ProductsService {
     const [totalAccounts, statusCounts, productStats] = await Promise.all([
       this.prisma.productAccount.count(),
       this.prisma.productAccount.groupBy({
-        by: ['status'],
+        by: ["status"],
         _count: { id: true },
       }),
       this.prisma.product.findMany({
@@ -785,55 +811,60 @@ export class ProductsService {
             select: {
               orderItems: {
                 where: {
-                  order: { status: 'PAID' }, // Pending delivery
+                  order: { status: "PAID" }, // Pending delivery
                 },
               },
             },
           },
         },
-        orderBy: { stockCount: 'desc' },
+        orderBy: { stockCount: "desc" },
       }),
     ]);
 
     // Count pending orders by product
     const pendingOrdersByProduct = await this.prisma.orderItem.groupBy({
-      by: ['productId'],
+      by: ["productId"],
       where: {
-        order: { status: 'PAID' },
+        order: { status: "PAID" },
       },
       _sum: { quantity: true },
     });
 
     const pendingMap = new Map(
-      pendingOrdersByProduct.map(p => [p.productId, p._sum.quantity || 0])
+      pendingOrdersByProduct.map((p) => [p.productId, p._sum.quantity || 0]),
     );
 
     // Process stats
     const statsMap = new Map<string, number>();
-    statusCounts.forEach(s => statsMap.set(s.status, s._count.id));
+    statusCounts.forEach((s) => statsMap.set(s.status, s._count.id));
 
     const result = {
       totalAccounts,
-      availableAccounts: statsMap.get('AVAILABLE') || 0,
-      soldAccounts: statsMap.get('SOLD') || 0,
-      reservedAccounts: statsMap.get('RESERVED') || 0,
-      productStats: productStats.map(product => {
+      availableAccounts: statsMap.get("AVAILABLE") || 0,
+      soldAccounts: statsMap.get("SOLD") || 0,
+      reservedAccounts: statsMap.get("RESERVED") || 0,
+      productStats: productStats.map((product) => {
         const accounts = product.accounts || [];
-        const available = accounts.filter(a => a.status === 'AVAILABLE').length;
-        const sold = accounts.filter(a => a.status === 'SOLD').length;
-        const reserved = accounts.filter(a => a.status === 'RESERVED').length;
+        const available = accounts.filter(
+          (a) => a.status === "AVAILABLE",
+        ).length;
+        const sold = accounts.filter((a) => a.status === "SOLD").length;
+        const reserved = accounts.filter((a) => a.status === "RESERVED").length;
 
         return {
           productId: product.id,
           productName: product.nameVi,
           productSku: product.sku,
-          categoryName: product.category?.nameVi || 'Unknown',
+          categoryName: product.category?.nameVi || "Unknown",
           available,
           sold,
           reserved,
           total: accounts.length,
           pendingOrders: pendingMap.get(product.id) || 0,
-          stockShortage: Math.max(0, (pendingMap.get(product.id) || 0) - available),
+          stockShortage: Math.max(
+            0,
+            (pendingMap.get(product.id) || 0) - available,
+          ),
         };
       }),
     };
@@ -880,7 +911,7 @@ export class ProductsService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         skip,
         take: limit,
       }),
@@ -899,26 +930,27 @@ export class ProductsService {
     ]);
 
     // Decrypt credentials for admin view
-    const decryptedAccounts = accounts.map(account => {
-      let decryptedUsername = '';
-      let decryptedPassword = '';
-      let decryptedExtraInfo = '';
+    const decryptedAccounts = accounts.map((account) => {
+      let decryptedUsername = "";
+      let decryptedPassword = "";
+      let decryptedExtraInfo = "";
 
       try {
         // Check if data looks encrypted (has iv:ciphertext format)
-        const isEncrypted = (str: string) => str && str.includes(':') && str.split(':')[0].length === 32;
+        const isEncrypted = (str: string) =>
+          str && str.includes(":") && str.split(":")[0].length === 32;
 
         if (isEncrypted(account.username)) {
           decryptedUsername = this.cryptoService.decrypt(account.username);
         } else {
           // Fallback: data is plaintext (from old import or seed)
-          decryptedUsername = account.username || '';
+          decryptedUsername = account.username || "";
         }
 
         if (isEncrypted(account.password)) {
           decryptedPassword = this.cryptoService.decrypt(account.password);
         } else {
-          decryptedPassword = account.password || '';
+          decryptedPassword = account.password || "";
         }
 
         if (account.extraInfo) {
@@ -931,9 +963,9 @@ export class ProductsService {
       } catch (err: any) {
         console.error(`[Decrypt Error] Account ${account.id}:`, err.message);
         // Fallback to raw values if decrypt fails
-        decryptedUsername = account.username || '[Error]';
-        decryptedPassword = account.password || '[Error]';
-        decryptedExtraInfo = account.extraInfo || '';
+        decryptedUsername = account.username || "[Error]";
+        decryptedPassword = account.password || "[Error]";
+        decryptedExtraInfo = account.extraInfo || "";
       }
 
       return {
@@ -956,10 +988,13 @@ export class ProductsService {
     let filteredAccounts = decryptedAccounts;
     if (search) {
       const searchLower = search.toLowerCase();
-      filteredAccounts = decryptedAccounts.filter(acc =>
-        acc.username.toLowerCase().includes(searchLower) ||
-        (acc.buyerEmail && acc.buyerEmail.toLowerCase().includes(searchLower)) ||
-        (acc.orderNumber && acc.orderNumber.toLowerCase().includes(searchLower))
+      filteredAccounts = decryptedAccounts.filter(
+        (acc) =>
+          acc.username.toLowerCase().includes(searchLower) ||
+          (acc.buyerEmail &&
+            acc.buyerEmail.toLowerCase().includes(searchLower)) ||
+          (acc.orderNumber &&
+            acc.orderNumber.toLowerCase().includes(searchLower)),
       );
     }
 
@@ -970,7 +1005,9 @@ export class ProductsService {
         page,
         limit,
         total: search ? filteredAccounts.length : total,
-        totalPages: Math.ceil((search ? filteredAccounts.length : total) / limit),
+        totalPages: Math.ceil(
+          (search ? filteredAccounts.length : total) / limit,
+        ),
       },
     };
   }
@@ -993,7 +1030,7 @@ export class ProductsService {
           select: { nameVi: true },
         },
       },
-      orderBy: { stockCount: 'asc' },
+      orderBy: { stockCount: "asc" },
     });
 
     return products;

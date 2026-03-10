@@ -1,25 +1,27 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const envSchema = z.object({
   // Application
-  NODE_ENV: z.enum(['development', 'staging', 'production', 'test']).default('development'),
+  NODE_ENV: z
+    .enum(["development", "staging", "production", "test"])
+    .default("development"),
   PORT: z.coerce.number().default(3001),
-  API_PREFIX: z.string().default('api/v1'),
+  API_PREFIX: z.string().default("api/v1"),
 
   // Database
   DATABASE_URL: z.string().url(),
 
   // Redis
-  REDIS_HOST: z.string().default('localhost'),
+  REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.coerce.number().default(6379),
   REDIS_PASSWORD: z.string().optional(),
   REDIS_DB: z.coerce.number().default(0),
 
   // JWT
   JWT_SECRET: z.string().min(32),
-  JWT_ACCESS_EXPIRY: z.string().default('15m'),
+  JWT_ACCESS_EXPIRY: z.string().default("15m"),
   JWT_REFRESH_SECRET: z.string().min(32),
-  JWT_REFRESH_EXPIRY: z.string().default('7d'),
+  JWT_REFRESH_EXPIRY: z.string().default("7d"),
 
   // Encryption
   ENCRYPTION_KEY: z.string().length(32),
@@ -33,14 +35,14 @@ export const envSchema = z.object({
   // PayPal
   PAYPAL_CLIENT_ID: z.string(),
   PAYPAL_CLIENT_SECRET: z.string(),
-  PAYPAL_MODE: z.enum(['sandbox', 'live']).default('sandbox'),
+  PAYPAL_MODE: z.enum(["sandbox", "live"]).default("sandbox"),
   PAYPAL_WEBHOOK_ID: z.string().optional(),
 
   // Cloudflare R2
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
-  R2_BUCKET_NAME: z.string().default('KeyHay'),
+  R2_BUCKET_NAME: z.string().default("KeyHay"),
   R2_PUBLIC_URL: z.string().url().optional(),
 
   // Email
@@ -64,8 +66,8 @@ export const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
 
   // Frontend
-  FRONTEND_URL: z.string().url().default('http://localhost:3000'),
-  ALLOWED_ORIGINS: z.string().default('http://localhost:3000'),
+  FRONTEND_URL: z.string().url().default("http://localhost:3000"),
+  ALLOWED_ORIGINS: z.string().default("http://localhost:3000"),
 
   // Monitoring
   SENTRY_DSN: z.string().url().optional(),

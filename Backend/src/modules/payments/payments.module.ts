@@ -1,13 +1,13 @@
-import { Module, forwardRef } from '@nestjs/common';
-import { HttpModule } from '@nestjs/axios';
-import { PaymentsService } from './payments.service';
-import { PayOSService } from './services/payos.service';
-import { PayPalService } from './services/paypal.service';
-import { PaymentsController } from './payments.controller';
+import { Module, forwardRef } from "@nestjs/common";
+import { HttpModule } from "@nestjs/axios";
+import { PaymentsService } from "./payments.service";
+import { PayOSService } from "./services/payos.service";
+import { PayPalService } from "./services/paypal.service";
+import { PaymentsController } from "./payments.controller";
 
-import { WalletModule } from '../wallet/wallet.module';
-import { DepositPromotionsModule } from '../deposit-promotions/deposit-promotions.module';
-import { SettingsModule } from '../settings/settings.module';
+import { WalletModule } from "../wallet/wallet.module";
+import { DepositPromotionsModule } from "../deposit-promotions/deposit-promotions.module";
+import { SettingsModule } from "../settings/settings.module";
 
 @Module({
   imports: [
@@ -20,4 +20,4 @@ import { SettingsModule } from '../settings/settings.module';
   providers: [PaymentsService, PayOSService, PayPalService],
   exports: [PaymentsService, PayOSService],
 })
-export class PaymentsModule { }
+export class PaymentsModule {}

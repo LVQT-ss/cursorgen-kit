@@ -1,9 +1,9 @@
-import { Module, Global } from '@nestjs/common';
-import { CryptoService } from './crypto/crypto.service';
+import { Module, Global } from "@nestjs/common";
+import { CryptoService } from "./crypto/crypto.service";
 
 @Global()
 @Module({
   providers: [CryptoService],
   exports: [CryptoService],
 })
-export class CommonModule { }
+export class CommonModule {}

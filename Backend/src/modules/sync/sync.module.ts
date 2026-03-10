@@ -1,12 +1,12 @@
-import { Module } from '@nestjs/common';
-import { SyncService } from './sync.service';
-import { SyncController } from './sync.controller';
-import { PrismaModule } from '../../database/prisma.module';
-import { LeaderboardModule } from '../leaderboard/leaderboard.module';
+import { Module } from "@nestjs/common";
+import { SyncService } from "./sync.service";
+import { SyncController } from "./sync.controller";
+import { PrismaModule } from "../../database/prisma.module";
+import { LeaderboardModule } from "../leaderboard/leaderboard.module";
 
 @Module({
-    imports: [PrismaModule, LeaderboardModule],
-    controllers: [SyncController],
-    providers: [SyncService],
+  imports: [PrismaModule, LeaderboardModule],
+  controllers: [SyncController],
+  providers: [SyncService],
 })
-export class SyncModule { }
+export class SyncModule {}
