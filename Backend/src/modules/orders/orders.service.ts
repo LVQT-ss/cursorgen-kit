@@ -5,16 +5,16 @@ import {
   Inject,
   forwardRef,
 } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import { OrderDeliveryService } from "./order-delivery.service";
-// import { OrderQueueService } from '../../jobs/queues/order.queue'; // DISABLED - using direct delivery
 import { PrismaService } from "../../database/prisma.service";
 import { CreateOrderDto } from "./dto/create-order.dto";
 import { OrderFilterDto } from "./dto/order-filter.dto";
 import { OrderStatus, PaymentMethod } from "@prisma/client";
 import { WalletService } from "../wallet/wallet.service";
 import { PaymentsService } from "../payments/payments.service";
-import { NotificationService } from "../notification/notification.service";
 import { MailService } from "../mail/mail.service";
+import { AppEvents } from "../../events/event-types";
 
 @Injectable()
 export class OrdersService {
@@ -26,11 +26,9 @@ export class OrdersService {
     private paymentsService: PaymentsService,
     @Inject(forwardRef(() => OrderDeliveryService))
     private orderDeliveryService: OrderDeliveryService,
-    // private orderQueueService: OrderQueueService, // DISABLED - using direct delivery
-    @Inject(forwardRef(() => NotificationService))
-    private notificationService: NotificationService,
     private mailService: MailService,
-  ) {}
+    private eventEmitter: EventEmitter2,
+  ) { }
 
   async createOrder(userId: string, dto: CreateOrderDto) {
     // =============================================
@@ -234,18 +232,15 @@ export class OrdersService {
       select: { email: true },
     });
 
-    // Send notification to customer about order creation
-    this.sendOrderNotification(
+    // Emit order.created event (notification + admin alert handled by listener)
+    this.eventEmitter.emit(AppEvents.ORDER_CREATED, {
       userId,
-      orderResult.order.orderNumber,
-      "ORDER_CREATED",
-    ).catch(console.error);
-
-    // Send notification to admins about new order
-    this.notifyAdminsNewOrder(
-      orderResult.order.orderNumber,
-      orderResult.order.total,
-    ).catch(console.error);
+      orderId: orderResult.order.id,
+      orderNumber: orderResult.order.orderNumber,
+      total: Number(orderResult.order.total),
+      itemCount: orderResult.order.items.length,
+      userEmail: user?.email,
+    });
 
     // Send email: Order Created
     if (user?.email) {
@@ -269,12 +264,15 @@ export class OrdersService {
         );
       });
 
-      // Notify: Payment success (wallet)
-      this.sendOrderNotification(
+      // Emit order.paid event (notification handled by listener)
+      this.eventEmitter.emit(AppEvents.ORDER_PAID, {
         userId,
-        orderResult.order.orderNumber,
-        "PAYMENT_SUCCESS",
-      ).catch(console.error);
+        orderId: orderResult.order.id,
+        orderNumber: orderResult.order.orderNumber,
+        total: Number(orderResult.order.total),
+        paymentMethod: 'WALLET',
+        userEmail: user?.email,
+      });
 
       // Send email: Payment Success
       if (user?.email) {
@@ -553,19 +551,19 @@ export class OrdersService {
       },
     });
 
-    // Send notification to customer on status change
+    // Emit event for notification (handled by listener)
     if (status === OrderStatus.COMPLETED) {
-      this.sendOrderNotification(
-        order.userId,
-        order.orderNumber,
-        "ORDER_COMPLETED",
-      ).catch(console.error);
+      this.eventEmitter.emit(AppEvents.ORDER_COMPLETED, {
+        userId: order.userId,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+      });
     } else if (status === OrderStatus.CANCELLED) {
-      this.sendOrderNotification(
-        order.userId,
-        order.orderNumber,
-        "ORDER_CANCELLED",
-      ).catch(console.error);
+      this.eventEmitter.emit(AppEvents.ORDER_CANCELLED, {
+        userId: order.userId,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+      });
     }
 
     return updatedOrder;
@@ -659,79 +657,4 @@ export class OrdersService {
     }
   }
 
-  // =============================================
-  // NOTIFICATION HELPERS
-  // =============================================
-
-  private async sendOrderNotification(
-    userId: string,
-    orderNumber: string,
-    type:
-      | "ORDER_CREATED"
-      | "PAYMENT_SUCCESS"
-      | "ORDER_COMPLETED"
-      | "ORDER_CANCELLED",
-  ) {
-    const notifications: Record<
-      string,
-      { titleVi: string; titleEn: string; messageVi: string; messageEn: string }
-    > = {
-      ORDER_CREATED: {
-        titleVi: "Đơn hàng mới",
-        titleEn: "New Order",
-        messageVi: `Đơn hàng ${orderNumber} đã được tạo thành công.`,
-        messageEn: `Order ${orderNumber} has been created successfully.`,
-      },
-      PAYMENT_SUCCESS: {
-        titleVi: "Thanh toán thành công",
-        titleEn: "Payment Successful",
-        messageVi: `Đơn hàng ${orderNumber} đã được thanh toán thành công.`,
-        messageEn: `Order ${orderNumber} has been paid successfully.`,
-      },
-      ORDER_COMPLETED: {
-        titleVi: "Đơn hàng hoàn thành",
-        titleEn: "Order Completed",
-        messageVi: `Đơn hàng ${orderNumber} đã được hoàn thành. Cảm ơn bạn!`,
-        messageEn: `Order ${orderNumber} has been completed. Thank you!`,
-      },
-      ORDER_CANCELLED: {
-        titleVi: "Đơn hàng đã hủy",
-        titleEn: "Order Cancelled",
-        messageVi: `Đơn hàng ${orderNumber} đã bị hủy.`,
-        messageEn: `Order ${orderNumber} has been cancelled.`,
-      },
-    };
-
-    const content = notifications[type];
-    if (!content) return;
-
-    await this.notificationService.create(userId, {
-      ...content,
-      type,
-      data: { orderNumber },
-    });
-  }
-
-  private async notifyAdminsNewOrder(orderNumber: string, total: any) {
-    // Get all admin users
-    const admins = await this.prisma.user.findMany({
-      where: {
-        role: { in: ["ADMIN", "SUPER_ADMIN"] },
-        status: "ACTIVE",
-      },
-      select: { id: true },
-    });
-
-    // Send notification to each admin
-    for (const admin of admins) {
-      await this.notificationService.create(admin.id, {
-        titleVi: "🛒 Đơn hàng mới",
-        titleEn: "🛒 New Order",
-        messageVi: `Có đơn hàng mới ${orderNumber} - ${total}đ`,
-        messageEn: `New order ${orderNumber} - ${total}đ`,
-        type: "ADMIN_NEW_ORDER",
-        data: { orderNumber, total: total.toString() },
-      });
-    }
-  }
 }

@@ -1,12 +1,13 @@
-import { Injectable, Inject, forwardRef } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import { ModuleRef } from "@nestjs/core";
 import { PrismaService } from "../../database/prisma.service";
 import { CreateMessageDto } from "./dto/create-message.dto";
 import { ChatGateway } from "./chat.gateway";
 import { Prisma } from "@prisma/client";
-import { NotificationService } from "../notification/notification.service";
 import { AIService } from "../ai/ai.service";
 import { OrdersService } from "../orders/orders.service";
+import { AppEvents } from "../../events/event-types";
 
 // Keywords that indicate user confirmation
 const CONFIRM_KEYWORDS = [
@@ -41,10 +42,9 @@ export class ChatService {
   constructor(
     private readonly prisma: PrismaService,
     private moduleRef: ModuleRef,
-    @Inject(forwardRef(() => NotificationService))
-    private notificationService: NotificationService,
     private readonly aiService: AIService,
-  ) {}
+    private readonly eventEmitter: EventEmitter2,
+  ) { }
 
   async createConversation(params: CreateConversationParams) {
     return this.prisma.chatConversation.create({
@@ -232,10 +232,12 @@ export class ChatService {
       },
     });
 
-    // 5. Send notification to admins about new chat message
-    this.notifyAdminsNewChat(userId, conversationId, dto.content).catch(
-      console.error,
-    );
+    // Emit event for admin notification (handled by listener)
+    this.eventEmitter.emit(AppEvents.CHAT_NEW_MESSAGE, {
+      userId,
+      conversationId,
+      content: dto.content,
+    });
 
     return message;
   }
@@ -795,48 +797,5 @@ export class ChatService {
       },
       orderBy: { fullName: "asc" },
     });
-  }
-
-  // =============================================
-  // NOTIFICATION HELPERS
-  // =============================================
-
-  private async notifyAdminsNewChat(
-    userId: string,
-    conversationId: string,
-    messagePreview: string,
-  ) {
-    // Get user info
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { fullName: true, email: true },
-    });
-
-    const userName = user?.fullName || user?.email || "Khách";
-    const preview =
-      messagePreview.length > 50
-        ? messagePreview.substring(0, 50) + "..."
-        : messagePreview;
-
-    // Get all admin/staff users
-    const admins = await this.prisma.user.findMany({
-      where: {
-        role: { in: ["ADMIN", "STAFF", "SUPER_ADMIN"] },
-        status: "ACTIVE",
-      },
-      select: { id: true },
-    });
-
-    // Send notification to each admin/staff
-    for (const admin of admins) {
-      await this.notificationService.create(admin.id, {
-        titleVi: "💬 Tin nhắn mới",
-        titleEn: "💬 New Message",
-        messageVi: `${userName}: ${preview}`,
-        messageEn: `${userName}: ${preview}`,
-        type: "CHAT_NEW_MESSAGE",
-        data: { conversationId, userId, userName },
-      });
-    }
   }
 }

@@ -1,16 +1,17 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import { ModuleRef } from "@nestjs/core";
 import { PrismaService } from "../../database/prisma.service";
 import { ChatGateway } from "../chat/chat.gateway";
 import { CreateNotificationDto } from "./dto/create-notification.dto";
 
 @Injectable()
 export class NotificationService {
+  private readonly logger = new Logger(NotificationService.name);
+
   constructor(
     private readonly prisma: PrismaService,
-    // We will inject ChatGateway to emit events.
-    // Ensuring ChatModule exports it is a prerequisite.
-    private readonly chatGateway: ChatGateway,
-  ) {}
+    private readonly moduleRef: ModuleRef,
+  ) { }
 
   async create(userId: string, dto: CreateNotificationDto) {
     // 1. Save to DB
@@ -30,15 +31,16 @@ export class NotificationService {
     // 2. Get unread count
     const unreadCount = await this.countUnread(userId);
 
-    // 3. Emit Socket Event (Real-time)
-    // We reuse the ChatGateway to emit to the user's room (which should be their userId usually, or we join them to a room)
-    // In ChatGateway, handleJoinRoom joins client to `roomId`.
-    // A convention is usually to join user to their own userId room too.
-    // For now, let's assume the client joins a room named matching their userId.
-    this.chatGateway.sendNotificationToUser(userId, {
-      notification,
-      unreadCount,
-    });
+    // 3. Emit Socket Event (Real-time) via lazily resolved ChatGateway
+    try {
+      const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
+      chatGateway.sendNotificationToUser(userId, {
+        notification,
+        unreadCount,
+      });
+    } catch (err) {
+      this.logger.warn(`Could not send realtime notification: ${err.message}`);
+    }
 
     return notification;
   }

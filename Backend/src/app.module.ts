@@ -4,6 +4,7 @@ import { ScheduleModule } from "@nestjs/schedule";
 import { APP_FILTER, APP_INTERCEPTOR, APP_GUARD } from "@nestjs/core";
 import { LoggerModule } from "nestjs-pino";
 import { CacheModule } from "@nestjs/cache-manager";
+import { EventsModule } from "./events/events.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { ConfigModule } from "./config/config.module";
@@ -91,6 +92,9 @@ import { RedisThrottlerStorageService } from "./common/throttler/redis-throttler
 
     // Custom configuration with validation
     ConfigModule,
+
+    // Event-driven communication (replaces forwardRef circular deps)
+    EventsModule,
 
     // Rate limiting
     ThrottlerModule.forRootAsync({
@@ -223,4 +227,4 @@ import { RedisThrottlerStorageService } from "./common/throttler/redis-throttler
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }

@@ -1,24 +1,12 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { INestApplication, ValidationPipe, Module } from "@nestjs/common";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
 import * as request from "supertest";
 import { PrismaService } from "./../src/database/prisma.service";
 import { JwtService } from "@nestjs/jwt";
 import { AppModule } from "./../src/app.module";
-import { JobsModule } from "../src/jobs/jobs.module";
-import { OrderQueueService } from "../src/jobs/queues/order.queue";
 import { PayOSService } from "../src/modules/payments/services/payos.service";
 
-// Mock JobsModule
-@Module({
-  providers: [
-    {
-      provide: OrderQueueService,
-      useValue: { addDeliveryJob: jest.fn().mockResolvedValue(true) },
-    },
-  ],
-  exports: [OrderQueueService],
-})
-class MockJobsModule {}
+
 
 const mockPayOSService = {
   createPaymentLink: jest.fn().mockResolvedValue({
@@ -88,8 +76,6 @@ describe("Phase 6: Admin Workflows (Standalone E2E)", () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideModule(JobsModule)
-      .useModule(MockJobsModule)
       .overrideProvider(PayOSService)
       .useValue(mockPayOSService)
       .compile();

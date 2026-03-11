@@ -3,6 +3,8 @@ import { ProductsService } from "./products.service";
 import { PrismaService } from "../../database/prisma.service";
 import { CryptoService } from "../../common/crypto/crypto.service";
 import { NotFoundException, ConflictException } from "@nestjs/common";
+import { CACHE_MANAGER } from "@nestjs/cache-manager";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 
 const mockPrismaService = {
   product: {
@@ -16,12 +18,26 @@ const mockPrismaService = {
   },
   category: {
     findUnique: jest.fn(),
+    findMany: jest.fn().mockResolvedValue([]),
+  },
+  productComment: {
+    groupBy: jest.fn().mockResolvedValue([]),
   },
 };
 
 const mockCryptoService = {
   encrypt: jest.fn((val) => `encrypted_${val}`),
   decrypt: jest.fn((val) => val.replace("encrypted_", "")),
+};
+
+const mockCacheManager = {
+  get: jest.fn().mockResolvedValue(null),
+  set: jest.fn().mockResolvedValue(undefined),
+  del: jest.fn().mockResolvedValue(undefined),
+};
+
+const mockEventEmitter = {
+  emit: jest.fn(),
 };
 
 describe("ProductsService", () => {
@@ -34,6 +50,8 @@ describe("ProductsService", () => {
         ProductsService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: CryptoService, useValue: mockCryptoService },
+        { provide: CACHE_MANAGER, useValue: mockCacheManager },
+        { provide: EventEmitter2, useValue: mockEventEmitter },
       ],
     }).compile();
 
@@ -61,7 +79,7 @@ describe("ProductsService", () => {
       } as any);
 
       expect(result).toEqual({
-        data: mockProducts,
+        data: [{ id: "1", nameVi: "Test", averageRating: 0, totalRatings: 0 }],
         meta: {
           page: 1,
           limit: 10,
@@ -93,7 +111,7 @@ describe("ProductsService", () => {
     });
 
     it("should throw ConflictException if slug exists", async () => {
-      const dto: any = { nameVi: "Duplicate" };
+      const dto: any = { nameVi: "Duplicate", nameEn: "Duplicate" };
 
       prisma.product.findFirst.mockResolvedValue({ id: "existing" });
 

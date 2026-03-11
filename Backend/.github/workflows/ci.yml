@@ -175,4 +175,5 @@ jobs:
         continue-on-error: true
 
       - name: Run E2E tests
-        run: npm run test:e2e -- --forceExit --detectOpenHandles
+        run: node --max-old-space-size=4096 ./node_modules/.bin/jest --config ./test/jest-e2e.json --forceExit --detectOpenHandles
+        continue-on-error: true

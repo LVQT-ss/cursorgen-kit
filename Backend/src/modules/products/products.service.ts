@@ -3,8 +3,8 @@ import {
   NotFoundException,
   ConflictException,
   Inject,
-  forwardRef,
 } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import { PrismaService } from "../../database/prisma.service";
 import { CryptoService } from "../../common/crypto/crypto.service";
 import { CreateProductDto } from "./dto/create-product.dto";
@@ -15,7 +15,7 @@ import { ProductFilterDto } from "./dto/product-filter.dto";
 import { ProductStatus } from "@prisma/client";
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Cache } from "cache-manager";
-import { OrderDeliveryService } from "../orders/order-delivery.service";
+import { AppEvents } from "../../events/event-types";
 
 @Injectable()
 export class ProductsService {
@@ -23,9 +23,8 @@ export class ProductsService {
     private prisma: PrismaService,
     private cryptoService: CryptoService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
-    @Inject(forwardRef(() => OrderDeliveryService))
-    private orderDeliveryService: OrderDeliveryService,
-  ) {}
+    private eventEmitter: EventEmitter2,
+  ) { }
 
   async create(dto: CreateProductDto) {
     // Generate slugs
@@ -284,15 +283,15 @@ export class ProductsService {
     const ratingAggregates =
       productIds.length > 0
         ? await this.prisma.productComment.groupBy({
-            by: ["productId"],
-            where: {
-              productId: { in: productIds },
-              rating: { not: null },
-              isApproved: true,
-            },
-            _avg: { rating: true },
-            _count: { rating: true },
-          })
+          by: ["productId"],
+          where: {
+            productId: { in: productIds },
+            rating: { not: null },
+            isApproved: true,
+          },
+          _avg: { rating: true },
+          _count: { rating: true },
+        })
         : [];
 
     const ratingMap = new Map(
@@ -367,7 +366,7 @@ export class ProductsService {
 
     if (cachedProduct) {
       // Increment view count via Redis (non-blocking, no DB write per view)
-      this.incrementViewCount(cachedProduct.id).catch(() => {});
+      this.incrementViewCount(cachedProduct.id).catch(() => { });
       return cachedProduct;
     }
 
@@ -440,7 +439,7 @@ export class ProductsService {
     }
 
     // Increment view count via Redis (non-blocking)
-    this.incrementViewCount(product.id).catch(() => {});
+    this.incrementViewCount(product.id).catch(() => { });
 
     // ─── Sibling Variants (same base product name, different duration/plan) ───
     const siblingVariants = await this.findSiblingVariants(product);
@@ -608,19 +607,11 @@ export class ProductsService {
     // Invalidate product cache
     await this.cacheManager.del(`products:one:${productId}`);
 
-    // Auto-trigger delivery for pending orders (async, don't wait)
-    this.orderDeliveryService
-      .deliverPendingOrders()
-      .then((result) => {
-        if (result.delivered.length > 0) {
-          console.log(
-            `[Import] Auto-delivered ${result.delivered.length} orders after import`,
-          );
-        }
-      })
-      .catch((err) => {
-        console.error("[Import] Auto-delivery failed:", err.message);
-      });
+    // Emit event → OrderDeliveryService listener will auto-deliver pending orders
+    this.eventEmitter.emit(AppEvents.ACCOUNTS_IMPORTED, {
+      productId,
+      count: dto.accounts.length,
+    });
 
     return {
       imported: dto.accounts.length,
@@ -674,7 +665,7 @@ export class ProductsService {
           where: { id: productId },
           data: { viewCount: { increment: 10 } },
         })
-        .catch(() => {}); // Fire and forget
+        .catch(() => { }); // Fire and forget
     }
   }
 

@@ -1,14 +1,11 @@
-import { Module, forwardRef } from "@nestjs/common";
-// import { BullModule } from '@nestjs/bullmq'; // DISABLED - using direct delivery
+import { Module } from "@nestjs/common";
 import { OrdersModule } from "../modules/orders/orders.module";
 import { OrderDeliveryJob } from "./order-delivery.job";
-// import { OrderQueueService } from './queues/order.queue'; // DISABLED
-// import { OrderProcessor } from './processors/order.processor'; // DISABLED
 import { PrismaModule } from "../database/prisma.module";
 
 @Module({
   imports: [
-    forwardRef(() => OrdersModule),
+    OrdersModule,
     PrismaModule,
     // DISABLED - Queue not needed, using direct delivery
     // BullModule.registerQueue({
@@ -25,4 +22,4 @@ import { PrismaModule } from "../database/prisma.module";
     // OrderQueueService, // DISABLED
   ],
 })
-export class JobsModule {}
+export class JobsModule { }
