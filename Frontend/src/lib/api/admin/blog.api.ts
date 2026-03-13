@@ -25,9 +25,8 @@ export const adminBlogApi = {
     },
 
     async getPost(slugOrId: string) {
-        // Reuse public endpoint for fetching content, 
-        // OR add specific admin endpoint if needed. Public one works for now.
-        return apiClient.get<any, ApiResponse<BlogPost>>(`/blog/posts/${slugOrId}`);
+        // Use specific admin endpoint to also fetch draft/archived posts by ID
+        return apiClient.get<any, ApiResponse<BlogPost>>(`/blog/admin/posts/${slugOrId}`);
     },
 
     async createPost(data: CreateBlogPostDto) {

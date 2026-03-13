@@ -93,17 +93,17 @@ export function ProductDetail({ product }: ProductDetailProps) {
         return (
             <div className="space-y-0 overflow-hidden">
                 {/* ====== GAME TITLE BAR ====== */}
-                <div className="mb-4">
+                <div className="mb-2">
                     <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground tracking-tight break-words">
                         {product.name}
                     </h1>
                 </div>
 
                 {/* ====== MAIN CONTENT: Hero + Info Sidebar ====== */}
-                <div className="flex flex-col lg:flex-row gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4">
 
-                    {/* LEFT: Screenshot Gallery */}
-                    <div className="space-y-2 min-w-0 flex-1">
+                    {/* LEFT: Screenshot Gallery (2/3) */}
+                    <div className="space-y-2 min-w-0">
                         {/* Main Image */}
                         <div className="relative aspect-video overflow-hidden rounded-md bg-black group">
                             <Image
@@ -149,10 +149,10 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         </div>
                     </div>
 
-                    {/* RIGHT: Game Info Sidebar (Steam-style) */}
-                    <div className="rounded-lg border border-border bg-card overflow-hidden w-full lg:w-[300px] xl:w-[324px] lg:flex-shrink-0">
-                        {/* Header Image (small) */}
-                        <div className="relative aspect-video overflow-hidden bg-muted">
+                    {/* RIGHT: Game Info Sidebar (1/3) */}
+                    <div className="rounded-lg border border-border bg-card overflow-hidden w-full">
+                        {/* Header Image (compact, hidden on mobile) */}
+                        <div className="relative h-[100px] overflow-hidden bg-muted hidden lg:block">
                             <Image
                                 src={product.thumbnail || '/images/product-placeholder.png'}
                                 alt={getImageAlt(product, locale as 'vi' | 'en')}
@@ -203,23 +203,24 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
                             {/* ====== PLAN SELECTOR (inside sidebar) ====== */}
                             {product.children && product.children.length > 0 && (
-                                <div className="pt-2 border-t border-border/50">
-                                    <p className="text-xs font-semibold mb-1.5">
+                                <div className="pt-3 border-t border-border/50">
+                                    <p className="text-sm font-bold mb-2 flex items-center gap-1.5">
+                                        <Tag className="w-4 h-4 text-primary" />
                                         {locale === 'vi' ? 'Chọn phiên bản:' : 'Select Edition:'}
                                     </p>
-                                    <div className="space-y-1.5">
+                                    <div className="space-y-2">
                                         {product.children.map((plan) => (
                                             <div
                                                 key={plan.id}
                                                 onClick={() => setSelectedPlanId(plan.id)}
-                                                className={`cursor-pointer rounded-md border p-2 transition-all hover:bg-muted/50 ${selectedPlanId === plan.id
-                                                    ? 'border-primary ring-1 ring-primary bg-primary/5'
-                                                    : 'border-border'
+                                                className={`cursor-pointer rounded-lg border-2 p-2.5 transition-all hover:bg-muted/50 ${selectedPlanId === plan.id
+                                                    ? 'border-primary ring-1 ring-primary/30 bg-primary/10 shadow-sm'
+                                                    : 'border-border hover:border-primary/40'
                                                     }`}
                                             >
                                                 <div className="flex justify-between items-center">
-                                                    <span className="text-xs font-medium">{locale === 'vi' ? (plan.planNameVi || plan.name) : (plan.planNameEn || plan.name)}</span>
-                                                    <span className="font-bold text-primary text-xs">{formatPrice(plan.price)}</span>
+                                                    <span className="text-sm font-medium">{locale === 'vi' ? (plan.planNameVi || plan.name) : (plan.planNameEn || plan.name)}</span>
+                                                    <span className="font-bold text-primary text-sm">{formatPrice(plan.price)}</span>
                                                 </div>
                                             </div>
                                         ))}
@@ -228,9 +229,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
                             )}
 
                             {/* ====== PRICE + ADD TO CART (inside sidebar) ====== */}
-                            <div className="pt-2 border-t border-border/50 space-y-2">
+                            <div className="pt-3 border-t border-border/50 space-y-3">
                                 <div className="flex items-baseline gap-2 flex-wrap">
-                                    <span className="text-xl font-bold text-primary">
+                                    <span className="text-2xl font-bold text-primary">
                                         {displayPrice > 0 ? formatPrice(displayPrice) : (locale === 'vi' ? 'Liên hệ' : 'Contact')}
                                     </span>
                                     {product.originalPrice && product.originalPrice > displayPrice && displayPrice > 0 && (
@@ -246,12 +247,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                 </div>
                                 <div className="flex gap-2">
                                     <Button
-                                        size="sm"
-                                        className="gap-1.5 flex-1 text-xs"
+                                        size="default"
+                                        className="gap-2 flex-1 text-sm font-semibold h-10"
                                         disabled={product.status === 'SOLD'}
                                         onClick={() => addItem(selectedPlan || product)}
                                     >
-                                        <ShoppingCart className="w-3.5 h-3.5" />
+                                        <ShoppingCart className="w-4 h-4" />
                                         {locale === 'vi' ? 'Thêm vào giỏ' : 'Add to Cart'}
                                     </Button>
                                     <ProductLikeButton

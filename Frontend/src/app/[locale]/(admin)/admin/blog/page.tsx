@@ -1,7 +1,8 @@
 import { BlogAdminTable } from '@/components/admin/blog/BlogAdminTable';
 import { getTranslations } from 'next-intl/server';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: string } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+    const { locale } = await params;
     const t = await getTranslations({ locale, namespace: 'Admin' });
     return {
         title: 'Blog Management | Admin',

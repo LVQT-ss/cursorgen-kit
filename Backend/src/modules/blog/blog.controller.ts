@@ -51,6 +51,13 @@ export class BlogController {
     return this.blogService.getAdminPosts(page, limit);
   }
 
+  @Get("admin/posts/:id")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  findAdminPostById(@Param("id") id: string) {
+    return this.blogService.getAdminPostById(id);
+  }
+
   @Post("admin/posts")
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)

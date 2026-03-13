@@ -130,4 +130,13 @@ export class BlogService {
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
+
+  async getAdminPostById(id: string) {
+    const post = await this.prisma.blogPost.findUnique({
+      where: { id },
+      include: { category: true, author: { select: { fullName: true } } },
+    });
+    if (!post) throw new NotFoundException("Post not found");
+    return post;
+  }
 }
