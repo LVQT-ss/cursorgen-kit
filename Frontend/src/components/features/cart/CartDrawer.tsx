@@ -50,11 +50,11 @@ export function CartDrawer() {
 
     return (
         <Sheet open={isCartOpen} onOpenChange={(open) => open ? openCart() : closeCart()}>
-            {/* Desktop trigger */}
+            {/* Cart trigger — always visible (header is now the only cart entry point) */}
             <Button
                 variant="ghost"
                 size="icon"
-                className="relative hidden md:flex"
+                className="relative flex"
                 onClick={openCart}
             >
                 <ShoppingCart className="h-5 w-5" />

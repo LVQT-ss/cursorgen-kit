@@ -24,7 +24,7 @@ export class ProductsService {
     private cryptoService: CryptoService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
     private eventEmitter: EventEmitter2,
-  ) { }
+  ) {}
 
   async create(dto: CreateProductDto) {
     // Generate slugs
@@ -283,15 +283,15 @@ export class ProductsService {
     const ratingAggregates =
       productIds.length > 0
         ? await this.prisma.productComment.groupBy({
-          by: ["productId"],
-          where: {
-            productId: { in: productIds },
-            rating: { not: null },
-            isApproved: true,
-          },
-          _avg: { rating: true },
-          _count: { rating: true },
-        })
+            by: ["productId"],
+            where: {
+              productId: { in: productIds },
+              rating: { not: null },
+              isApproved: true,
+            },
+            _avg: { rating: true },
+            _count: { rating: true },
+          })
         : [];
 
     const ratingMap = new Map(
@@ -366,7 +366,7 @@ export class ProductsService {
 
     if (cachedProduct) {
       // Increment view count via Redis (non-blocking, no DB write per view)
-      this.incrementViewCount(cachedProduct.id).catch(() => { });
+      this.incrementViewCount(cachedProduct.id).catch(() => {});
       return cachedProduct;
     }
 
@@ -439,7 +439,7 @@ export class ProductsService {
     }
 
     // Increment view count via Redis (non-blocking)
-    this.incrementViewCount(product.id).catch(() => { });
+    this.incrementViewCount(product.id).catch(() => {});
 
     // ─── Sibling Variants (same base product name, different duration/plan) ───
     const siblingVariants = await this.findSiblingVariants(product);
@@ -665,7 +665,7 @@ export class ProductsService {
           where: { id: productId },
           data: { viewCount: { increment: 10 } },
         })
-        .catch(() => { }); // Fire and forget
+        .catch(() => {}); // Fire and forget
     }
   }
 

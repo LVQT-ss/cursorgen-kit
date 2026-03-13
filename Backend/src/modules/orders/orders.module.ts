@@ -19,5 +19,4 @@ import { MailModule } from "../mail/mail.module";
   providers: [OrdersService, OrderDeliveryService, OrderDeliveryListener],
   exports: [OrdersService, OrderDeliveryService],
 })
-export class OrdersModule { }
-
+export class OrdersModule {}

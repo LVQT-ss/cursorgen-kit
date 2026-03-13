@@ -227,4 +227,4 @@ import { RedisThrottlerStorageService } from "./common/throttler/redis-throttler
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}

@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNotEmpty } from "class-validator";
+import { IsString, IsOptional, IsNotEmpty, MaxLength } from "class-validator";
 
 export class CreateMessageDto {
   @IsOptional()
@@ -7,28 +7,6 @@ export class CreateMessageDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(500)
   content: string;
-
-  @IsOptional()
-  @IsString()
-  type?: string;
-
-  @IsOptional()
-  @IsString()
-  domainTypeId?: string;
-
-  @IsOptional()
-  @IsString()
-  categoryId?: string;
-
-  @IsOptional()
-  @IsString()
-  productId?: string;
-
-  @IsOptional()
-  @IsString()
-  orderId?: string;
-
-  @IsOptional()
-  contextData?: any;
 }

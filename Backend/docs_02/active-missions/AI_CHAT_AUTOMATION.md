@@ -1,6 +1,6 @@
 # 🤖 AI Chat Automation + Auto-Chốt Đơn
 
-> **Status**: ✅ Phase 1-3 DONE | ⏳ Phase 4-5 TODO
+> **Status**: ✅ Phase 1-4a DONE | ⏳ Phase 4b-5 TODO
 > **Priority**: 🔴 HIGH
 > **Task ID**: T22
 > **Created**: 2026-03-07
@@ -121,11 +121,15 @@ GEMINI_API_KEY=your-key        # https://aistudio.google.com/apikey
 ## ⏳ TODO — Cải tiến sau
 
 ### Phase 4: Admin quản lý AI
-- [ ] **Admin tiếp quản**: Khi conversation có `assignedToId` → AI tự tắt
+- [x] **Admin tiếp quản**: Khi conversation có `assignedToId` → AI tự tắt
 - [ ] **Toggle AI per conversation**: Bật/tắt AI cho từng conversation
 - [ ] **Toggle AI toàn hệ thống**: Setting `ai.enabled` trong admin panel
-- [ ] **AI Log viewer**: Filter `senderId = 'AI'` trong admin chat
+- [x] **AI Log viewer**: Phân biệt AI Bot vs System trong admin chat (màu indigo vs amber)
 - [ ] **Typing indicator**: "Bot đang nhập..." trên frontend
+
+### Bug fixes (2026-03-11)
+- [x] Admin chat không hiển thị tin nhắn: `loadMessages` dùng `Array.isArray()` thay vì `.messages`
+- [x] Admin chat không render ACTION_BUTTONS: Thêm render buttons (read-only) cho admin
 
 ### Phase 5: Trải nghiệm nâng cao
 - [ ] **AI avatar/badge**: Phân biệt tin nhắn AI vs SYSTEM vs ADMIN

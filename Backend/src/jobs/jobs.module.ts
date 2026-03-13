@@ -22,4 +22,4 @@ import { PrismaModule } from "../database/prisma.module";
     // OrderQueueService, // DISABLED
   ],
 })
-export class JobsModule { }
+export class JobsModule {}

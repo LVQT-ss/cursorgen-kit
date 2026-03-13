@@ -62,8 +62,15 @@ export class AIService {
     }
 
     try {
+      // 2b. Get conversation context (topic)
+      const conversation = await this.prisma.chatConversation.findUnique({
+        where: { id: conversationId },
+        select: { contextData: true },
+      });
+      const topic = (conversation?.contextData as any)?.topic || null;
+
       // 3. Build system prompt with product catalog
-      const systemPrompt = await this.buildContextualPrompt(userMessage);
+      const systemPrompt = await this.buildContextualPrompt(userMessage, topic);
 
       // 4. Get conversation history (last 6 messages)
       const history = await this.getConversationHistory(conversationId);
@@ -101,17 +108,34 @@ export class AIService {
   /**
    * Build system prompt with real-time product data.
    */
-  private async buildContextualPrompt(userMessage: string): Promise<string> {
+  private async buildContextualPrompt(
+    userMessage: string,
+    topic?: string | null,
+  ): Promise<string> {
     // Get product catalog (cached 5 min)
     const catalog = await this.getProductCatalog(userMessage);
 
-    return buildSystemPrompt({
-      storeName: "KeyHay",
-      storeDescription:
-        "KeyHay là cửa hàng bán tài khoản game, nạp tiền game, skin CS2, và dịch vụ web/app. Thanh toán qua PayOS (VNĐ), PayPal (USD), hoặc ví trên website.",
-      productCatalog: catalog,
-      faq: DEFAULT_FAQ,
-    });
+    let topicInstruction = "";
+    if (topic === "PRODUCT_INQUIRY") {
+      topicInstruction =
+        "\n\n## Chủ đề: SẢN PHẨM & DỊCH VỤ\nKhách đang hỏi về sản phẩm/dịch vụ. Ưu tiên: gợi ý sản phẩm, so sánh giá, kiểm tra tồn kho. Trả lời ngắn gọn.";
+    } else if (topic === "PAYMENT_REFUND") {
+      topicInstruction =
+        "\n\n## Chủ đề: THANH TOÁN & HOÀN TIỀN\nKhách đang hỏi về thanh toán hoặc hoàn tiền. Ưu tiên: hướng dẫn thanh toán, kiểm tra đơn hàng, quy trình hoàn tiền. Nếu vấn đề phức tạp → ESCALATE.";
+    } else if (topic === "OTHER") {
+      topicInstruction =
+        "\n\n## Chủ đề: VẤN ĐỀ KHÁC\nKhách có vấn đề ngoài sản phẩm/thanh toán. Cố gắng hỗ trợ, nếu không rõ → ESCALATE cho nhân viên.";
+    }
+
+    return (
+      buildSystemPrompt({
+        storeName: "KeyHay",
+        storeDescription:
+          "KeyHay là cửa hàng bán tài khoản game, nạp tiền game, skin CS2, và dịch vụ web/app. Thanh toán qua PayOS (VNĐ), PayPal (USD), hoặc ví trên website.",
+        productCatalog: catalog,
+        faq: DEFAULT_FAQ,
+      }) + topicInstruction
+    );
   }
 
   /**

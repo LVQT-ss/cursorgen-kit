@@ -9,5 +9,4 @@ import { PrismaService } from "../../database/prisma.service";
   providers: [NotificationService, NotificationListener, PrismaService],
   exports: [NotificationService],
 })
-export class NotificationModule { }
-
+export class NotificationModule {}

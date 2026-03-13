@@ -5,6 +5,7 @@ import {
   Patch,
   Body,
   Param,
+  Query,
   UseGuards,
   Req,
 } from "@nestjs/common";
@@ -20,17 +21,20 @@ import { UserRole } from "@prisma/client";
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}
 
+  // Single-thread: get or create the user's single conversation
+  @Get("my-conversation")
+  getMyConversation(@Req() req) {
+    return this.chatService.getOrCreateConversation(req.user.id);
+  }
+
+  // Legacy endpoint — now just delegates to getOrCreateConversation
   @Post("conversations")
-  createConversation(@Req() req, @Body() body: any) {
-    return this.chatService.createConversation({
-      userId: req.user.id,
-      ...body,
-    });
+  createConversation(@Req() req) {
+    return this.chatService.getOrCreateConversation(req.user.id);
   }
 
   @Get("conversations")
   getMyConversations(@Req() req) {
-    // Customer view
     return this.chatService.getConversations(
       req.user.id,
       req.user.role || "CUSTOMER",
@@ -41,7 +45,6 @@ export class ChatController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
   getAllConversations(@Req() req) {
-    // Admin view with permissions
     return this.chatService.getConversations(
       req.user.id,
       req.user.role,
@@ -50,13 +53,42 @@ export class ChatController {
   }
 
   @Get("conversations/:id/messages")
-  async getMessages(@Param("id") id: string, @Req() req) {
-    return this.chatService.getMessages(id, req.user.id, req.user.role);
+  async getMessages(
+    @Param("id") id: string,
+    @Req() req,
+    @Query("cursor") cursor?: string,
+    @Query("take") take?: string,
+  ) {
+    return this.chatService.getMessages(id, req.user.id, req.user.role, {
+      cursor,
+      take: take ? parseInt(take, 10) : undefined,
+    });
   }
 
   @Post("messages")
   sendMessage(@Req() req, @Body() dto: CreateMessageDto) {
     return this.chatService.sendMessage(req.user.id, dto);
+  }
+
+  // Handle action button clicks from chat
+  @Post("action")
+  handleAction(
+    @Req() req,
+    @Body()
+    body: {
+      conversationId: string;
+      action: string;
+      data?: any;
+      messageId?: string;
+    },
+  ) {
+    return this.chatService.handleChatAction(
+      req.user.id,
+      body.conversationId,
+      body.action,
+      body.data,
+      body.messageId,
+    );
   }
 
   // Admin reply to customer
@@ -99,7 +131,7 @@ export class ChatController {
     return this.chatService.assignConversation(id, body.staffId);
   }
 
-  // Resolve conversation (mark as resolved)
+  // Resolve conversation
   @Patch("admin/conversations/:id/resolve")
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
@@ -115,7 +147,15 @@ export class ChatController {
     return this.chatService.reopenConversation(id);
   }
 
-  // Get quick reply templates
+  // Unassign conversation (hand back to AI)
+  @Patch("admin/conversations/:id/unassign")
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
+  unassignConversation(@Param("id") id: string) {
+    return this.chatService.unassignConversation(id);
+  }
+
+  // Quick reply templates
   @Get("admin/quick-replies")
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN)
@@ -123,7 +163,6 @@ export class ChatController {
     return this.chatService.getQuickReplies();
   }
 
-  // Create quick reply template
   @Post("admin/quick-replies")
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
@@ -133,7 +172,7 @@ export class ChatController {
     return this.chatService.createQuickReply(body);
   }
 
-  // Get staff list for assignment
+  // Staff list
   @Get("admin/staff")
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)

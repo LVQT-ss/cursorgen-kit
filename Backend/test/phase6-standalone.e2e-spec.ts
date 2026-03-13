@@ -6,8 +6,6 @@ import { JwtService } from "@nestjs/jwt";
 import { AppModule } from "./../src/app.module";
 import { PayOSService } from "../src/modules/payments/services/payos.service";
 
-
-
 const mockPayOSService = {
   createPaymentLink: jest.fn().mockResolvedValue({
     checkoutUrl: "http://mock-checkout-url",

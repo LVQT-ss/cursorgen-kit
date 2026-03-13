@@ -11,7 +11,7 @@ export class NotificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly moduleRef: ModuleRef,
-  ) { }
+  ) {}
 
   async create(userId: string, dto: CreateNotificationDto) {
     // 1. Save to DB

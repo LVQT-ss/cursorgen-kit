@@ -15,16 +15,6 @@ export interface ChatConversation {
         avatar: string | null;
     };
     messages?: ChatMessage[];
-    // Context Info
-    type?: string;
-    domainTypeId?: string;
-    categoryId?: string;
-    productId?: string;
-    orderId?: string;
-
-    domainType?: { code: string; nameVi: string; nameEn: string };
-    product?: { nameVi: string };
-    order?: { orderNumber: string };
     contextData?: any;
 }
 
@@ -34,7 +24,11 @@ export interface ChatMessage {
     senderId: string;
     senderType: 'USER' | 'ADMIN' | 'SYSTEM';
     content: string;
-    contentType: 'TEXT' | 'IMAGE' | 'FILE';
+    contentType: 'TEXT' | 'IMAGE' | 'FILE' | 'ACTION_BUTTONS';
+    attachments?: {
+        buttons?: Array<{ label: string; action: string; variant: string; data?: any }>;
+        disabled?: boolean;
+    } | null;
     isRead: boolean;
     scriptId?: string | null;
     createdAt: string;
@@ -43,12 +37,6 @@ export interface ChatMessage {
 export interface CreateMessageDto {
     conversationId?: string;
     content: string;
-    type?: string;
-    domainTypeId?: string;
-    categoryId?: string;
-    productId?: string;
-    orderId?: string;
-    contextData?: any;
 }
 
 export interface AdminReplyDto {
@@ -56,7 +44,7 @@ export interface AdminReplyDto {
     content: string;
 }
 
-// API Response wrapper type (matching backend ResponseInterceptor)
+// API Response wrapper type
 interface ApiResponse<T> {
     success: boolean;
     data: T;
@@ -75,16 +63,10 @@ function extractData<T>(response: ApiResponse<T> | T): T {
 // ==================== API FUNCTIONS ====================
 
 export const chatApi = {
-    // Customer: Create new conversation
-    createConversation: async (data?: any): Promise<ChatConversation> => {
-        const response = await apiClient.post('/chat/conversations', data);
+    // Single-thread: get or create the user's conversation
+    getMyConversation: async (): Promise<ChatConversation> => {
+        const response = await apiClient.get('/chat/my-conversation');
         return extractData<ChatConversation>(response.data);
-    },
-
-    // Customer: Get my conversations
-    getMyConversations: async (): Promise<ChatConversation[]> => {
-        const response = await apiClient.get('/chat/conversations');
-        return extractData<ChatConversation[]>(response.data) || [];
     },
 
     // Admin: Get all conversations
@@ -93,10 +75,18 @@ export const chatApi = {
         return extractData<ChatConversation[]>(response.data) || [];
     },
 
-    // Get messages in a conversation
-    getMessages: async (conversationId: string): Promise<ChatMessage[]> => {
-        const response = await apiClient.get(`/chat/conversations/${conversationId}/messages`);
-        return extractData<ChatMessage[]>(response.data) || [];
+    // Get messages in a conversation (paginated)
+    getMessages: async (conversationId: string, options?: { cursor?: string; take?: number }): Promise<{ messages: ChatMessage[]; hasMore: boolean; nextCursor: string | null }> => {
+        const params = new URLSearchParams();
+        if (options?.cursor) params.set('cursor', options.cursor);
+        if (options?.take) params.set('take', options.take.toString());
+        const query = params.toString() ? `?${params.toString()}` : '';
+        const response = await apiClient.get(`/chat/conversations/${conversationId}/messages${query}`);
+        const data = extractData<{ messages: ChatMessage[]; hasMore: boolean; nextCursor: string | null }>(response.data);
+        if (Array.isArray(data)) {
+            return { messages: data, hasMore: false, nextCursor: null };
+        }
+        return data;
     },
 
     // Send a message
@@ -122,10 +112,6 @@ export const chatApi = {
         await apiClient.patch(`/chat/conversations/${conversationId}/read`);
     },
 
-    // ============================================
-    // ADMIN MANAGEMENT FUNCTIONS
-    // ============================================
-
     // Assign conversation to staff
     assignConversation: async (conversationId: string, staffId: string): Promise<ChatConversation> => {
         const response = await apiClient.patch(`/chat/admin/conversations/${conversationId}/assign`, { staffId });
@@ -144,22 +130,34 @@ export const chatApi = {
         return extractData<ChatConversation>(response.data);
     },
 
-    // Get quick reply templates
+    // Unassign conversation (hand back to AI)
+    unassignConversation: async (conversationId: string): Promise<ChatConversation> => {
+        const response = await apiClient.patch(`/chat/admin/conversations/${conversationId}/unassign`);
+        return extractData<ChatConversation>(response.data);
+    },
+
+
+    // Quick reply templates
     getQuickReplies: async (): Promise<QuickReplyTemplate[]> => {
         const response = await apiClient.get('/chat/admin/quick-replies');
         return extractData<QuickReplyTemplate[]>(response.data) || [];
     },
 
-    // Create quick reply template
     createQuickReply: async (data: { title: string; content: string; category?: string }): Promise<QuickReplyTemplate> => {
         const response = await apiClient.post('/chat/admin/quick-replies', data);
         return extractData<QuickReplyTemplate>(response.data);
     },
 
-    // Get staff list for assignment
+    // Staff list
     getStaffList: async (): Promise<StaffMember[]> => {
         const response = await apiClient.get('/chat/admin/staff');
         return extractData<StaffMember[]>(response.data) || [];
+    },
+
+    // Handle action button click
+    chatAction: async (conversationId: string, action: string, data?: any, messageId?: string): Promise<any> => {
+        const response = await apiClient.post('/chat/action', { conversationId, action, data, messageId });
+        return extractData<any>(response.data);
     },
 };
 

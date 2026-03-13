@@ -16,9 +16,11 @@ interface UseChatReturn {
     isLoading: boolean;
     messages: ChatMessage[];
     conversation: ChatConversation | null;
+    hasMoreMessages: boolean;
     sendMessage: (content: string) => Promise<void>;
-    loadMessages: (conversationId: string) => Promise<void>;
-    createOrGetConversation: (context?: { type?: string; orderId?: string }) => Promise<ChatConversation | null>;
+    initChat: () => Promise<ChatConversation | null>;
+    loadMoreMessages: () => Promise<void>;
+    resetChat: () => void;
 }
 
 export function useChat(options: UseChatOptions = {}): UseChatReturn {
@@ -31,8 +33,36 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
     const [isLoading, setIsLoading] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [conversation, setConversation] = useState<ChatConversation | null>(null);
+    const [hasMoreMessages, setHasMoreMessages] = useState(false);
+    const nextCursorRef = useRef<string | null>(null);
 
-    // Initialize socket connection
+    // Stable user ID to detect account switches
+    const currentUserId = user?.id;
+    const prevUserIdRef = useRef<string | undefined>(currentUserId);
+
+    // Reset all chat state when user changes
+    useEffect(() => {
+        if (prevUserIdRef.current !== currentUserId) {
+            setConversation(null);
+            setMessages([]);
+            setIsConnected(false);
+            setIsLoading(false);
+            setHasMoreMessages(false);
+            nextCursorRef.current = null;
+            prevUserIdRef.current = currentUserId;
+        }
+    }, [currentUserId]);
+
+    // Manual reset
+    const resetChat = useCallback(() => {
+        setConversation(null);
+        setMessages([]);
+        setHasMoreMessages(false);
+        nextCursorRef.current = null;
+        setIsLoading(false);
+    }, []);
+
+    // Socket connection
     useEffect(() => {
         if (!autoConnect || !accessToken) return;
 
@@ -42,18 +72,14 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
         });
 
         socket.on('connect', () => {
-            console.log('[Chat] Socket connected');
             setIsConnected(true);
         });
 
         socket.on('disconnect', () => {
-            console.log('[Chat] Socket disconnected');
             setIsConnected(false);
         });
 
         socket.on('chat:message', (message: ChatMessage) => {
-            console.log('[Chat] New message:', message);
-            // Prevent duplicates - only add if not already in state
             setMessages(prev => {
                 if (prev.find(m => m.id === message.id)) return prev;
                 return [...prev, message];
@@ -79,71 +105,65 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
         }
     }, [conversation?.id]);
 
-    // Create or get existing conversation
-    const createOrGetConversation = useCallback(async (context?: any): Promise<ChatConversation | null> => {
-        if (!user) return null;
-
-        try {
-            setIsLoading(true);
-            // Try to get existing conversations
-            const result = await chatApi.getMyConversations();
-            const conversations = Array.isArray(result) ? result : [];
-
-            // Find open conversation matching context
-            // Simple logic: If context provided (e.g. orderId), look for it. Else look for General.
-            const openConv = conversations.find(c => {
-                if (c.status !== 'OPEN') return false;
-                if (!context) return c.type === 'GENERAL'; // Default fallback
-                if (context.orderId) return c.orderId === context.orderId; // Note backend needs to return orderId or we check relation
-                // Ideally we check c.type equals context.type
-                return true;
-            });
-
-            // For now, simpler: Just find ANY open conversation if no context specific logic enforced in frontend yet.
-            // But we want context.
-            // If we are passing context, we force create/find specific.
-
-            if (openConv) {
-                setConversation(openConv);
-                return openConv;
-            }
-
-            // Create new if none exists
-            const newConv = await chatApi.createConversation(context);
-            setConversation(newConv);
-            return newConv;
-        } catch (error) {
-            console.error('[Chat] Failed to get/create conversation:', error);
-            return null;
-        } finally {
-            setIsLoading(false);
-        }
-    }, [user]);
-
     // Load messages for a conversation
     const loadMessages = useCallback(async (conversationId: string) => {
         try {
             setIsLoading(true);
             const result = await chatApi.getMessages(conversationId);
-            setMessages(Array.isArray(result) ? result : []);
+            setMessages(result.messages || []);
+            setHasMoreMessages(result.hasMore || false);
+            nextCursorRef.current = result.nextCursor || null;
         } catch (error) {
             console.error('[Chat] Failed to load messages:', error);
             setMessages([]);
+            setHasMoreMessages(false);
+            nextCursorRef.current = null;
         } finally {
             setIsLoading(false);
         }
     }, []);
 
+    // Init chat: get or create single conversation + load messages
+    const initChat = useCallback(async (): Promise<ChatConversation | null> => {
+        if (!user) return null;
+        try {
+            setIsLoading(true);
+            const conv = await chatApi.getMyConversation();
+            setConversation(conv);
+            await loadMessages(conv.id);
+            return conv;
+        } catch (error) {
+            console.error('[Chat] Failed to init:', error);
+            return null;
+        } finally {
+            setIsLoading(false);
+        }
+    }, [user, loadMessages]);
+
+    // Load older messages (scroll up)
+    const loadMoreMessages = useCallback(async () => {
+        if (!conversation?.id || !hasMoreMessages || !nextCursorRef.current || isLoading) return;
+        try {
+            setIsLoading(true);
+            const result = await chatApi.getMessages(conversation.id, { cursor: nextCursorRef.current });
+            setMessages(prev => [...(result.messages || []), ...prev]);
+            setHasMoreMessages(result.hasMore || false);
+            nextCursorRef.current = result.nextCursor || null;
+        } catch (error) {
+            console.error('[Chat] Failed to load more messages:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    }, [conversation?.id, hasMoreMessages, isLoading]);
+
     // Send a message
     const sendMessage = useCallback(async (content: string) => {
         if (!content.trim()) return;
-
         try {
             await chatApi.sendMessage({
                 conversationId: conversation?.id,
                 content,
             });
-            // Message will be added via socket event - no optimistic add to prevent duplicates
         } catch (error) {
             console.error('[Chat] Failed to send message:', error);
             throw error;
@@ -155,9 +175,11 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
         isLoading,
         messages,
         conversation,
+        hasMoreMessages,
         sendMessage,
-        loadMessages,
-        createOrGetConversation,
+        initChat,
+        loadMoreMessages,
+        resetChat,
     };
 }
 
@@ -172,6 +194,8 @@ interface UseAdminChatReturn {
     messages: ChatMessage[];
     loadMessages: (conversationId: string) => Promise<void>;
     sendReply: (conversationId: string, content: string) => Promise<void>;
+    escalations: Array<{ conversationId: string; userId: string; reason: string }>;
+    clearEscalations: () => void;
 }
 
 export function useAdminChat(): UseAdminChatReturn {
@@ -183,8 +207,9 @@ export function useAdminChat(): UseAdminChatReturn {
     const [conversations, setConversations] = useState<ChatConversation[]>([]);
     const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [escalations, setEscalations] = useState<Array<{ conversationId: string; userId: string; reason: string }>>([]);
 
-    // Initialize socket
+    // Socket
     useEffect(() => {
         if (!accessToken) return;
 
@@ -195,7 +220,6 @@ export function useAdminChat(): UseAdminChatReturn {
 
         socket.on('connect', () => {
             setIsConnected(true);
-            // Join admin room
             socket.emit('joinRoom', 'admin');
         });
 
@@ -204,71 +228,49 @@ export function useAdminChat(): UseAdminChatReturn {
         });
 
         socket.on('chat:message', (message: ChatMessage) => {
-            const isViewingThisConversation = message.conversationId === activeConversation?.id;
+            setMessages(prev => {
+                if (prev.find(m => m.id === message.id)) return prev;
+                return [...prev, message];
+            });
+        });
 
-            // Update conversation list - only increment unread for USER messages when NOT viewing
-            setConversations(prev => prev.map(conv =>
-                conv.id === message.conversationId
-                    ? {
-                        ...conv,
-                        lastMessageAt: message.createdAt,
-                        // Only count USER messages as unread, and only if not currently viewing
-                        unreadCount: (message.senderType === 'USER' && !isViewingThisConversation)
-                            ? (conv.unreadCount || 0) + 1
-                            : conv.unreadCount
-                    }
-                    : conv
-            ));
-
-            // Update messages if viewing this conversation
-            if (isViewingThisConversation) {
-                setMessages(prev => [...prev, message]);
-                // Auto mark as read since we're viewing it
-                chatApi.markAsRead(message.conversationId).catch(() => { });
-            }
+        socket.on('chat:escalation', (data: { conversationId: string; userId: string; reason: string }) => {
+            setEscalations(prev => [...prev, data]);
         });
 
         socketRef.current = socket;
 
         return () => {
             socket.disconnect();
+            socketRef.current = null;
         };
-    }, [accessToken, activeConversation?.id]);
+    }, [accessToken]);
 
-    // Join active conversation room
-    useEffect(() => {
-        if (socketRef.current && activeConversation?.id) {
-            socketRef.current.emit('joinRoom', activeConversation.id);
-        }
-    }, [activeConversation?.id]);
-
+    // Load conversations
     const loadConversations = useCallback(async () => {
         try {
-            const convs = await chatApi.getAllConversations();
-            // Ensure we always have an array
-            setConversations(Array.isArray(convs) ? convs : []);
+            const result = await chatApi.getAllConversations();
+            setConversations(Array.isArray(result) ? result : []);
         } catch (error) {
             console.error('[AdminChat] Failed to load conversations:', error);
-            setConversations([]); // Reset to empty array on error
         }
     }, []);
 
+    // Load messages
     const loadMessages = useCallback(async (conversationId: string) => {
         try {
-            const msgs = await chatApi.getMessages(conversationId);
-            setMessages(Array.isArray(msgs) ? msgs : []);
-            // Mark as read
-            await chatApi.markAsRead(conversationId).catch(() => { }); // Ignore mark-as-read errors
-            // Update local conversations state to reflect read status
-            setConversations(prev => prev.map(c =>
-                c.id === conversationId ? { ...c, unreadCount: 0 } : c
-            ));
+            const result = await chatApi.getMessages(conversationId);
+            setMessages(result.messages || []);
+
+            if (socketRef.current) {
+                socketRef.current.emit('joinRoom', conversationId);
+            }
         } catch (error) {
             console.error('[AdminChat] Failed to load messages:', error);
-            setMessages([]);
         }
     }, []);
 
+    // Send reply
     const sendReply = useCallback(async (conversationId: string, content: string) => {
         try {
             await chatApi.adminReply({ conversationId, content });
@@ -276,6 +278,10 @@ export function useAdminChat(): UseAdminChatReturn {
             console.error('[AdminChat] Failed to send reply:', error);
             throw error;
         }
+    }, []);
+
+    const clearEscalations = useCallback(() => {
+        setEscalations([]);
     }, []);
 
     return {
@@ -287,5 +293,7 @@ export function useAdminChat(): UseAdminChatReturn {
         messages,
         loadMessages,
         sendReply,
+        escalations,
+        clearEscalations,
     };
 }

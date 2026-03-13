@@ -93,12 +93,12 @@ export function LeaderboardBanner() {
                             return (
                                 <div
                                     key={index}
-                                    className="inline-flex items-center gap-2 px-6 border-r border-[#E2E8F0] dark:border-[#27272A]"
+                                    className="inline-flex items-center gap-1.5 md:gap-2 px-4 md:px-6 border-r border-[#E2E8F0] dark:border-[#27272A]"
                                 >
-                                    <Icon className={`h-4 w-4 ${item.iconColor}`} />
-                                    <span className="text-xs text-[#64748B] dark:text-[#A1A1AA]">{item.label}</span>
-                                    <span className="text-sm font-semibold text-[#1A1A1A] dark:text-white">{item.name}</span>
-                                    <span className="text-xs bg-[#0EA5E9]/10 dark:bg-[#0EA5E9]/20 text-[#0EA5E9] dark:text-[#38BDF8] px-2 py-0.5 rounded-full font-medium">
+                                    <Icon className={`h-3.5 w-3.5 md:h-4 md:w-4 ${item.iconColor}`} />
+                                    <span className="text-[10px] md:text-xs text-[#64748B] dark:text-[#A1A1AA] hidden sm:inline">{item.label}</span>
+                                    <span className="text-xs md:text-sm font-semibold text-[#1A1A1A] dark:text-white">{item.name}</span>
+                                    <span className="text-[10px] md:text-xs bg-[#0EA5E9]/10 dark:bg-[#0EA5E9]/20 text-[#0EA5E9] dark:text-[#38BDF8] px-1.5 md:px-2 py-0.5 rounded-full font-medium">
                                         {item.value}
                                     </span>
                                 </div>

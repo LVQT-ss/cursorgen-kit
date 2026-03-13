@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,11 +32,12 @@ import {
     MoreVertical,
     UserPlus,
     Zap,
-    RotateCcw
+    RotateCcw,
+    Bot
 } from 'lucide-react';
 import { useAdminChat } from '@/hooks/useChat';
 import { chatApi, QuickReplyTemplate, StaffMember } from '@/lib/api/chat.api';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, differenceInMinutes } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -60,13 +61,15 @@ export default function AdminChatPage() {
         messages,
         loadMessages,
         sendReply,
+        escalations,
+        clearEscalations,
     } = useAdminChat();
 
     const [inputText, setInputText] = useState('');
     const [isSending, setIsSending] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [filterStatus, setFilterStatus] = useState<string>('ALL');
-    const [filterType, setFilterType] = useState<string>('ALL');
+    const [filterType, setFilterType] = useState<string>('ALL'); // ALL or UNREAD
 
     // Quick replies & staff
     const [quickReplies, setQuickReplies] = useState<QuickReplyTemplate[]>([]);
@@ -74,6 +77,7 @@ export default function AdminChatPage() {
     const [showQuickReplies, setShowQuickReplies] = useState(false);
     const [isAssigning, setIsAssigning] = useState(false);
     const [isResolving, setIsResolving] = useState(false);
+    const messagesEndRef = useRef<HTMLDivElement>(null);
 
     // Load initial data
     useEffect(() => {
@@ -92,12 +96,36 @@ export default function AdminChatPage() {
         loadData();
     }, [loadConversations]);
 
+    // Show toast when AI escalates a conversation to admin
+    useEffect(() => {
+        if (escalations.length > 0) {
+            escalations.forEach(esc => {
+                toast.warning('🔔 Khách hàng cần hỗ trợ!', {
+                    description: esc.reason,
+                    duration: 10000,
+                });
+            });
+            clearEscalations();
+        }
+    }, [escalations, clearEscalations]);
+
     // Load messages when conversation is selected
     useEffect(() => {
         if (activeConversation) {
             loadMessages(activeConversation.id);
+            // Mark conversation as read
+            if (activeConversation.unreadCount > 0) {
+                chatApi.markAsRead(activeConversation.id).then(() => {
+                    loadConversations(); // Refresh list to clear badge
+                }).catch(console.error);
+            }
         }
-    }, [activeConversation, loadMessages]);
+    }, [activeConversation, loadMessages, loadConversations]);
+
+    // Auto-scroll to bottom of messages
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
 
     const loadQuickReplies = async () => {
         try {
@@ -182,12 +210,25 @@ export default function AdminChatPage() {
         }
     };
 
+    const handleUnassign = async () => {
+        if (!activeConversation) return;
+
+        setIsAssigning(true);
+        try {
+            await chatApi.unassignConversation(activeConversation.id);
+            toast.success('🤖 Đã chuyển lại cho AI');
+            loadConversations();
+        } catch (error) {
+            toast.error('Không thể chuyển cho AI');
+        } finally {
+            setIsAssigning(false);
+        }
+    };
+
     // Filter conversations
     const filteredConversations = conversations.filter(c => {
         if (filterStatus !== 'ALL' && c.status !== filterStatus) return false;
         if (filterType === 'UNREAD' && (c.unreadCount || 0) <= 0) return false;
-        if (filterType === 'ORDER' && !c.orderId) return false;
-        if (filterType === 'GENERAL' && c.type !== 'GENERAL') return false;
         return true;
     });
 
@@ -198,10 +239,36 @@ export default function AdminChatPage() {
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'OPEN': return <Badge className="bg-green-500">Đang mở</Badge>;
+            case 'PENDING': return <Badge className="bg-yellow-500">Chờ xử lý</Badge>;
             case 'RESOLVED': return <Badge className="bg-blue-500">Đã giải quyết</Badge>;
             case 'CLOSED': return <Badge variant="secondary">Đã đóng</Badge>;
             default: return <Badge variant="outline">{status}</Badge>;
         }
+    };
+
+
+    // Wait time badge with urgency colors
+    const getWaitTimeBadge = (conv: typeof conversations[0]) => {
+        if (conv.status !== 'OPEN' || !conv.lastMessageAt) return null;
+        const lastMsg = conv.messages?.[0]; // last message
+        // Only show wait time if last message is from USER (admin hasn't replied yet)
+        if (lastMsg?.senderType === 'ADMIN') return null;
+
+        const minutesAgo = differenceInMinutes(new Date(), new Date(conv.lastMessageAt));
+        let color = 'text-green-600 bg-green-50'; // < 10 min
+        let icon = '🟢';
+        if (minutesAgo > 30) {
+            color = 'text-red-600 bg-red-50';
+            icon = '🔴';
+        } else if (minutesAgo > 10) {
+            color = 'text-yellow-600 bg-yellow-50';
+            icon = '🟡';
+        }
+        return (
+            <Badge variant="outline" className={`text-[10px] h-4 px-1 ${color}`}>
+                {icon} Chờ {minutesAgo < 1 ? '<1' : minutesAgo}p
+            </Badge>
+        );
     };
 
     return (
@@ -231,6 +298,7 @@ export default function AdminChatPage() {
                         <SelectContent>
                             <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
                             <SelectItem value="OPEN">🟢 Đang mở</SelectItem>
+                            <SelectItem value="PENDING">🟡 Chờ xử lý</SelectItem>
                             <SelectItem value="RESOLVED">✅ Đã giải quyết</SelectItem>
                             <SelectItem value="CLOSED">⚪ Đã đóng</SelectItem>
                         </SelectContent>
@@ -240,10 +308,8 @@ export default function AdminChatPage() {
                             <SelectValue placeholder="Loại" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="ALL">Tất cả loại</SelectItem>
+                            <SelectItem value="ALL">Tất cả</SelectItem>
                             <SelectItem value="UNREAD">📩 Chưa đọc</SelectItem>
-                            <SelectItem value="ORDER">📦 Đơn hàng</SelectItem>
-                            <SelectItem value="GENERAL">💬 Tư vấn</SelectItem>
                         </SelectContent>
                     </Select>
                     <Button variant="outline" size="sm" onClick={() => loadConversations()}>
@@ -254,17 +320,17 @@ export default function AdminChatPage() {
             </div>
 
             {/* Main Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-200px)]">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-200px)] overflow-hidden">
                 {/* Conversations List */}
-                <Card className="lg:col-span-1">
+                <Card className="lg:col-span-1 flex flex-col overflow-hidden">
                     <CardHeader className="py-3">
                         <CardTitle className="text-base flex items-center gap-2">
                             <MessageCircle className="h-4 w-4" />
                             Cuộc hội thoại ({filteredConversations.length})
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="p-0">
-                        <ScrollArea className="h-[calc(100vh-320px)]">
+                    <CardContent className="p-0 flex-1 overflow-hidden">
+                        <ScrollArea className="h-full">
                             {isLoading ? (
                                 <div className="flex justify-center py-8">
                                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -303,14 +369,15 @@ export default function AdminChatPage() {
                                                         )}
                                                     </div>
                                                     <div className="flex flex-wrap gap-1 mt-1">
+                                                        {getWaitTimeBadge(conv)}
                                                         {conv.status === 'RESOLVED' && (
                                                             <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-blue-100 text-blue-700">✅ Resolved</Badge>
                                                         )}
-                                                        {conv.order && (
-                                                            <Badge variant="secondary" className="text-[10px] h-4 px-1 text-blue-600 bg-blue-50">#{conv.order.orderNumber}</Badge>
+                                                        {conv.status === 'PENDING' && (
+                                                            <Badge variant="secondary" className="text-[10px] h-4 px-1 bg-yellow-100 text-yellow-700">⏳ Chờ admin</Badge>
                                                         )}
-                                                        {conv.domainType && (
-                                                            <Badge variant="outline" className="text-[10px] h-4 px-1">{conv.domainType.code}</Badge>
+                                                        {conv.messages?.[0]?.senderType === 'SYSTEM' && (
+                                                            <Badge variant="outline" className="text-[10px] h-4 px-1 bg-indigo-50 text-indigo-600">🤖 Bot</Badge>
                                                         )}
                                                     </div>
                                                     <p className="text-xs text-muted-foreground truncate mt-1">
@@ -332,7 +399,7 @@ export default function AdminChatPage() {
                 </Card>
 
                 {/* Chat Window */}
-                <Card className="lg:col-span-2 flex flex-col">
+                <Card className="lg:col-span-2 flex flex-col overflow-hidden">
                     {activeConversation ? (
                         <>
                             {/* Chat Header */}
@@ -397,6 +464,11 @@ export default function AdminChatPage() {
                                         <DropdownMenuContent align="end">
                                             <DropdownMenuLabel>Giao cho</DropdownMenuLabel>
                                             <DropdownMenuSeparator />
+                                            <DropdownMenuItem onClick={handleUnassign}>
+                                                <span className="mr-2">🤖</span>
+                                                Giao cho AI (tự động)
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
                                             {staffList.length === 0 ? (
                                                 <DropdownMenuItem disabled>Không có nhân viên</DropdownMenuItem>
                                             ) : (
@@ -435,44 +507,82 @@ export default function AdminChatPage() {
                             </CardHeader>
 
                             {/* Messages */}
-                            <CardContent className="flex-1 p-0 flex flex-col">
-                                <ScrollArea className="flex-1 p-4">
+                            <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
+                                <div className="flex-1 min-h-0 overflow-hidden">
+                                    <ScrollArea className="h-full p-4">
                                     <div className="space-y-4">
-                                        {messages.map((msg) => (
-                                            <div
-                                                key={msg.id}
-                                                className={cn(
-                                                    "flex",
-                                                    msg.senderType === 'ADMIN' ? 'justify-end' : 'justify-start'
-                                                )}
-                                            >
+                                        {messages.map((msg) => {
+                                            // Distinguish AI bot vs System messages
+                                            const isAI = msg.senderType === 'SYSTEM' && msg.senderId === 'AI';
+                                            const isSystem = msg.senderType === 'SYSTEM' && msg.senderId !== 'AI';
+
+                                            return (
                                                 <div
+                                                    key={msg.id}
                                                     className={cn(
-                                                        "max-w-[70%] rounded-lg px-3 py-2 text-sm",
-                                                        msg.senderType === 'ADMIN'
-                                                            ? 'bg-primary text-primary-foreground'
-                                                            : msg.senderType === 'SYSTEM'
-                                                                ? 'bg-blue-100 dark:bg-blue-900/30 text-foreground'
-                                                                : 'bg-muted text-foreground'
+                                                        "flex",
+                                                        msg.senderType === 'ADMIN' ? 'justify-end' : 'justify-start'
                                                     )}
                                                 >
-                                                    {msg.senderType !== 'ADMIN' && (
-                                                        <div className="text-[10px] font-medium mb-1 opacity-70">
-                                                            {msg.senderType === 'SYSTEM' ? '🤖 Bot' : '👤 Khách hàng'}
+                                                    <div
+                                                        className={cn(
+                                                            "max-w-[70%] rounded-lg px-3 py-2 text-sm",
+                                                            msg.senderType === 'ADMIN'
+                                                                ? 'bg-primary text-primary-foreground'
+                                                                : isAI
+                                                                    ? 'bg-indigo-100 dark:bg-indigo-900/30 text-foreground border border-indigo-200 dark:border-indigo-800'
+                                                                    : isSystem
+                                                                        ? 'bg-amber-50 dark:bg-amber-900/20 text-foreground border border-amber-200 dark:border-amber-800'
+                                                                        : 'bg-muted text-foreground'
+                                                        )}
+                                                    >
+                                                        {msg.senderType !== 'ADMIN' && (
+                                                            <div className={cn(
+                                                                "text-[10px] font-medium mb-1 flex items-center gap-1",
+                                                                isAI ? 'text-indigo-600 dark:text-indigo-400'
+                                                                    : isSystem ? 'text-amber-600 dark:text-amber-400'
+                                                                        : 'opacity-70'
+                                                            )}>
+                                                                {isAI && <Bot className="h-3 w-3" />}
+                                                                {isAI ? 'AI Bot' : isSystem ? '⚙️ Hệ thống' : '👤 Khách hàng'}
+                                                            </div>
+                                                        )}
+                                                        <div className="whitespace-pre-wrap">{msg.content}</div>
+
+                                                        {/* Render ACTION_BUTTONS (read-only for admin) */}
+                                                        {msg.contentType === 'ACTION_BUTTONS' && msg.attachments?.buttons && (
+                                                            <div className="flex flex-wrap gap-2 mt-2">
+                                                                {msg.attachments.buttons.map((btn: any, idx: number) => (
+                                                                    <Button
+                                                                        key={idx}
+                                                                        size="sm"
+                                                                        variant={btn.variant === 'primary' ? 'default' : 'outline'}
+                                                                        className="text-xs h-7 px-3 opacity-60 cursor-not-allowed"
+                                                                        disabled
+                                                                    >
+                                                                        {btn.label}
+                                                                    </Button>
+                                                                ))}
+                                                                {msg.attachments?.disabled && (
+                                                                    <span className="text-[10px] opacity-50 w-full">✔ Đã xử lý</span>
+                                                                )}
+                                                            </div>
+                                                        )}
+
+                                                        <div className={cn(
+                                                            "text-[10px] mt-1 opacity-70",
+                                                            msg.senderType === 'ADMIN' ? 'text-right' : 'text-left'
+                                                        )}>
+                                                            {formatDistanceToNow(new Date(msg.createdAt), { addSuffix: true, locale: vi })}
                                                         </div>
-                                                    )}
-                                                    {msg.content}
-                                                    <div className={cn(
-                                                        "text-[10px] mt-1 opacity-70",
-                                                        msg.senderType === 'ADMIN' ? 'text-right' : 'text-left'
-                                                    )}>
-                                                        {formatDistanceToNow(new Date(msg.createdAt), { addSuffix: true, locale: vi })}
                                                     </div>
                                                 </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
+                                        <div ref={messagesEndRef} />
                                     </div>
                                 </ScrollArea>
+                                </div>
 
                                 {/* Quick Replies Panel */}
                                 {showQuickReplies && (

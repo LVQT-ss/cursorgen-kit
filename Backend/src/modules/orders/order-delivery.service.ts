@@ -15,7 +15,7 @@ export class OrderDeliveryService {
     private cryptoService: CryptoService,
     private mailService: MailService,
     private eventEmitter: EventEmitter2,
-  ) { }
+  ) {}
 
   /**
    * Auto-deliver pending orders (PAID status)

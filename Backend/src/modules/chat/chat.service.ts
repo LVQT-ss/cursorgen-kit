@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { ModuleRef } from "@nestjs/core";
 import { PrismaService } from "../../database/prisma.service";
@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 import { AIService } from "../ai/ai.service";
 import { OrdersService } from "../orders/orders.service";
 import { AppEvents } from "../../events/event-types";
+import { Cron, CronExpression } from "@nestjs/schedule";
 
 // Keywords that indicate user confirmation
 const CONFIRM_KEYWORDS = [
@@ -27,16 +28,6 @@ const CONFIRM_KEYWORDS = [
 ];
 const CANCEL_KEYWORDS = ["không", "hủy", "thôi", "cancel", "no", "bỏ", "đừng"];
 
-export interface CreateConversationParams {
-  userId: string;
-  type?: string;
-  domainTypeId?: string;
-  categoryId?: string;
-  productId?: string;
-  orderId?: string;
-  contextData?: any;
-}
-
 @Injectable()
 export class ChatService {
   constructor(
@@ -44,120 +35,95 @@ export class ChatService {
     private moduleRef: ModuleRef,
     private readonly aiService: AIService,
     private readonly eventEmitter: EventEmitter2,
-  ) { }
+  ) {}
 
-  async createConversation(params: CreateConversationParams) {
-    return this.prisma.chatConversation.create({
-      data: {
-        userId: params.userId,
-        status: "OPEN",
-        type: params.type || "GENERAL",
-        domainTypeId: params.domainTypeId,
-        categoryId: params.categoryId,
-        productId: params.productId,
-        orderId: params.orderId,
-        contextData: params.contextData,
+  /**
+   * Single-thread: 1 user = 1 conversation.
+   * Finds existing or creates new. Auto-reopens CLOSED/RESOLVED.
+   */
+  async getOrCreateConversation(userId: string) {
+    const include = {
+      user: {
+        select: { id: true, email: true, fullName: true, avatar: true },
       },
-      include: { messages: true },
+      messages: { orderBy: { createdAt: "desc" as const }, take: 1 },
+    };
+
+    // 1. Find existing conversation (any status)
+    let conv = await this.prisma.chatConversation.findFirst({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
+      include,
     });
+
+    if (!conv) {
+      // 2. Create new if none exists
+      conv = await this.prisma.chatConversation.create({
+        data: { userId, status: "OPEN", type: "GENERAL" },
+        include,
+      });
+      return conv;
+    }
+
+    // 3. Auto-reopen if CLOSED/RESOLVED (user came back)
+    if (conv.status === "CLOSED" || conv.status === "RESOLVED") {
+      conv = await this.prisma.chatConversation.update({
+        where: { id: conv.id },
+        data: {
+          status: "OPEN",
+          resolvedAt: null,
+          resolvedById: null,
+          assignedToId: null,
+        },
+        include,
+      });
+    }
+
+    return conv;
   }
 
+  /**
+   * Get conversations — single-thread for customers, full list for admins.
+   */
   async getConversations(
     userId: string,
     role: string,
-    permissions: string[] = [],
+    _permissions: string[] = [],
   ) {
-    // Base where clause
-    const where: Prisma.ChatConversationWhereInput = {};
+    const include = {
+      user: {
+        select: { id: true, email: true, fullName: true, avatar: true },
+      },
+      messages: {
+        orderBy: { createdAt: "desc" as const },
+        take: 1,
+      },
+    };
 
     if (role === "CUSTOMER") {
-      // Customers see only their own
-      where.userId = userId;
-    } else {
-      // Admins: Apply Permission Filters
-      if (role !== "SUPER_ADMIN") {
-        const typeFilters: string[] = [];
-        const domainFilters: string[] = [];
-
-        // 1. Check Chat Types
-        if (permissions.includes("chat:general")) typeFilters.push("GENERAL");
-        if (permissions.includes("chat:order"))
-          typeFilters.push("ORDER", "PRODUCT"); // Merge product into order support often
-
-        // 2. Check Service Type permissions - map to domainType codes
-        // game_topup -> STEAM, VALORANT, MOBILE_LEGENDS, etc.
-        // social_media -> ACCOUNTS (Netflix, Spotify, etc.)
-        // boosting -> CS2_SKINS, etc.
-        const serviceTypeToDomains: Record<string, string[]> = {
-          "chat:service:game_topup": ["GAME_TOPUP", "STEAM", "VALORANT"],
-          "chat:service:social_media": [
-            "ACCOUNTS",
-            "NETFLIX",
-            "SPOTIFY",
-            "YOUTUBE",
-          ],
-          "chat:service:boosting": ["BOOSTING", "CS2_SKINS", "CS2SKINS"],
-        };
-
-        permissions.forEach((p) => {
-          if (serviceTypeToDomains[p]) {
-            domainFilters.push(...serviceTypeToDomains[p]);
-          }
-        });
-
-        // 3. Check Domain Specifics
-        permissions.forEach((p) => {
-          if (p.startsWith("chat:domain:")) {
-            const domainCode = p.split(":")[2];
-            domainFilters.push(domainCode);
-          }
-        });
-
-        // Construct complex OR query
-        const orConditions: Prisma.ChatConversationWhereInput[] = [];
-
-        if (typeFilters.length > 0) {
-          orConditions.push({ type: { in: typeFilters } });
-        }
-
-        if (domainFilters.length > 0) {
-          const domains = await this.prisma.domainType.findMany({
-            where: { code: { in: domainFilters } },
-            select: { id: true },
-          });
-          const domainIds = domains.map((d) => d.id);
-          if (domainIds.length > 0) {
-            orConditions.push({ domainTypeId: { in: domainIds } });
-          }
-        }
-
-        if (orConditions.length > 0) {
-          where.OR = orConditions;
-        } else {
-          return [];
-        }
-      }
+      // Single thread: return this user's conversation (max 1)
+      const conv = await this.prisma.chatConversation.findFirst({
+        where: { userId },
+        orderBy: { updatedAt: "desc" },
+        include,
+      });
+      return conv ? [conv] : [];
     }
 
+    // Admin/Staff/SuperAdmin: return all conversations
     return this.prisma.chatConversation.findMany({
-      where,
-      include: {
-        user: {
-          select: { id: true, email: true, fullName: true, avatar: true },
-        },
-        domainType: { select: { code: true, nameVi: true, nameEn: true } },
-        product: { select: { nameVi: true } },
-        order: { select: { orderNumber: true } },
-        messages: {
-          orderBy: { createdAt: "desc" },
-          take: 1,
-        },
-      },
+      where: {},
+      include,
       orderBy: { lastMessageAt: "desc" },
     });
   }
 
-  async getMessages(conversationId: string, userId?: string, role?: string) {
+  async getMessages(
+    conversationId: string,
+    userId?: string,
+    role?: string,
+    options?: { take?: number; cursor?: string },
+  ) {
     if (userId && role && !["ADMIN", "STAFF", "SUPER_ADMIN"].includes(role)) {
       const conversation = await this.prisma.chatConversation.findFirst({
         where: { id: conversationId, userId },
@@ -166,43 +132,84 @@ export class ChatService {
         throw new Error("Conversation not found or access denied");
       }
     }
-    return this.prisma.chatMessage.findMany({
+
+    const take = Math.min(options?.take || 50, 100); // Cap at 100 max
+    const findOptions: Prisma.ChatMessageFindManyArgs = {
       where: { conversationId },
-      orderBy: { createdAt: "asc" },
-    });
+      orderBy: { createdAt: "desc" }, // newest first for cursor pagination
+      take: take + 1, // +1 to check if there are more
+    };
+
+    if (options?.cursor) {
+      findOptions.cursor = { id: options.cursor };
+      findOptions.skip = 1; // skip the cursor itself
+    }
+
+    const messages = await this.prisma.chatMessage.findMany(findOptions);
+
+    const hasMore = messages.length > take;
+    const result = hasMore ? messages.slice(0, take) : messages;
+
+    return {
+      messages: result.reverse(), // return in chronological order (oldest first)
+      hasMore,
+      nextCursor: hasMore ? result[0].id : null, // oldest message in batch = next cursor
+    };
   }
 
+  // Per-user message rate limit map (10 messages/min)
+  private static MESSAGE_RATE_MAP = new Map<
+    string,
+    { count: number; resetAt: number }
+  >();
+  private static readonly MSG_RATE_MAX = 10;
+  private static readonly MSG_RATE_WINDOW = 60_000;
+
   async sendMessage(userId: string, dto: CreateMessageDto) {
-    // 1. Find or create conversation
+    // Rate limit check (10 messages/min per user)
+    const now = Date.now();
+    const rateEntry = ChatService.MESSAGE_RATE_MAP.get(userId);
+    if (rateEntry && now < rateEntry.resetAt) {
+      rateEntry.count++;
+      if (rateEntry.count > ChatService.MSG_RATE_MAX) {
+        throw new Error(
+          "Bạn đang gửi tin nhắn quá nhanh. Vui lòng chờ 1 phút.",
+        );
+      }
+    } else {
+      ChatService.MESSAGE_RATE_MAP.set(userId, {
+        count: 1,
+        resetAt: now + ChatService.MSG_RATE_WINDOW,
+      });
+    }
+
+    // 1. Find or create conversation (single-thread)
     let conversationId = dto.conversationId;
 
-    if (!conversationId) {
-      const where: Prisma.ChatConversationWhereInput = {
-        userId,
-        status: "OPEN",
-        type: dto.type || "GENERAL",
-      };
-
-      if (dto.orderId) where.orderId = dto.orderId;
-      if (dto.productId) where.productId = dto.productId;
-
-      const conv = await this.prisma.chatConversation.findFirst({ where });
-
-      if (conv) {
-        conversationId = conv.id;
-      } else {
-        conversationId = (
-          await this.createConversation({
-            userId,
-            type: dto.type,
-            domainTypeId: dto.domainTypeId,
-            categoryId: dto.categoryId,
-            productId: dto.productId,
-            orderId: dto.orderId,
-            contextData: dto.contextData,
-          })
-        ).id;
+    if (conversationId) {
+      // Verify ownership
+      const conv = await this.prisma.chatConversation.findFirst({
+        where: { id: conversationId, userId },
+      });
+      if (!conv) {
+        throw new Error("Conversation not found or access denied");
       }
+      // Auto-reopen if closed/resolved
+      if (conv.status === "CLOSED" || conv.status === "RESOLVED") {
+        await this.prisma.chatConversation.update({
+          where: { id: conv.id },
+          data: {
+            status: "OPEN",
+            resolvedAt: null,
+            resolvedById: null,
+            assignedToId: null,
+          },
+        });
+      }
+    } else {
+      // No conversationId — get or create single conversation
+      const conv = await this.getOrCreateConversation(userId);
+      conversationId = conv.id;
     }
 
     // 2. Create message
@@ -251,6 +258,26 @@ export class ChatService {
     userId: string,
     content: string,
   ) {
+    // Phase 4: Skip auto-reply when admin has taken over OR conversation is escalated
+    const conv = await this.prisma.chatConversation.findUnique({
+      where: { id: conversationId },
+      select: { assignedToId: true, status: true, contextData: true },
+    });
+
+    if (conv?.assignedToId) {
+      console.log(
+        `[AI] Skipping auto-reply — conversation ${conversationId} is assigned to admin ${conv.assignedToId}`,
+      );
+      return;
+    }
+
+    if (conv?.status === "PENDING") {
+      console.log(
+        `[AI] Skipping auto-reply — conversation ${conversationId} is escalated (PENDING)`,
+      );
+      return;
+    }
+
     const lowerContent = content.toLowerCase().trim();
 
     // Step 0: Check if user is confirming/cancelling a pending order
@@ -279,6 +306,9 @@ export class ChatService {
           );
 
           let replyContent = aiResult.message;
+          const chatGateway = this.moduleRef.get(ChatGateway, {
+            strict: false,
+          });
 
           if (
             aiResult.action.type === "SUGGEST_PRODUCT" &&
@@ -287,6 +317,7 @@ export class ChatService {
             const product = await this.prisma.product.findUnique({
               where: { id: aiResult.action.productId },
               select: {
+                id: true,
                 nameVi: true,
                 price: true,
                 slugVi: true,
@@ -303,6 +334,47 @@ export class ChatService {
                 Number(product.price),
               );
               replyContent += `\n\n🎮 **${product.nameVi}** — ${price}đ`;
+
+              // Send text reply first, then action buttons
+              const textMsg = await this.prisma.chatMessage.create({
+                data: {
+                  conversationId,
+                  senderId: "AI",
+                  senderType: "SYSTEM",
+                  content: replyContent,
+                  contentType: "TEXT",
+                },
+              });
+              chatGateway.sendMessageToRoom(conversationId, textMsg);
+
+              // Send "Buy Now" button
+              const btnMsg = await this.prisma.chatMessage.create({
+                data: {
+                  conversationId,
+                  senderId: "AI",
+                  senderType: "SYSTEM",
+                  content: `Bạn muốn mua ${product.nameVi}?`,
+                  contentType: "ACTION_BUTTONS",
+                  attachments: {
+                    buttons: [
+                      {
+                        label: "🛒 Mua ngay",
+                        action: "CREATE_ORDER",
+                        variant: "primary",
+                        data: { productId: product.id, quantity: 1 },
+                      },
+                      {
+                        label: "❌ Bỏ qua",
+                        action: "DISMISS",
+                        variant: "secondary",
+                      },
+                    ],
+                    disabled: false,
+                  },
+                },
+              });
+              chatGateway.sendMessageToRoom(conversationId, btnMsg);
+              return; // Already sent
             }
           }
 
@@ -310,7 +382,6 @@ export class ChatService {
             aiResult.action.type === "CREATE_ORDER" &&
             aiResult.action.productId
           ) {
-            // Save pending order → ask for confirmation
             const product = await this.prisma.product.findUnique({
               where: { id: aiResult.action.productId },
               select: { id: true, nameVi: true, price: true },
@@ -338,10 +409,45 @@ export class ChatService {
                 },
               });
 
-              console.log(
-                `[AI] Pending order saved: ${product.nameVi} x${qty} = ${total}`,
-              );
-              replyContent += `\n\n🛒 **Xác nhận đơn hàng:**\n📦 ${product.nameVi} x${qty}\n💰 Tổng: ${priceStr}đ\n💳 Thanh toán: Trừ ví tự động\n\n👉 Trả lời **"có"** hoặc **"xác nhận"** để đặt hàng.\n👉 Trả lời **"không"** hoặc **"hủy"** để hủy.`;
+              // Send text reply first
+              const textMsg = await this.prisma.chatMessage.create({
+                data: {
+                  conversationId,
+                  senderId: "AI",
+                  senderType: "SYSTEM",
+                  content: `🛒 Xác nhận đơn hàng:\n📦 ${product.nameVi} x${qty}\n💰 Tổng: ${priceStr}đ\n💳 Thanh toán: Trừ ví tự động`,
+                  contentType: "TEXT",
+                },
+              });
+              chatGateway.sendMessageToRoom(conversationId, textMsg);
+
+              // Send confirmation buttons
+              const btnMsg = await this.prisma.chatMessage.create({
+                data: {
+                  conversationId,
+                  senderId: "AI",
+                  senderType: "SYSTEM",
+                  content: "Anh/chị xác nhận đặt hàng?",
+                  contentType: "ACTION_BUTTONS",
+                  attachments: {
+                    buttons: [
+                      {
+                        label: "✅ Xác nhận",
+                        action: "CONFIRM_ORDER",
+                        variant: "primary",
+                      },
+                      {
+                        label: "❌ Hủy",
+                        action: "CANCEL_ORDER",
+                        variant: "secondary",
+                      },
+                    ],
+                    disabled: false,
+                  },
+                },
+              });
+              chatGateway.sendMessageToRoom(conversationId, btnMsg);
+              return; // Already sent
             } else {
               replyContent += "\n\n⚠️ Không tìm thấy sản phẩm này.";
             }
@@ -350,6 +456,24 @@ export class ChatService {
           if (aiResult.action.type === "ESCALATE") {
             replyContent +=
               "\n\n🔄 Em đang chuyển cuộc hội thoại cho nhân viên hỗ trợ. Vui lòng chờ trong giây lát...";
+
+            // Set conversation to PENDING so AI stops replying
+            await this.prisma.chatConversation.update({
+              where: { id: conversationId },
+              data: { status: "PENDING" },
+            });
+
+            // Notify admin room via WebSocket
+            chatGateway.server.to("admin").emit("chat:escalation", {
+              conversationId,
+              userId,
+              reason:
+                aiResult.action.reason || "Khách hàng cần hỗ trợ từ nhân viên",
+            });
+
+            console.log(
+              `[AI] Escalated conversation ${conversationId} — notified admin room`,
+            );
           }
 
           // Send AI reply
@@ -363,9 +487,6 @@ export class ChatService {
             },
           });
 
-          const chatGateway = this.moduleRef.get(ChatGateway, {
-            strict: false,
-          });
           chatGateway.sendMessageToRoom(conversationId, aiMessage);
           return;
         }
@@ -373,11 +494,35 @@ export class ChatService {
         console.log(
           "[AI] No response from AI, falling back to keyword scripts",
         );
-      } catch (error) {
+      } catch (error: any) {
         console.error(
           "[AI] AI auto-reply failed, falling back to keyword scripts:",
           error,
         );
+
+        // Send friendly message when AI is down (quota/rate limit)
+        const isQuotaError =
+          error?.status === 429 ||
+          error?.message?.includes("quota") ||
+          error?.message?.includes("RESOURCE_EXHAUSTED");
+        if (isQuotaError) {
+          const sleepMessage = await this.prisma.chatMessage.create({
+            data: {
+              conversationId,
+              senderId: "AI",
+              senderType: "SYSTEM",
+              content:
+                "😴 Em AI xin phép đi ngủ tý nha! Hệ thống đang quá tải. Nhân viên hỗ trợ sẽ trả lời bạn sớm nhất có thể. Cảm ơn bạn đã kiên nhẫn! 💤",
+              contentType: "TEXT",
+            },
+          });
+
+          const chatGateway = this.moduleRef.get(ChatGateway, {
+            strict: false,
+          });
+          chatGateway.sendMessageToRoom(conversationId, sleepMessage);
+          return; // Don't fall through to keyword scripts
+        }
       }
     }
 
@@ -432,7 +577,7 @@ export class ChatService {
     // Check if expired (5 min timeout)
     if (pendingOrder.createdAt) {
       const elapsed = Date.now() - new Date(pendingOrder.createdAt).getTime();
-      if (elapsed > 5 * 60 * 1000) {
+      if (elapsed > 15 * 60 * 1000) {
         await this.clearPendingOrder(conversationId, contextData);
         return false;
       }
@@ -469,29 +614,76 @@ export class ChatService {
     try {
       const orderResult = await this.createOrderFromChat(userId, pendingOrder);
 
-      let replyContent: string;
       if (orderResult.success) {
         const priceStr = new Intl.NumberFormat("vi-VN").format(
           orderResult.total!,
         );
-        replyContent = `✅ Đã tạo đơn hàng thành công!\n📦 Mã đơn: **${orderResult.orderNumber}**\n💰 Tổng: ${priceStr}đ\n💳 Thanh toán: Ví (đã trừ tự động)\n\nCảm ơn anh/chị đã mua hàng! 🎉`;
-      } else {
-        replyContent = `⚠️ ${orderResult.error}`;
+        const replyContent = `✅ Đã tạo đơn hàng thành công!\n📦 Mã đơn: **${orderResult.orderNumber}**\n💰 Tổng: ${priceStr}đ\n💳 Thanh toán: Ví (đã trừ tự động)\n\nCảm ơn anh/chị đã mua hàng! 🎉`;
+
+        await this.clearPendingOrder(conversationId, contextData);
+
+        const confirmMsg = await this.prisma.chatMessage.create({
+          data: {
+            conversationId,
+            senderId: "AI",
+            senderType: "SYSTEM",
+            content: replyContent,
+            contentType: "TEXT",
+          },
+        });
+        chatGateway.sendMessageToRoom(conversationId, confirmMsg);
+        return true;
       }
 
-      // Clear pending order
-      await this.clearPendingOrder(conversationId, contextData);
+      // Insufficient balance → send deposit action buttons (keep pending order for retry)
+      if (orderResult.errorCode === "INSUFFICIENT_BALANCE") {
+        const textMsg = await this.prisma.chatMessage.create({
+          data: {
+            conversationId,
+            senderId: "AI",
+            senderType: "SYSTEM",
+            content: `⚠️ ${orderResult.error}`,
+            contentType: "TEXT",
+          },
+        });
+        chatGateway.sendMessageToRoom(conversationId, textMsg);
 
-      const confirmMsg = await this.prisma.chatMessage.create({
+        const btnMsg = await this.prisma.chatMessage.create({
+          data: {
+            conversationId,
+            senderId: "AI",
+            senderType: "SYSTEM",
+            content: "Bạn muốn nạp tiền ngay để hoàn tất đơn hàng?",
+            contentType: "ACTION_BUTTONS",
+            attachments: {
+              buttons: [
+                {
+                  label: "💰 Nạp tiền ngay",
+                  action: "OPEN_DEPOSIT",
+                  variant: "primary",
+                },
+                { label: "❌ Để sau", action: "DISMISS", variant: "secondary" },
+              ],
+              disabled: false,
+            },
+          },
+        });
+        chatGateway.sendMessageToRoom(conversationId, btnMsg);
+        return true; // Don't clear pending order — user can retry after deposit
+      }
+
+      // Other errors
+      await this.clearPendingOrder(conversationId, contextData);
+      const errorMsg = await this.prisma.chatMessage.create({
         data: {
           conversationId,
           senderId: "AI",
           senderType: "SYSTEM",
-          content: replyContent,
+          content: `⚠️ ${orderResult.error}`,
           contentType: "TEXT",
         },
       });
-      chatGateway.sendMessageToRoom(conversationId, confirmMsg);
+      chatGateway.sendMessageToRoom(conversationId, errorMsg);
       return true;
     } catch (error: any) {
       console.error("[AI] Order execution failed:", error.message);
@@ -528,6 +720,271 @@ export class ChatService {
   }
 
   /**
+   * Handle action button clicks from frontend.
+   */
+  async handleChatAction(
+    userId: string,
+    conversationId: string,
+    action: string,
+    data?: any,
+    messageId?: string,
+  ) {
+    // Verify ownership
+    const conv = await this.prisma.chatConversation.findFirst({
+      where: { id: conversationId, userId },
+      select: { id: true, contextData: true },
+    });
+    if (!conv) throw new Error("Conversation not found or access denied");
+
+    const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
+
+    // Disable the button message (grey out after click)
+    if (messageId) {
+      const msg = await this.prisma.chatMessage.findUnique({
+        where: { id: messageId },
+        select: { attachments: true },
+      });
+      if (msg?.attachments) {
+        await this.prisma.chatMessage.update({
+          where: { id: messageId },
+          data: {
+            attachments: { ...(msg.attachments as any), disabled: true },
+          },
+        });
+      }
+    }
+
+    switch (action) {
+      case "CONFIRM_ORDER": {
+        // Use existing pending order confirmation flow
+        const contextData = conv.contextData as any;
+        const pendingOrder = contextData?.pendingOrder;
+        if (!pendingOrder) {
+          const errMsg = await this.prisma.chatMessage.create({
+            data: {
+              conversationId,
+              senderId: "AI",
+              senderType: "SYSTEM",
+              content: "⚠️ Đơn hàng đã hết hạn. Vui lòng đặt lại.",
+              contentType: "TEXT",
+            },
+          });
+          chatGateway.sendMessageToRoom(conversationId, errMsg);
+          return errMsg;
+        }
+
+        try {
+          const orderResult = await this.createOrderFromChat(
+            userId,
+            pendingOrder,
+          );
+
+          if (orderResult.success) {
+            const priceStr = new Intl.NumberFormat("vi-VN").format(
+              orderResult.total!,
+            );
+            const replyContent = `✅ Đã tạo đơn hàng thành công!\n📦 Mã đơn: **${orderResult.orderNumber}**\n💰 Tổng: ${priceStr}đ\n💳 Thanh toán: Ví (đã trừ tự động)\n\nCảm ơn anh/chị đã mua hàng! 🎉`;
+
+            await this.clearPendingOrder(conversationId, contextData);
+
+            const confirmMsg = await this.prisma.chatMessage.create({
+              data: {
+                conversationId,
+                senderId: "AI",
+                senderType: "SYSTEM",
+                content: replyContent,
+                contentType: "TEXT",
+              },
+            });
+            chatGateway.sendMessageToRoom(conversationId, confirmMsg);
+            return confirmMsg;
+          }
+
+          // Insufficient balance → deposit buttons (keep pending order)
+          if (orderResult.errorCode === "INSUFFICIENT_BALANCE") {
+            const textMsg = await this.prisma.chatMessage.create({
+              data: {
+                conversationId,
+                senderId: "AI",
+                senderType: "SYSTEM",
+                content: `⚠️ ${orderResult.error}`,
+                contentType: "TEXT",
+              },
+            });
+            chatGateway.sendMessageToRoom(conversationId, textMsg);
+
+            const btnMsg = await this.prisma.chatMessage.create({
+              data: {
+                conversationId,
+                senderId: "AI",
+                senderType: "SYSTEM",
+                content: "Bạn muốn nạp tiền ngay để hoàn tất đơn hàng?",
+                contentType: "ACTION_BUTTONS",
+                attachments: {
+                  buttons: [
+                    {
+                      label: "💰 Nạp tiền ngay",
+                      action: "OPEN_DEPOSIT",
+                      variant: "primary",
+                    },
+                    {
+                      label: "❌ Để sau",
+                      action: "DISMISS",
+                      variant: "secondary",
+                    },
+                  ],
+                  disabled: false,
+                },
+              },
+            });
+            chatGateway.sendMessageToRoom(conversationId, btnMsg);
+            return btnMsg;
+          }
+
+          // Other errors
+          await this.clearPendingOrder(conversationId, contextData);
+          const errorReply = await this.prisma.chatMessage.create({
+            data: {
+              conversationId,
+              senderId: "AI",
+              senderType: "SYSTEM",
+              content: `⚠️ ${orderResult.error}`,
+              contentType: "TEXT",
+            },
+          });
+          chatGateway.sendMessageToRoom(conversationId, errorReply);
+          return errorReply;
+        } catch (error: any) {
+          await this.clearPendingOrder(conversationId, conv.contextData as any);
+          const errorMsg = await this.prisma.chatMessage.create({
+            data: {
+              conversationId,
+              senderId: "AI",
+              senderType: "SYSTEM",
+              content: "⚠️ Không thể tạo đơn hàng. Vui lòng thử lại sau.",
+              contentType: "TEXT",
+            },
+          });
+          chatGateway.sendMessageToRoom(conversationId, errorMsg);
+          return errorMsg;
+        }
+      }
+
+      case "CANCEL_ORDER": {
+        const contextData = conv.contextData as any;
+        if (contextData?.pendingOrder) {
+          await this.clearPendingOrder(conversationId, contextData);
+        }
+        const cancelMsg = await this.prisma.chatMessage.create({
+          data: {
+            conversationId,
+            senderId: "AI",
+            senderType: "SYSTEM",
+            content: "❌ Đã hủy. Nếu cần gì thêm, chat cho em nhé!",
+            contentType: "TEXT",
+          },
+        });
+        chatGateway.sendMessageToRoom(conversationId, cancelMsg);
+        return cancelMsg;
+      }
+
+      case "OPEN_DEPOSIT": {
+        // Handled client-side (opens deposit dialog)
+        // Button already disabled above — nothing else to do server-side
+        return { success: true, action: "OPEN_DEPOSIT" };
+      }
+
+      case "DISMISS": {
+        // User clicked "Để sau" — clear pending order
+        const ctxData = conv.contextData as any;
+        if (ctxData?.pendingOrder) {
+          await this.clearPendingOrder(conversationId, ctxData);
+        }
+        return { success: true, action: "DISMISS" };
+      }
+
+      case "CREATE_ORDER": {
+        // "Buy Now" button → create pending order then ask to confirm
+        if (!data?.productId) throw new Error("Missing productId");
+
+        const product = await this.prisma.product.findUnique({
+          where: { id: data.productId },
+          select: { id: true, nameVi: true, price: true },
+        });
+        if (!product) throw new Error("Sản phẩm không tồn tại");
+
+        const qty = data.quantity || 1;
+        const total = Number(product.price) * qty;
+        const priceStr = new Intl.NumberFormat("vi-VN").format(total);
+
+        // Store pending order
+        await this.prisma.chatConversation.update({
+          where: { id: conversationId },
+          data: {
+            contextData: {
+              ...((conv.contextData as any) || {}),
+              pendingOrder: {
+                productId: product.id,
+                productName: product.nameVi,
+                quantity: qty,
+                unitPrice: Number(product.price),
+                total,
+                createdAt: new Date().toISOString(),
+              },
+            },
+          },
+        });
+
+        // Send order summary
+        const textMsg = await this.prisma.chatMessage.create({
+          data: {
+            conversationId,
+            senderId: "AI",
+            senderType: "SYSTEM",
+            content: `🛒 Xác nhận đơn hàng:\n📦 ${product.nameVi} x${qty}\n💰 Tổng: ${priceStr}đ\n💳 Thanh toán: Trừ ví tự động`,
+            contentType: "TEXT",
+          },
+        });
+        chatGateway.sendMessageToRoom(conversationId, textMsg);
+
+        // Send confirm/cancel buttons
+        const btnMsg = await this.prisma.chatMessage.create({
+          data: {
+            conversationId,
+            senderId: "AI",
+            senderType: "SYSTEM",
+            content: "Anh/chị xác nhận đặt hàng?",
+            contentType: "ACTION_BUTTONS",
+            attachments: {
+              buttons: [
+                {
+                  label: "✅ Xác nhận",
+                  action: "CONFIRM_ORDER",
+                  variant: "primary",
+                },
+                {
+                  label: "❌ Hủy",
+                  action: "CANCEL_ORDER",
+                  variant: "secondary",
+                },
+              ],
+              disabled: false,
+            },
+          },
+        });
+        chatGateway.sendMessageToRoom(conversationId, btnMsg);
+        return btnMsg;
+      }
+
+      case "DISMISS":
+      default: {
+        // Do nothing — button already disabled
+        return { success: true };
+      }
+    }
+  }
+
+  /**
    * Create order from confirmed pending order — wallet payment only.
    */
   private async createOrderFromChat(
@@ -544,6 +1001,7 @@ export class ChatService {
     orderNumber?: string;
     total?: number;
     error?: string;
+    errorCode?: string;
   }> {
     // 1. Re-validate product exists
     const product = await this.prisma.product.findUnique({
@@ -570,9 +1028,13 @@ export class ChatService {
 
     if (!user || Number(user.walletBalance) < total) {
       const priceStr = new Intl.NumberFormat("vi-VN").format(total);
+      const balance = user
+        ? new Intl.NumberFormat("vi-VN").format(Number(user.walletBalance))
+        : "0";
       return {
         success: false,
-        error: `Số dư ví không đủ (cần ${priceStr}đ). Vui lòng nạp thêm tiền vào ví rồi thử lại.`,
+        errorCode: "INSUFFICIENT_BALANCE",
+        error: `Số dư ví không đủ (cần ${priceStr}đ, hiện có ${balance}đ). Vui lòng nạp thêm tiền vào ví.`,
       };
     }
 
@@ -713,6 +1175,33 @@ export class ChatService {
     return conversation;
   }
 
+  // Unassign conversation (hand back to AI)
+  async unassignConversation(conversationId: string) {
+    const conversation = await this.prisma.chatConversation.update({
+      where: { id: conversationId },
+      data: {
+        assignedToId: null,
+        status: "OPEN",
+      },
+    });
+
+    const systemMessage = await this.prisma.chatMessage.create({
+      data: {
+        conversationId,
+        senderId: "SYSTEM",
+        senderType: "SYSTEM",
+        content:
+          "🤖 Cuộc hội thoại đã được chuyển lại cho AI. Bot sẽ tự động trả lời.",
+        contentType: "TEXT",
+      },
+    });
+
+    const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
+    chatGateway.sendMessageToRoom(conversationId, systemMessage);
+
+    return conversation;
+  }
+
   // Resolve conversation (mark as resolved/closed)
   async resolveConversation(conversationId: string, adminId: string) {
     const conversation = await this.prisma.chatConversation.update({
@@ -745,7 +1234,7 @@ export class ChatService {
     return conversation;
   }
 
-  // Reopen a closed/resolved conversation
+  // Reopen a closed/resolved conversation — clear assignment so AI can resume
   async reopenConversation(conversationId: string) {
     return this.prisma.chatConversation.update({
       where: { id: conversationId },
@@ -753,6 +1242,7 @@ export class ChatService {
         status: "OPEN",
         resolvedAt: null,
         resolvedById: null,
+        assignedToId: null, // Clear staff assignment → AI resumes
       },
     });
   }
@@ -797,5 +1287,61 @@ export class ChatService {
       },
       orderBy: { fullName: "asc" },
     });
+  }
+
+  // ============================================
+  // AUTO-CLOSE IDLE CONVERSATIONS (runs every hour)
+  // ============================================
+  private readonly cronLogger = new Logger("ChatAutoClose");
+
+  @Cron(CronExpression.EVERY_HOUR)
+  async autoCloseIdleConversations() {
+    const idleThreshold = new Date(Date.now() - 24 * 60 * 60 * 1000); // 24 hours ago
+
+    const idleConversations = await this.prisma.chatConversation.findMany({
+      where: {
+        status: "OPEN",
+        lastMessageAt: { lt: idleThreshold },
+      },
+      select: { id: true },
+    });
+
+    if (idleConversations.length === 0) return;
+
+    this.cronLogger.log(
+      `Auto-closing ${idleConversations.length} idle conversations (no messages for 24h)`,
+    );
+
+    for (const conv of idleConversations) {
+      try {
+        // Send system message before closing
+        await this.prisma.chatMessage.create({
+          data: {
+            conversationId: conv.id,
+            senderId: "SYSTEM",
+            senderType: "SYSTEM",
+            content:
+              "\u23f0 Cu\u1ed9c h\u1ed9i tho\u1ea1i \u0111\u00e3 \u0111\u01b0\u1ee3c t\u1ef1 \u0111\u1ed9ng \u0111\u00f3ng do kh\u00f4ng c\u00f3 ho\u1ea1t \u0111\u1ed9ng trong 24 gi\u1edd. B\u1ea1n c\u00f3 th\u1ec3 t\u1ea1o cu\u1ed9c h\u1ed9i tho\u1ea1i m\u1edbi n\u1ebfu c\u1ea7n h\u1ed7 tr\u1ee3.",
+            contentType: "TEXT",
+          },
+        });
+
+        await this.prisma.chatConversation.update({
+          where: { id: conv.id },
+          data: {
+            status: "RESOLVED",
+            resolvedAt: new Date(),
+          },
+        });
+      } catch (error: any) {
+        this.cronLogger.error(
+          `Failed to auto-close conversation ${conv.id}: ${error.message}`,
+        );
+      }
+    }
+
+    this.cronLogger.log(
+      `Auto-closed ${idleConversations.length} idle conversations`,
+    );
   }
 }

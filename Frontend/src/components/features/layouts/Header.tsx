@@ -363,11 +363,15 @@ export function Header() {
                         </button>
                     )}
 
-                    {/* Language Toggle - Always visible */}
-                    <LanguageToggle />
+                    {/* Language Toggle - Desktop only (mobile: in sidebar menu) */}
+                    <div className="hidden md:block">
+                        <LanguageToggle />
+                    </div>
 
-                    {/* Theme Toggle - Always visible */}
-                    <ThemeToggle />
+                    {/* Theme Toggle - Desktop only (mobile: in sidebar menu) */}
+                    <div className="hidden md:block">
+                        <ThemeToggle />
+                    </div>
 
                     {/* Notifications - Only shown when authenticated */}
                     {isAuthenticated && (

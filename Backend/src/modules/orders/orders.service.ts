@@ -28,7 +28,7 @@ export class OrdersService {
     private orderDeliveryService: OrderDeliveryService,
     private mailService: MailService,
     private eventEmitter: EventEmitter2,
-  ) { }
+  ) {}
 
   async createOrder(userId: string, dto: CreateOrderDto) {
     // =============================================
@@ -270,7 +270,7 @@ export class OrdersService {
         orderId: orderResult.order.id,
         orderNumber: orderResult.order.orderNumber,
         total: Number(orderResult.order.total),
-        paymentMethod: 'WALLET',
+        paymentMethod: "WALLET",
         userEmail: user?.email,
       });
 
@@ -656,5 +656,4 @@ export class OrdersService {
       throw err;
     }
   }
-
 }

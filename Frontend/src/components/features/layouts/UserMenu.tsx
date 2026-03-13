@@ -24,7 +24,7 @@ import { DepositDialog } from '@/components/features/wallet/DepositDialog';
 export function UserMenu() {
     const { user, isAuthenticated, isHydrated, logout, refreshUser } = useAuthStore();
     const router = useRouter();
-    const { formatPrice: formatCurrency, formatPriceCompact } = useFormatPrice();
+    const { formatPrice: formatCurrency } = useFormatPrice();
     const [depositOpen, setDepositOpen] = useState(false);
 
     const handleLogout = () => {
@@ -36,13 +36,7 @@ export function UserMenu() {
     // This prevents "flash" of Login/Register buttons on page refresh
     if (!isHydrated) {
         return (
-            <div className="flex items-center gap-3 animate-pulse">
-                {/* Balance skeleton - hidden on mobile */}
-                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5">
-                    <Skeleton className="h-4 w-4 rounded-full" />
-                    <Skeleton className="h-4 w-16" />
-                </div>
-                {/* Avatar skeleton */}
+            <div className="flex items-center animate-pulse">
                 <Skeleton className="h-8 w-8 rounded-full" />
             </div>
         );
@@ -69,20 +63,6 @@ export function UserMenu() {
             "flex items-center gap-1 sm:gap-2",
             "animate-in fade-in duration-200"
         )}>
-            {/* Wallet Balance Badge - Visible on ALL screen sizes */}
-            <button
-                onClick={() => setDepositOpen(true)}
-                title="Click to deposit"
-                className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer group"
-            >
-                <Wallet className="h-4 w-4 text-primary" />
-                <span className="text-xs font-semibold text-primary">
-                    {formatPriceCompact(user.walletBalance || 0)}
-                </span>
-                <div className="flex items-center justify-center w-4 h-4 rounded-full bg-primary/20 group-hover:bg-primary group-hover:text-white text-primary transition-colors">
-                    <Plus className="h-3 w-3" />
-                </div>
-            </button>
 
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -103,16 +83,22 @@ export function UserMenu() {
                         </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    {/* Wallet Balance in dropdown for mobile */}
-                    <DropdownMenuItem onClick={() => setDepositOpen(true)} className="sm:hidden">
-                        <Wallet className="mr-2 h-4 w-4 text-primary" />
-                        <span className="font-semibold text-primary">{formatCurrency(user.walletBalance || 0)}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDepositOpen(true)} className="hidden sm:flex">
-                        <Wallet className="mr-2 h-4 w-4" />
-                        <span>Add Funds</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="sm:hidden" />
+                    {/* Wallet Balance — Compact row */}
+                    <div
+                        onClick={() => setDepositOpen(true)}
+                        className="flex items-center justify-between mx-1 my-1 px-2.5 py-2 rounded-md cursor-pointer hover:bg-accent transition-colors"
+                    >
+                        <div className="flex items-center gap-2">
+                            <Wallet className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-semibold text-primary">
+                                {formatCurrency(user.walletBalance || 0)}
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/15 hover:bg-primary hover:text-white text-primary transition-colors">
+                            <Plus className="h-3 w-3" />
+                        </div>
+                    </div>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => router.push('/profile')}>
                         <User className="mr-2 h-4 w-4" />
                         <span>Profile</span>
