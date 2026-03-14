@@ -27,18 +27,19 @@ jobs:
       - name: Build and restart containers
         run: |
           cd ${{ secrets.PROJECT_PATH || '/opt/dailyacc247/Backend' }}
-          docker-compose -f docker-compose.prod.yml --env-file .env.prod up -d --build api
+          docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build api
 
       - name: Run database migrations
         run: |
           cd ${{ secrets.PROJECT_PATH || '/opt/dailyacc247/Backend' }}
-          docker-compose -f docker-compose.prod.yml exec -T api npx prisma migrate deploy
+          docker compose -f docker-compose.prod.yml exec -T api npx prisma migrate deploy
 
       - name: Health check
         run: |
           echo "Waiting for API to start..."
-          sleep 30
-          curl -f http://localhost:3001/api/v1/health || exit 1
+          sleep 15
+          cd ${{ secrets.PROJECT_PATH || '/opt/dailyacc247/Backend' }}
+          docker compose -f docker-compose.prod.yml exec -T api curl -f http://localhost:3001/api/v1/health || exit 1
           echo "✅ API is healthy!"
 
       - name: Notify success
@@ -50,4 +51,4 @@ jobs:
         run: |
           echo "❌ Deployment failed! Rolling back..."
           cd ${{ secrets.PROJECT_PATH || '/opt/dailyacc247/Backend' }}
-          docker-compose -f docker-compose.prod.yml logs --tail=50 api
+          docker compose -f docker-compose.prod.yml logs --tail=50 api
