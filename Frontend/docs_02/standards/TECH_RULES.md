@@ -3,10 +3,11 @@
 ## 🎯 **Core Stack & Architecture**
 
 ### **Framework & Language**
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 16.1.4 (App Router)
 - **Language**: TypeScript (Strict Mode)
-- **Styling**: Tailwind CSS + shadcn/ui
-- **State Management**: Zustand + React Query + RxJS
+- **Styling**: Tailwind CSS 4.x + shadcn/ui
+- **State Management**: Zustand 5.x + React Query
+- **Internationalization**: next-intl 4.x
 - **Build Tool**: Next.js built-in (Webpack)
 
 ### **Performance Targets**
@@ -84,302 +85,94 @@ export async function getCachedQuery<T>(
 
 ---
 
-## 🔔 **2. NOTIFICATION SYSTEM (Hybrid WebSocket + Polling)**
+## 🔔 **2. NOTIFICATION SYSTEM (useNotifications Hook)**
 
-### **Notification Cache Manager**
+### **useNotifications Hook**
 ```typescript
-// lib/cache/notification-cache.ts
-export class NotificationCacheManager {
-  private readonly CACHE_KEY = 'notifications';
-  private readonly CACHE_TTL = 24 * 60 * 60 * 1000;
+// hooks/useNotifications.ts
+// Single hook that manages WebSocket connection + API fetching for notifications.
+// Connects via socket.io-client, joins user room, and handles real-time events.
 
-  async getNotifications(forceRefresh = false): Promise<Notification[]> {
-    const cached = await this.getCachedNotifications();
-
-    if (!cached || forceRefresh || this.isExpired(cached)) {
-      return await this.fetchAndCacheNotifications();
-    }
-
-    return cached.data;
-  }
-
-  async getUnreadCount(): Promise<{ total: number; highPriority: number }> {
-    const notifications = await this.getNotifications();
-    const unread = notifications.filter(n => !n.isRead);
-
-    return {
-      total: unread.length,
-      highPriority: unread.filter(n => n.priority === 'HIGH').length
-    };
-  }
-
-  async markAsRead(notificationId: string): Promise<void> {
-    // Update cache immediately
-    const notifications = await this.getNotifications();
-    const updated = notifications.map(n =>
-      n.id === notificationId ? { ...n, isRead: true } : n
-    );
-
-    await this.saveToCache(updated);
-
-    // Sync with server
-    try {
-      await api.put(`/notifications/${notificationId}/read`);
-    } catch (error) {
-      console.warn('Failed to sync read status:', error);
-    }
-  }
-
-  async invalidateCache(): Promise<void> {
-    localStorage.removeItem(this.CACHE_KEY);
-    queryClient.invalidateQueries(['notifications']);
-  }
-
-  private async fetchAndCacheNotifications(): Promise<Notification[]> {
-    const response = await api.get('/notifications?limit=50');
-    const notifications = response.data;
-
-    await this.saveToCache(notifications);
-    return notifications;
-  }
-}
-```
-
-### **WebSocket Manager**
-```typescript
-// lib/websocket/notification-socket.ts
-export class NotificationWebSocketManager {
-  private socket: Socket | null = null;
-
-  connect(token: string): void {
-    if (this.socket?.connected) return;
-
-    this.socket = io(process.env.NEXT_PUBLIC_WS_URL, {
-      auth: { token },
-      transports: ['websocket', 'polling'],
-      timeout: 5000,
-    });
-
-    this.setupEventListeners();
-  }
-
-  private setupEventListeners(): void {
-    if (!this.socket) return;
-
-    // Critical business events
-    this.socket.on('order:placed', (data) => {
-      showToast('Đặt hàng thành công!', 'success');
-      notificationCache.invalidateCache();
-      updateOrderStatus(data.orderId, 'PLACED');
-    });
-
-    this.socket.on('order:completed', (data) => {
-      showToast('Nhận hàng thành công!', 'success');
-      notificationCache.invalidateCache();
-      showAccountCredentials(data.deliveredData);
-    });
-
-    this.socket.on('payment:failed', (data) => {
-      showToast(`Thanh toán thất bại: ${data.reason}`, 'error');
-      notificationCache.invalidateCache();
-    });
-
-    // Connection management
-    this.socket.on('connect', () => {
-      pollingManager?.stop();
-    });
-
-    this.socket.on('disconnect', () => {
-      pollingManager?.start();
-    });
-  }
-}
-```
-
-### **Smart Polling Fallback**
-```typescript
-// lib/polling/notification-polling.ts
-export class NotificationPollingManager {
-  private intervalId: NodeJS.Timeout | null = null;
-  private readonly POLLING_INTERVAL = 10 * 60 * 1000; // 10 minutes
-
-  start(): void {
-    if (this.intervalId) return;
-
-    this.intervalId = setInterval(async () => {
-      try {
-        const cacheStats = await notificationCache.getCacheStats();
-        if (cacheStats?.status === 'stale') {
-          await notificationCache.getNotifications(true);
-        }
-      } catch (error) {
-        console.warn('Notification polling failed:', error);
-      }
-    }, this.POLLING_INTERVAL);
-  }
-
-  stop(): void {
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
-  }
+export function useNotifications(): UseNotificationsReturn {
+    // Fetches existing notifications from API on mount
+    // Connects WebSocket for real-time push (order events, chat, payments)
+    // Shows toast notifications via sonner based on event type
+    // Returns: { isConnected, notifications, unreadCount, markAsRead, markAllAsRead }
 }
 ```
 
 ### **Notification Rules**
-- ✅ **Critical events**: WebSocket instant (order placed, payment, delivery)
-- ✅ **Regular updates**: Smart polling 10 minutes
-- ✅ **Cache TTL**: 24 hours cho non-critical
-- ✅ **Unread count**: Cached locally, updated on events
-- ✅ **Offline support**: Works with cached notifications
+- ✅ **Critical events**: WebSocket instant (order created, payment, completion, cancellation)
+- ✅ **Initial load**: Fetches recent notifications from API on mount
+- ✅ **Real-time**: Socket.io connection with auto-reconnect
+- ✅ **Unread count**: Computed from local notification state
+- ✅ **Toast feedback**: Context-aware toasts via sonner (success/warning/info per event type)
 
 ---
 
-## 🛒 **3. CART SYSTEM (LocalStorage-based)**
+## 🛒 **3. CART SYSTEM (Zustand + LocalStorage)**
 
-### **Cart Service Implementation**
+### **Cart Store Implementation**
 ```typescript
-// lib/services/cart.service.ts
-export interface CartItem {
-  productId: string;
-  productName: string;
-  productSku: string;
-  quantity: number;
-  unitPrice: number;
-  addedAt: number;
+// stores/cart.store.ts
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+
+interface CartState {
+    items: CartItem[];
+    isCartOpen: boolean;
+    addItem: (product: Product) => void;
+    removeItem: (productId: string) => void;
+    clearCart: () => void;
+    totalPrice: () => number;
+    itemCount: () => number;
+    openCart: () => void;
+    closeCart: () => void;
+    toggleCart: () => void;
 }
 
-@Injectable({ providedIn: 'root' })
-export class CartService {
-  private readonly CART_KEY = 'KeyHay_cart';
-  private cartItems = new BehaviorSubject<CartItem[]>([]);
+export const useCartStore = create<CartState>()(
+    persist(
+        (set, get) => ({
+            items: [],
+            isCartOpen: false,
 
-  cartItems$ = this.cartItems.asObservable();
+            addItem: (product) => {
+                const items = get().items;
+                const exists = items.find((item) => item.product.id === product.id);
+                if (exists) {
+                    toast.info('Product already in cart');
+                    set({ isCartOpen: true });
+                    return;
+                }
+                set({ items: [...items, { product, quantity: 1 }], isCartOpen: true });
+                toast.success('Added to cart');
+            },
 
-  constructor() {
-    this.loadFromLocalStorage();
-  }
+            removeItem: (productId) => {
+                set({ items: get().items.filter((item) => item.product.id !== productId) });
+            },
 
-  addToCart(product: Product, quantity = 1): void {
-    const currentItems = this.cartItems.value;
-    const existingIndex = currentItems.findIndex(
-      item => item.productId === product.id
-    );
-
-    if (existingIndex >= 0) {
-      currentItems[existingIndex].quantity += quantity;
-    } else {
-      currentItems.push({
-        productId: product.id,
-        productName: product.nameVi || product.nameEn,
-        productSku: product.sku,
-        quantity,
-        unitPrice: product.price,
-        addedAt: Date.now(),
-      });
-    }
-
-    this.saveToLocalStorage(currentItems);
-    this.cartItems.next([...currentItems]);
-  }
-
-  removeFromCart(productId: string): void {
-    const filtered = this.cartItems.value.filter(
-      item => item.productId !== productId
-    );
-    this.saveToLocalStorage(filtered);
-    this.cartItems.next(filtered);
-  }
-
-  updateQuantity(productId: string, quantity: number): void {
-    if (quantity <= 0) {
-      this.removeFromCart(productId);
-      return;
-    }
-
-    const currentItems = this.cartItems.value;
-    const itemIndex = currentItems.findIndex(
-      item => item.productId === productId
-    );
-
-    if (itemIndex >= 0) {
-      currentItems[itemIndex].quantity = quantity;
-      this.saveToLocalStorage(currentItems);
-      this.cartItems.next([...currentItems]);
-    }
-  }
-
-  clearCart(): void {
-    this.saveToLocalStorage([]);
-    this.cartItems.next([]);
-  }
-
-  getTotalItems(): number {
-    return this.cartItems.value.reduce((sum, item) => sum + item.quantity, 0);
-  }
-
-  getTotalPrice(): number {
-    return this.cartItems.value.reduce(
-      (sum, item) => sum + (item.unitPrice * item.quantity),
-      0
-    );
-  }
-
-  validateCart(): { valid: boolean; errors: string[] } {
-    const errors: string[] = [];
-    const items = this.cartItems.value;
-
-    if (items.length === 0) {
-      errors.push('Giỏ hàng trống');
-    }
-
-    return { valid: errors.length === 0, errors };
-  }
-
-  exportForCheckout(): any {
-    return {
-      items: this.cartItems.value.map(item => ({
-        productId: item.productId,
-        productSku: item.productSku,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-      })),
-      total: this.getTotalPrice(),
-      itemCount: this.getTotalItems(),
-    };
-  }
-
-  private loadFromLocalStorage(): void {
-    try {
-      const stored = localStorage.getItem(this.CART_KEY);
-      if (stored) {
-        const items = JSON.parse(stored);
-        if (Array.isArray(items)) {
-          this.cartItems.next(items);
+            clearCart: () => set({ items: [] }),
+            totalPrice: () => get().items.reduce((total, item) => total + item.product.price * item.quantity, 0),
+            itemCount: () => get().items.reduce((count, item) => count + item.quantity, 0),
+            openCart: () => set({ isCartOpen: true }),
+            closeCart: () => set({ isCartOpen: false }),
+            toggleCart: () => set({ isCartOpen: !get().isCartOpen }),
+        }),
+        {
+            name: 'cart-storage',
+            storage: createJSONStorage(() => localStorage),
+            partialize: (state) => ({ items: state.items }),
         }
-      }
-    } catch (error) {
-      console.error('Failed to load cart:', error);
-      this.clearCart();
-    }
-  }
-
-  private saveToLocalStorage(items: CartItem[]): void {
-    try {
-      localStorage.setItem(this.CART_KEY, JSON.stringify(items));
-    } catch (error) {
-      console.error('Failed to save cart:', error);
-      alert('Không thể lưu giỏ hàng. Bộ nhớ trình duyệt đầy.');
-    }
-  }
-}
+    )
+);
 ```
 
 ### **Cart Rules**
-- ✅ **Storage**: LocalStorage (persistent across sessions)
-- ✅ **Real-time**: RxJS observables cho UI updates
-- ✅ **Validation**: Pre-checkout validation
+- ✅ **Storage**: LocalStorage via Zustand persist (persistent across sessions)
+- ✅ **Real-time**: Zustand reactive state for UI updates
+- ✅ **Cart UI**: isCartOpen state with openCart/closeCart/toggleCart
 - ✅ **Offline**: Works completely offline
 - ✅ **Sync**: Only sync khi checkout (POST /orders)
 
@@ -666,49 +459,46 @@ function ProductList() {
 
 ## 🔍 **6. SEO & ACCESSIBILITY**
 
-### **Server-Side Rendering**
+### **Server-Side Metadata (App Router)**
 ```typescript
-// pages/products/[slug].tsx
-export async function getServerSideProps({ params }) {
-  try {
-    // Fetch data on server for SEO
-    const product = await productsApi.getBySlug(params.slug);
-    const relatedProducts = await productsApi.getRelated(product.id);
+// app/[locale]/accounts/[slug]/page.tsx
+import { Metadata } from 'next';
 
-    return {
-      props: {
-        product,
-        relatedProducts,
-        // SEO metadata
-        seo: {
-          title: product.nameVi,
-          description: product.descriptionVi,
-          image: product.thumbnail,
-          url: `https://KeyHay.com/products/${params.slug}`
-        }
-      }
-    };
-  } catch (error) {
-    return {
-      notFound: true
-    };
-  }
+interface Props {
+  params: { locale: string; slug: string };
 }
 
-// Component with SEO
-export default function ProductPage({ product, relatedProducts, seo }) {
-  return (
-    <>
-      <SEO
-        title={seo.title}
-        description={seo.description}
-        image={seo.image}
-        url={seo.url}
-        type="product"
-      />
-      <ProductDetail product={product} related={relatedProducts} />
-    </>
-  );
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, slug } = params;
+  const product = await getProduct(slug, locale);
+
+  if (!product) {
+    return { title: 'Product Not Found' };
+  }
+
+  const title = locale === 'vi' ? product.nameVi : product.nameEn;
+  const description = locale === 'vi' ? product.descriptionVi : product.descriptionEn;
+
+  return {
+    title: `${title} | KeyHay`,
+    description: description?.substring(0, 160),
+    alternates: {
+      canonical: locale === 'vi'
+        ? `/vi/tai-khoan/${product.slugVi}`
+        : `/en/accounts/${product.slugEn}`,
+      languages: {
+        vi: `/vi/tai-khoan/${product.slugVi}`,
+        en: `/en/accounts/${product.slugEn}`,
+      },
+    },
+    openGraph: {
+      title: `${title} | KeyHay`,
+      description: description?.substring(0, 160),
+      images: [{ url: product.thumbnail || '/default-product.jpg' }],
+      locale: locale,
+      alternateLocales: locale === 'vi' ? ['en'] : ['vi'],
+    },
+  };
 }
 ```
 
@@ -969,49 +759,10 @@ function ProductList() {
 
 ### **Error Monitoring**
 ```typescript
-// lib/monitoring/error-reporting.ts
-import * as Sentry from '@sentry/nextjs';
-
-export const errorReporting = {
-  init() {
-    Sentry.init({
-      dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-      environment: process.env.NODE_ENV,
-      tracesSampleRate: 1.0,
-      replaysOnErrorSampleRate: 1.0,
-      replaysSessionSampleRate: 0.1,
-    });
-  },
-
-  captureException(error, context = {}) {
-    Sentry.captureException(error, {
-      contexts: {
-        custom: context
-      }
-    });
-  },
-
-  captureMessage(message, level = 'info', context = {}) {
-    Sentry.captureMessage(message, level, {
-      contexts: {
-        custom: context
-      }
-    });
-  },
-
-  setUser(user) {
-    Sentry.setUser({
-      id: user.id,
-      email: user.email,
-      username: user.fullName
-    });
-  }
-};
-
-// Initialize in _app.tsx
-if (typeof window !== 'undefined') {
-  errorReporting.init();
-}
+// Error monitoring is handled via console logging and error boundaries.
+// No external error tracking service (e.g. Sentry) is currently configured.
+// Errors are caught by ErrorBoundary components and logged to console.
+// API errors are handled by axios interceptors with user-friendly toast messages.
 ```
 
 ### **Performance Monitoring**
@@ -1070,7 +821,7 @@ export const performanceMonitoring = {
 - ✅ **Global boundaries**: Catch all React errors
 - ✅ **Network retries**: Auto retry failed requests
 - ✅ **User feedback**: Clear error messages
-- ✅ **Monitoring**: Sentry error tracking
+- ✅ **Monitoring**: Console logging + error boundaries
 - ✅ **Performance**: Core Web Vitals monitoring
 
 ---
@@ -1202,47 +953,11 @@ function ConditionalComponent({ children, fallback }) {
 }
 ```
 
-### **PWA Features**
+### **Offline Data Caching**
 ```typescript
-// public/sw.js - Service Worker
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open('KeyHay-v1').then((cache) => {
-      return cache.addAll([
-        '/',
-        '/manifest.json',
-        '/offline.html',
-        // Cache critical resources
-      ]);
-    })
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  // Network-first for API calls
-  if (event.request.url.includes('/api/')) {
-    event.respondWith(
-      fetch(event.request)
-        .catch(() => {
-          // Return cached response or offline fallback
-          return caches.match('/offline.html');
-        })
-    );
-  }
-
-  // Cache-first for static assets
-  event.respondWith(
-    caches.match(event.request)
-      .then((response) => response || fetch(event.request))
-  );
-});
-
-// Background sync for failed requests
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'background-sync') {
-    event.waitUntil(doBackgroundSync());
-  }
-});
+// Offline data caching is handled via Dexie.js (IndexedDB), NOT via PWA/service workers.
+// See Section 1 (Caching System) for the version-based caching implementation.
+// No service worker, manifest.json, or next-pwa is currently installed.
 ```
 
 ### **Mobile Optimization Rules**
@@ -1250,7 +965,7 @@ self.addEventListener('sync', (event) => {
 - ✅ **Touch targets**: Minimum 44px for iOS, 48px for Android
 - ✅ **Swipe gestures**: Native-feeling interactions
 - ✅ **Network awareness**: Adapt to connection speed
-- ✅ **PWA ready**: Offline functionality, app-like experience
+- ✅ **Offline caching**: Dexie.js (IndexedDB) for data caching
 
 ---
 
@@ -1270,7 +985,6 @@ self.addEventListener('sync', (event) => {
 
 ### **Phase 3 (Polish - Implement Last)**
 - [ ] Accessibility compliance
-- [ ] PWA features & offline support
 - [ ] Advanced performance monitoring
 - [ ] Mobile gesture optimizations
 
