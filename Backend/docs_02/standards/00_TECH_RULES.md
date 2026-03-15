@@ -11,7 +11,8 @@
 - **Real-time:** Socket.io 4.x
 - **Validation:** class-validator + class-transformer
 - **API Docs:** Swagger/OpenAPI 3.x
-- **Logging:** winston (hoặc NestJS default logger nhưng format JSON)
+- **Logging:** nestjs-pino (structured JSON logging)
+- **Auth:** passport, @nestjs/passport, google-auth-library (Google OAuth)
 
 ## 2. Coding Conventions (BẮT BUỘC)
 - **Dependency Injection:** Luôn inject qua Constructor.

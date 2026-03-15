@@ -433,7 +433,7 @@ export function PaymentMethodSelector({ value, onChange, locale }: Props) {
 ### ChatWidget
 
 ```tsx
-// components/features/chat/ChatWidget.tsx
+// components/features/support/ChatWidget.tsx
 'use client';
 
 import { useChatStore } from '@/stores/chat.store';
@@ -477,7 +477,7 @@ export function ChatWidget({ locale }: { locale: string }) {
 ### ChatWindow
 
 ```tsx
-// components/features/chat/ChatWindow.tsx
+// components/features/support/ChatWindow.tsx
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -536,10 +536,10 @@ export function ChatWindow({ locale }: { locale: string }) {
 
 ## 💰 Wallet Features
 
-### WalletBalance
+### WalletOverview
 
 ```tsx
-// components/features/wallet/WalletBalance.tsx
+// components/features/wallet/WalletOverview.tsx
 'use client';
 
 import { useWallet } from '@/hooks/useWallet';
@@ -553,7 +553,7 @@ interface Props {
   onWithdraw: () => void;
 }
 
-export function WalletBalance({ onWithdraw }: Props) {
+export function WalletOverview({ onWithdraw }: Props) {
   const { data, isLoading } = useWallet();
 
   if (isLoading) {
@@ -602,104 +602,26 @@ export function WalletBalance({ onWithdraw }: Props) {
 }
 ```
 
-### WithdrawForm
-
-```tsx
-// components/features/wallet/WithdrawForm.tsx
-'use client';
-
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { useWithdraw, useWallet } from '@/hooks/useWallet';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
-import { formatCurrency } from '@/lib/utils/format';
-
-const schema = z.object({
-  amount: z.number().positive('Số tiền phải lớn hơn 0'),
-  bankName: z.string().min(1, 'Chọn ngân hàng'),
-  bankAccount: z.string().min(5, 'Số tài khoản không hợp lệ'),
-  bankHolder: z.string().min(2, 'Nhập tên chủ tài khoản'),
-});
-
-const banks = [
-  'Vietcombank', 'Techcombank', 'BIDV', 'VietinBank',
-  'MB Bank', 'ACB', 'Sacombank', 'VPBank',
-];
-
-export function WithdrawForm({ onSuccess }: { onSuccess: () => void }) {
-  const { data: wallet } = useWallet();
-  const { mutate, isPending } = useWithdraw();
-  
-  const form = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      amount: wallet?.withdrawableAmount || 0,
-    },
-  });
-
-  const onSubmit = (data: z.infer<typeof schema>) => {
-    if (data.amount > (wallet?.withdrawableAmount || 0)) {
-      form.setError('amount', { message: 'Vượt quá số tiền có thể rút' });
-      return;
-    }
-    
-    mutate(data, { onSuccess });
-  };
-
-  return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <label className="text-sm font-medium">Số tiền rút</label>
-        <Input
-          type="number"
-          {...form.register('amount', { valueAsNumber: true })}
-          error={form.formState.errors.amount?.message}
-        />
-        <p className="text-sm text-muted-foreground mt-1">
-          Tối đa: {formatCurrency(wallet?.withdrawableAmount || 0)}
-        </p>
-      </div>
-
-      <Select
-        {...form.register('bankName')}
-        options={banks.map(b => ({ value: b, label: b }))}
-        placeholder="Chọn ngân hàng"
-        error={form.formState.errors.bankName?.message}
-      />
-
-      <Input
-        {...form.register('bankAccount')}
-        placeholder="Số tài khoản"
-        error={form.formState.errors.bankAccount?.message}
-      />
-
-      <Input
-        {...form.register('bankHolder')}
-        placeholder="Tên chủ tài khoản (viết hoa, không dấu)"
-        error={form.formState.errors.bankHolder?.message}
-      />
-
-      <Button type="submit" className="w-full" loading={isPending}>
-        Gửi yêu cầu rút tiền
-      </Button>
-    </form>
-  );
-}
-```
+> **Note**: Withdraw functionality is integrated within the `WalletOverview` component. There is no separate `WithdrawForm` component.
 
 ---
 
 ## 📦 Order Features
 
-### OrderStatusBadge
+### OrderList
 
 ```tsx
-// components/features/order/OrderStatusBadge.tsx
+// components/features/order/OrderList.tsx
+// Consolidated component that handles order list display, status badges,
+// order cards, and order detail views in a single component.
+// Replaces the previous separate OrderStatusBadge, OrderCard, and OrderDetail components.
+
+'use client';
+
 import { Badge } from '@/components/ui/badge';
-import type { OrderStatus } from '@/types';
+import { Card, CardContent } from '@/components/ui/card';
+import type { Order, OrderStatus } from '@/types';
+import { formatCurrency } from '@/lib/utils/format';
 
 const statusConfig: Record<OrderStatus, { label: string; variant: string }> = {
   PENDING: { label: 'Chờ thanh toán', variant: 'secondary' },
@@ -710,9 +632,36 @@ const statusConfig: Record<OrderStatus, { label: string; variant: string }> = {
   REFUNDED: { label: 'Đã hoàn tiền', variant: 'outline' },
 };
 
-export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  const config = statusConfig[status];
-  return <Badge variant={config.variant as any}>{config.label}</Badge>;
+interface Props {
+  orders: Order[];
+  locale: string;
+  onOrderClick?: (orderNumber: string) => void;
+}
+
+export function OrderList({ orders, locale, onOrderClick }: Props) {
+  return (
+    <div className="space-y-4">
+      {orders.map((order) => (
+        <Card
+          key={order.id}
+          className="cursor-pointer hover:shadow-md transition-shadow"
+          onClick={() => onOrderClick?.(order.orderNumber)}
+        >
+          <CardContent className="p-4 flex justify-between items-center">
+            <div>
+              <p className="font-medium">#{order.orderNumber}</p>
+              <p className="text-sm text-muted-foreground">
+                {formatCurrency(order.total)}
+              </p>
+            </div>
+            <Badge variant={statusConfig[order.status].variant as any}>
+              {statusConfig[order.status].label}
+            </Badge>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
 }
 ```
 
@@ -722,10 +671,10 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 +
 +## 🛡️ Admin Features
 +
-+### TopupRequestTable
++### TopupAdminTable
 +
 +```tsx
-+// components/features/admin/topup/TopupRequestTable.tsx
++// components/features/admin/topup/TopupAdminTable.tsx
 +'use client';
 +
 +import { useQuery } from '@tanstack/react-query';
@@ -733,10 +682,10 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 +import { DataTable } from '@/components/ui/data-table';
 +import { Badge } from '@/components/ui/badge';
 +import { Button } from '@/components/ui/button';
-+import { TopupActionModal } from './TopupActionModal';
++import { TopupActionDialog } from './TopupActionDialog';
 +import { useState } from 'react';
 +
-+export function TopupRequestTable() {
++export function TopupAdminTable() {
 +  const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
 +  
 +  const { data, isLoading, refetch } = useQuery({
@@ -772,7 +721,7 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 +      <DataTable columns={columns} data={data?.data || []} loading={isLoading} />
 +      
 +      {selectedRequest && (
-+        <TopupActionModal 
++        <TopupActionDialog 
 +          requestId={selectedRequest} 
 +          onClose={() => {
 +            setSelectedRequest(null);
@@ -785,10 +734,10 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 +}
 +```
 +
-+### TopupActionModal
++### TopupActionDialog
 +
 +```tsx
-+// components/features/admin/topup/TopupActionModal.tsx
++// components/features/admin/topup/TopupActionDialog.tsx
 +'use client';
 +
 +import { useQuery, useMutation } from '@tanstack/react-query';
@@ -797,7 +746,7 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 +import { Button } from '@/components/ui/button';
 +import { toast } from 'sonner';
 +
-+export function TopupActionModal({ requestId, onClose }: Props) {
++export function TopupActionDialog({ requestId, onClose }: Props) {
 +  // 1. Fetch credentials securely
 +  const { data, isLoading } = useQuery({
 +    queryKey: ['admin', 'topup', requestId, 'credentials'],

@@ -29,7 +29,7 @@
 Khi bạn nhận một task, hãy tuân thủ vòng lặp **ODDA**: **Observe - Decide - Do - Audit**.
 
 ### Bước 1: Observe (Quan sát)
-*   Đọc `standards/TECH_RULES.md` đầu tiên để nhớ luật.
+*   Đọc `standards/00_TECH_RULES.md` đầu tiên để nhớ luật.
 *   Đọc `specs/` liên quan để hiểu nghiệp vụ.
 *   Không đoán mò. Dùng `grep_search` hoặc `view_file` để thấy code thật.
 

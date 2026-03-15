@@ -26,7 +26,8 @@ Kho tài liệu chuẩn hóa cho Frontend Development (Next.js 14).
 *   [`TESTING_STRATEGY.md`](./workflow/TESTING_STRATEGY.md): Chiến lược test (Playwright/Vitest).
 
 ### 4. `active-missions/` (CURRENT WORK)
-*   [`ENGINEERING_ROADMAP.md`](./active-missions/ENGINEERING_ROADMAP.md): TODO List dài hạn & Technical Debt.
+*   [`TASK_LIST.md`](./active-missions/TASK_LIST.md): TODO List dài hạn & Technical Debt.
+*   [`feature-roadmap.md`](./active-missions/feature-roadmap.md): Feature roadmap & priorities.
 
 ### 5. `archive/` (LỊCH SỬ)
 *   Lưu trữ các audit log, plan cũ và report kết quả (`RESULT.md`).

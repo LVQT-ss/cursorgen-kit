@@ -156,7 +156,19 @@ export const authApi = {
       user: User;
       accessToken: string;
       refreshToken: string;
+      wallet: { balance: number; withdrawableAmount: number };
+      notifications: { unreadCount: number };
     }>>('/auth/login', data);
+  },
+
+  async googleLogin(data: { credential: string }) {
+    return apiClient.post<ApiResponse<{
+      user: User;
+      accessToken: string;
+      refreshToken: string;
+      wallet: { balance: number; withdrawableAmount: number };
+      notifications: { unreadCount: number };
+    }>>('/auth/google', data);
   },
 
   async register(data: {
@@ -233,11 +245,11 @@ export const ordersApi = {
     }>>('/orders', data);
   },
 
-  async getOrders(params: { page?: number; limit?: number; status?: string }) {
+  async getUserOrders(params: { page?: number; limit?: number; status?: string }) {
     return apiClient.get('/orders', { params });
   },
 
-  async getOrderDetail(orderNumber: string) {
+  async getOrder(orderNumber: string) {
     return apiClient.get<ApiResponse<Order>>(`/orders/${orderNumber}`);
   },
 
@@ -344,14 +356,13 @@ export const servicesApi = {
 };
 ```
 
-### Support API (Chat & Notification)
+### Chat API
 
 ```typescript
-// lib/api/support.api.ts
+// lib/api/chat.api.ts
 import { apiClient } from './client';
 
-export const supportApi = {
-  // Chat
+export const chatApi = {
   async getConversations() {
     return apiClient.get('/chat/conversations');
   },
@@ -367,8 +378,16 @@ export const supportApi = {
   async sendMessage(conversationId: string, content: string) {
     return apiClient.post('/chat/messages', { conversationId, content });
   },
+};
+```
 
-  // Notifications
+### Notifications API
+
+```typescript
+// lib/api/notifications.api.ts
+import { apiClient } from './client';
+
+export const notificationsApi = {
   async getNotifications(page = 1) {
     return apiClient.get('/notifications', { params: { page } });
   },
@@ -379,6 +398,192 @@ export const supportApi = {
 
   async markAllRead() {
     return apiClient.patch('/notifications/read-all');
+  },
+};
+```
+
+### User API
+
+```typescript
+// lib/api/user.api.ts
+import { apiClient } from './client';
+
+export const userApi = {
+  async getProfile() {
+    return apiClient.get('/users/me');
+  },
+
+  async updateProfile(data: { fullName?: string; phone?: string; avatar?: string }) {
+    return apiClient.patch('/users/me', data);
+  },
+
+  async changePassword(data: { currentPassword: string; newPassword: string }) {
+    return apiClient.patch('/users/me/password', data);
+  },
+};
+```
+
+### Blog API
+
+```typescript
+// lib/api/blog.api.ts
+import { apiClient } from './client';
+
+export const blogApi = {
+  async getPosts(params?: { page?: number; limit?: number; tag?: string }) {
+    return apiClient.get('/blog', { params });
+  },
+
+  async getPostBySlug(slug: string) {
+    return apiClient.get(`/blog/${slug}`);
+  },
+};
+```
+
+### Categories API
+
+```typescript
+// lib/api/categories.api.ts
+import { apiClient } from './client';
+
+export const categoriesApi = {
+  async getCategories() {
+    return apiClient.get('/categories');
+  },
+
+  async getCategoryTree() {
+    return apiClient.get('/categories/tree');
+  },
+};
+```
+
+### Domain Types API
+
+```typescript
+// lib/api/domain-types.api.ts
+import { apiClient } from './client';
+
+export const domainTypesApi = {
+  async getDomainTypes() {
+    return apiClient.get('/domain-types');
+  },
+
+  async getDomainBySlug(slug: string) {
+    return apiClient.get(`/domain-types/${slug}`);
+  },
+};
+```
+
+### Service Projects API
+
+```typescript
+// lib/api/service-projects.api.ts
+import { apiClient } from './client';
+
+export const serviceProjectsApi = {
+  async getMyProjects(params?: { page?: number; status?: string }) {
+    return apiClient.get('/service-projects', { params });
+  },
+
+  async getProject(id: string) {
+    return apiClient.get(`/service-projects/${id}`);
+  },
+
+  async createProject(data: { serviceType: string; requirements: Record<string, any> }) {
+    return apiClient.post('/service-projects', data);
+  },
+
+  async payDeposit(id: string) {
+    return apiClient.post(`/service-projects/${id}/pay-deposit`);
+  },
+
+  async approveDelivery(id: string) {
+    return apiClient.post(`/service-projects/${id}/approve`);
+  },
+
+  async requestRevision(id: string, data: { note: string }) {
+    return apiClient.post(`/service-projects/${id}/revision`, data);
+  },
+
+  async payFinal(id: string) {
+    return apiClient.post(`/service-projects/${id}/pay-final`);
+  },
+};
+```
+
+### Sync API
+
+```typescript
+// lib/api/sync.api.ts
+import { apiClient } from './client';
+
+export const syncApi = {
+  async getDelta(params: { since: string; entities: string[] }) {
+    return apiClient.get('/sync/delta', { params });
+  },
+
+  async getVersion() {
+    return apiClient.get('/sync/version');
+  },
+};
+```
+
+### Storage API
+
+```typescript
+// lib/api/storage.api.ts
+import { apiClient } from './client';
+
+export const storageApi = {
+  async uploadFile(file: File, folder?: string) {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (folder) formData.append('folder', folder);
+    return apiClient.post('/storage/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+
+  async deleteFile(key: string) {
+    return apiClient.delete(`/storage/${key}`);
+  },
+};
+```
+
+### Activity Logs API
+
+```typescript
+// lib/api/activity-logs.api.ts
+import { apiClient } from './client';
+
+export const activityLogsApi = {
+  async getLogs(params?: { page?: number; action?: string; adminId?: string }) {
+    return apiClient.get('/admin/activity-logs', { params });
+  },
+};
+```
+
+### Reactions API
+
+```typescript
+// lib/api/reactions.api.ts
+import { apiClient } from './client';
+
+export const reactionsApi = {
+  async likeProduct(productId: string) {
+    return apiClient.post(`/products/${productId}/like`);
+  },
+
+  async unlikeProduct(productId: string) {
+    return apiClient.delete(`/products/${productId}/like`);
+  },
+
+  async addComment(productId: string, data: { content: string }) {
+    return apiClient.post(`/products/${productId}/comments`, data);
+  },
+
+  async getComments(productId: string, params?: { page?: number }) {
+    return apiClient.get(`/products/${productId}/comments`, { params });
   },
 };
 ```
@@ -538,14 +743,14 @@ import { toast } from 'sonner';
 export function useOrders(params?: { status?: string }) {
   return useQuery({
     queryKey: ['orders', params],
-    queryFn: () => ordersApi.getOrders(params || {}),
+    queryFn: () => ordersApi.getUserOrders(params || {}),
   });
 }
 
 export function useOrderDetail(orderNumber: string) {
   return useQuery({
     queryKey: ['order', orderNumber],
-    queryFn: () => ordersApi.getOrderDetail(orderNumber),
+    queryFn: () => ordersApi.getOrder(orderNumber),
     enabled: !!orderNumber,
   });
 }
