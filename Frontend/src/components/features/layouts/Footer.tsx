@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useDomainTypes } from '@/hooks/useCachedCategories';
+import { BrandLogoText } from './BrandLogoText';
 
 function BrandLogo({ className = 'h-6 w-6' }: { className?: string }) {
     return (
         <svg viewBox="0 0 32 32" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="32" height="32" rx="8" className="fill-primary" />
             <path d="M8 12.5C8 10.567 9.567 9 11.5 9H16L12 16H16L10 23L12 17H8V12.5Z" fill="white" opacity="0.9" />
             <path d="M16 9H20.5C22.433 9 24 10.567 24 12.5V17H20L24 10L20 20H24L18 23L16 16L20 16L16 9Z" fill="white" opacity="0.6" />
         </svg>
@@ -52,7 +52,7 @@ export function Footer() {
                     {/* Brand */}
                     <div className="col-span-2 md:col-span-1">
                         <Link href="/" className="flex items-center gap-2 font-heading font-bold text-xl mb-4">
-                            <BrandLogo className="h-8 w-8" /> KeyHay
+                            <BrandLogo className="h-8 w-8" /> <BrandLogoText />
                         </Link>
                         <p className="text-sm text-muted-foreground leading-relaxed mb-5">
                             {locale === 'vi'

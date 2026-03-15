@@ -7,37 +7,77 @@ import { useLocale } from 'next-intl';
 import { getImageAlt } from '@/lib/utils';
 import { useCartStore } from '@/stores/cart.store';
 import { useAuthStore } from '@/stores/auth.store';
+import { usePendingDepositStore } from '@/stores/pending-deposit.store';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Checkbox } from '@/components/ui/checkbox';
+// import { Checkbox } from '@/components/ui/checkbox';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { toast } from 'sonner';
 import { ordersApi, CreateOrderDto } from '@/lib/api/orders.api';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
 
+const texts = {
+    vi: {
+        title: 'Thanh toán',
+        emptyTitle: 'Giỏ hàng trống',
+        browseProducts: 'Xem sản phẩm',
+        orderSummary: 'Tóm tắt đơn hàng',
+        paymentMethod: 'Phương thức thanh toán',
+        total: 'Tổng cộng',
+        pay: 'Thanh toán',
+        processing: 'Đang xử lý...',
+        loginRequired: 'Vui lòng đăng nhập để thanh toán',
+        insufficientBalance: 'Số dư ví không đủ. Vui lòng nạp thêm.',
+        orderSuccess: 'Đặt hàng thành công!',
+        clearCart: 'Xóa giỏ hàng',
+        failedPlaceOrder: 'Đặt hàng thất bại',
+    },
+    en: {
+        title: 'Checkout',
+        emptyTitle: 'Your cart is empty',
+        browseProducts: 'Browse Products',
+        orderSummary: 'Order Summary',
+        paymentMethod: 'Payment Method',
+        total: 'Total',
+        pay: 'Pay',
+        processing: 'Processing...',
+        loginRequired: 'Please login to checkout',
+        insufficientBalance: 'Insufficient wallet balance. Please deposit more.',
+        orderSuccess: 'Order placed successfully!',
+        clearCart: 'Clear Cart',
+        failedPlaceOrder: 'Failed to place order',
+    },
+};
+
 export function CheckoutForm() {
     const router = useRouter();
     const locale = useLocale() as 'vi' | 'en';
     const { items, totalPrice, clearCart } = useCartStore();
-    const { isAuthenticated } = useAuthStore();
+    const { isAuthenticated, user } = useAuthStore();
+    const openDepositDialog = usePendingDepositStore((s) => s.openDialog);
 
-    const [paymentMethod, setPaymentMethod] = useState('PAYOS');
-    const [agreed, setAgreed] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState('WALLET');
     const [isProcessing, setIsProcessing] = useState(false);
 
     const total = totalPrice();
+    const t = texts[locale] || texts.en;
 
     const handleCheckout = async () => {
         if (!isAuthenticated) {
-            toast.error('Please login to checkout');
+            toast.error(t.loginRequired);
             router.push('/login?redirect=/checkout');
             return;
         }
 
-        if (!agreed) {
-            toast.error('Please agree to the Terms of Service');
-            return;
+        // Wallet: pre-check balance and open deposit dialog if insufficient
+        if (paymentMethod === 'WALLET') {
+            const walletBalance = user?.walletBalance ?? 0;
+            if (walletBalance < total) {
+                toast.error(t.insufficientBalance);
+                openDepositDialog();
+                return;
+            }
         }
 
         setIsProcessing(true);
@@ -73,7 +113,7 @@ export function CheckoutForm() {
                 window.location.href = response.data.payment.checkoutUrl;
             } else {
                 // Wallet Payment (Instant Success)
-                toast.success('Order placed successfully!');
+                toast.success(t.orderSuccess);
                 clearCart();
                 const orderNum = response.data?.orderNumber || response.data?.order?.orderNumber || '';
                 router.push(`/order-success?orderNumber=${orderNum}`);
@@ -97,10 +137,18 @@ export function CheckoutForm() {
                     }, 2000);
                     return;
                 }
+
+                // Insufficient wallet balance → open deposit dialog
+                const msg = (error.response?.data?.message || '').toLowerCase();
+                if (msg.includes('insufficient') || msg.includes('balance')) {
+                    toast.error(t.insufficientBalance);
+                    openDepositDialog();
+                    return;
+                }
             }
-            toast.error(error?.response?.data?.message || 'Failed to place order', {
+            toast.error(error?.response?.data?.message || t.failedPlaceOrder, {
                 action: {
-                    label: 'Clear Cart',
+                    label: t.clearCart,
                     onClick: () => clearCart()
                 }
             });
@@ -114,8 +162,8 @@ export function CheckoutForm() {
     if (items.length === 0) {
         return (
             <div className="text-center py-10">
-                <h2 className="text-xl font-semibold mb-4">Your cart is empty</h2>
-                <Button onClick={() => router.push('/accounts')}>Browse Products</Button>
+                <h2 className="text-xl font-semibold mb-4">{t.emptyTitle}</h2>
+                <Button onClick={() => router.push('/accounts')}>{t.browseProducts}</Button>
             </div>
         )
     }
@@ -125,7 +173,7 @@ export function CheckoutForm() {
             <div className="space-y-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Order Summary</CardTitle>
+                        <CardTitle>{t.orderSummary}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {items.map((item) => (
@@ -145,7 +193,7 @@ export function CheckoutForm() {
                         ))}
                         <Separator />
                         <div className="flex justify-between font-bold text-lg">
-                            <span>Total</span>
+                            <span>{t.total}</span>
                             <span className="text-primary">{formatPrice(total)}</span>
                         </div>
                     </CardContent>
@@ -155,12 +203,13 @@ export function CheckoutForm() {
             <div className="space-y-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Payment Method</CardTitle>
+                        <CardTitle>{t.paymentMethod}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
+                        <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} locale={locale} />
 
-                        <div className="flex items-start gap-3 rounded-lg border p-4 bg-muted/50">
+                        {/* Confirm Purchase - commented out for now */}
+                        {/* <div className="flex items-start gap-3 rounded-lg border p-4 bg-muted/50">
                             <Checkbox
                                 id="tos"
                                 checked={agreed}
@@ -177,7 +226,7 @@ export function CheckoutForm() {
                                     I agree that these are digital goods and cannot be refunded once received.
                                 </p>
                             </div>
-                        </div>
+                        </div> */}
                     </CardContent>
                     <CardFooter>
                         <Button
@@ -186,7 +235,7 @@ export function CheckoutForm() {
                             onClick={handleCheckout}
                             disabled={isProcessing}
                         >
-                            {isProcessing ? 'Processing...' : `Pay ${formatPrice(total)}`}
+                            {isProcessing ? t.processing : `${t.pay} ${formatPrice(total)}`}
                         </Button>
                     </CardFooter>
                 </Card>

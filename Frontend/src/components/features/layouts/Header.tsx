@@ -20,6 +20,7 @@ import { CartDrawer } from '@/components/features/cart/CartDrawer';
 import { NotificationDropdown } from '@/components/features/support/NotificationDropdown';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
+import { BrandLogoText } from './BrandLogoText';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDomainTypes } from '@/hooks/useCachedCategories';
 import { useFormatPrice } from '@/hooks/useFormatPrice';
@@ -217,7 +218,9 @@ export function Header() {
                                     className="flex items-center gap-2 font-bold text-xl mb-6"
                                     onClick={() => setMobileMenuOpen(false)}
                                 >
-                                    <span className="font-heading text-yellow-500">KeyHay</span>
+                                    <span className="font-heading text-[#E11D48]">
+                                        <BrandLogoText />
+                                    </span>
                                 </Link>
 
                                 {/* Navigation */}
@@ -252,9 +255,9 @@ export function Header() {
                         className={`flex items-center gap-1.5 font-bold shrink-0 ${isProductDetailPage ? 'hidden md:flex' : ''}`}
                     >
 
-                        <span className="flex items-center gap-1 text-lg font-heading tracking-tight text-yellow-500">
-                            <KeyRoundIcon className="h-5 w-5" />
-                            KeyHay
+                        <span className="flex items-center gap-1 text-lg font-heading tracking-tight text-[#E11D48]">
+                          
+                            <BrandLogoText />
                         </span>
                     </Link>
                 </div>

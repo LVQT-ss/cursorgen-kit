@@ -2,35 +2,35 @@
 
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { CreditCard, Wallet, QrCode } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 
 interface Props {
     value: string;
     onChange: (value: string) => void;
+    locale?: 'vi' | 'en';
 }
 
-const methods = [
-    {
-        id: 'PAYOS',
-        name: 'PayOS (VietQR)',
-        description: 'Instant Bank Transfer via QR Code',
-        icon: <QrCode className="h-6 w-6" />,
+const methodTexts = {
+    vi: {
+        walletName: 'Ví DailyAcc',
+        walletDesc: 'Thanh toán bằng số dư tài khoản',
     },
-    {
-        id: 'PAYPAL',
-        name: 'PayPal',
-        description: 'Visa, Mastercard, PayPal Balance',
-        icon: <CreditCard className="h-6 w-6" />,
+    en: {
+        walletName: 'DailyAcc Wallet',
+        walletDesc: 'Pay with your account balance',
     },
-    {
-        id: 'WALLET',
-        name: 'DailyAcc Wallet',
-        description: 'Pay with your account balance',
-        icon: <Wallet className="h-6 w-6" />,
-    },
-];
+};
 
-export function PaymentMethodSelector({ value, onChange }: Props) {
+export function PaymentMethodSelector({ value, onChange, locale = 'en' }: Props) {
+    const t = methodTexts[locale] || methodTexts.en;
+    const methods = [
+        {
+            id: 'WALLET',
+            name: t.walletName,
+            description: t.walletDesc,
+            icon: <Wallet className="h-6 w-6" />,
+        },
+    ];
     return (
         <RadioGroup value={value} onValueChange={onChange} className="grid gap-4">
             {methods.map((method) => (

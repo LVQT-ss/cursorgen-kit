@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/auth.store';
@@ -26,6 +26,25 @@ export function UserMenu() {
     const router = useRouter();
     const { formatPrice: formatCurrency } = useFormatPrice();
     const [depositOpen, setDepositOpen] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    const HOVER_DELAY_MS = 200;
+
+    const handleMenuMouseEnter = () => {
+        if (closeTimeoutRef.current) {
+            clearTimeout(closeTimeoutRef.current);
+            closeTimeoutRef.current = null;
+        }
+        setMenuOpen(true);
+    };
+
+    const handleMenuMouseLeave = () => {
+        closeTimeoutRef.current = setTimeout(() => {
+            setMenuOpen(false);
+            closeTimeoutRef.current = null;
+        }, HOVER_DELAY_MS);
+    };
 
     const handleLogout = () => {
         logout();
@@ -64,16 +83,29 @@ export function UserMenu() {
             "animate-in fade-in duration-200"
         )}>
 
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                        <Avatar className="h-8 w-8">
-                            <AvatarImage src="/avatars/01.png" alt={user.fullName} />
-                            <AvatarFallback>{user.fullName.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
+                <div
+                    onMouseEnter={handleMenuMouseEnter}
+                    onMouseLeave={handleMenuMouseLeave}
+                    className="inline-flex"
+                >
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                            <Avatar className="h-8 w-8">
+                                <AvatarImage src="/avatars/01.png" alt={user.fullName} />
+                                <AvatarFallback>{user.fullName.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                        </Button>
+                    </DropdownMenuTrigger>
+                </div>
+                <DropdownMenuContent
+                    className="w-56"
+                    align="end"
+                    sideOffset={2}
+                    forceMount
+                    onMouseEnter={handleMenuMouseEnter}
+                    onMouseLeave={handleMenuMouseLeave}
+                >
                     <DropdownMenuLabel className="font-normal">
                         <div className="flex flex-col space-y-1">
                             <p className="text-sm font-medium leading-none">{user.fullName}</p>

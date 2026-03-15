@@ -142,9 +142,9 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
 
     return (
         <Link href={productUrl} className="block h-full">
-            <div className="product-card group h-full flex flex-col bg-card rounded-2xl overflow-hidden border border-border/50 border-b-4 border-b-primary/70 dark:border-b-border/50 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/10 dark:hover:shadow-none transition-all duration-300 relative">
-                {/* Image Container */}
-                <div className={`relative aspect-video overflow-hidden ${isLogoProduct ? 'bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900' : 'bg-muted'}`}>
+            <div className="product-card group h-full flex flex-col bg-card rounded-2xl overflow-hidden border border-border/50 border-b-4 border-b-primary/70 dark:border-b-border/50 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/10 dark:hover:shadow-none transition-all duration-300 relative z-[1]">
+                {/* Image Container - rounded-t-2xl fixes hover glitch: transform + overflow can break border-radius clipping in Chrome */}
+                <div className={`relative aspect-video overflow-hidden rounded-t-2xl ${isLogoProduct ? 'bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900' : 'bg-muted'}`}>
                     <Image
                         src={imgSrc || PLACEHOLDER_IMAGE}
                         alt={getImageAlt(product, locale, locale === 'vi' ? 'Sản phẩm' : 'Product')}

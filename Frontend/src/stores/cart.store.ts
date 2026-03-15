@@ -42,10 +42,11 @@ export const useCartStore = create<CartState>()(
 
                 if (exists) {
                     toast.info(getLocaleText('Sản phẩm đã có trong giỏ hàng', 'Product already in cart'));
+                    set({ isCartOpen: true }); // Open cart so user can see existing item
                     return;
                 }
 
-                set({ items: [...items, { product, quantity: 1 }] });
+                set({ items: [...items, { product, quantity: 1 }], isCartOpen: true });
                 toast.success(getLocaleText('Đã thêm vào giỏ hàng', 'Added to cart'));
             },
 
