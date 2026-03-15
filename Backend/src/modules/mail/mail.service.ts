@@ -275,7 +275,8 @@ export class MailService {
     isVi: boolean,
   ): string {
     const frontendUrl =
-      this.configService.get<string>("FRONTEND_URL") || "https://dailyacc247.com";
+      this.configService.get<string>("FRONTEND_URL") ||
+      "https://dailyacc247.com";
     const base = frontendUrl.replace(/\/$/, "");
     const ordersUrl = `${base}/vi/orders`; // default locale
 

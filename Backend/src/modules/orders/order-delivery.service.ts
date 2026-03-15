@@ -178,7 +178,10 @@ export class OrderDeliveryService {
 
       if (user?.email && deliveredOrder) {
         const items = deliveredOrder.items
-          .filter((item: any) => item.deliveredData && Array.isArray(item.deliveredData))
+          .filter(
+            (item: any) =>
+              item.deliveredData && Array.isArray(item.deliveredData),
+          )
           .map((item: any) => {
             const accounts = (item.deliveredData as any[]).map((acc: any) => ({
               username: acc.username || "",
@@ -186,7 +189,9 @@ export class OrderDeliveryService {
               extraInfo: acc.extraInfo || null,
             }));
             const productName =
-              (item.product as any)?.nameVi || (item.product as any)?.nameEn || item.productName;
+              (item.product as any)?.nameVi ||
+              (item.product as any)?.nameEn ||
+              item.productName;
             return {
               productName,
               productSku: item.productSku,
