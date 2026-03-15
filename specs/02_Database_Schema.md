@@ -232,7 +232,9 @@ enum ServiceProjectTier {
 model User {
   id            String      @id @default(cuid())
   email         String      @unique
-  passwordHash  String      @map("password_hash")
+  passwordHash  String?     @map("password_hash") // Optional for OAuth users
+  googleId      String?     @unique @map("google_id") // Google OAuth ID
+  provider      String      @default("LOCAL") // LOCAL, GOOGLE
   fullName      String?     @map("full_name")
   phone         String?
   avatar        String?

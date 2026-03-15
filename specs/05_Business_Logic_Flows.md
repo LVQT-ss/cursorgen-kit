@@ -43,9 +43,6 @@ User mua tài khoản game có sẵn trong kho → Thanh toán → Hệ thống 
    │──────────────────>│                     │                     │
    │                   │  POST /orders       │                     │
    │                   │────────────────────>│                     │
-   │                   │                     │  Reserve accounts   │
-   │                   │                     │  (status=RESERVED)  │
-   │                   │                     │                     │
    │                   │                     │  Create PayOS link  │
    │                   │                     │────────────────────>│
    │                   │                     │    Checkout URL     │
@@ -109,10 +106,13 @@ async createOrder(userId: string, dto: CreateOrderDto) {
     // ⚠️ KHÔNG check stock - cho phép tạo order dù hết hàng
     // (Auto-delivery sẽ xử lý sau khi thanh toán thành công)
 
-    // 1. Validate prices từ Redis/DB
+    // 1. Validate prices từ CacheModule/DB
     for (const item of dto.items) {
-      const cachedPrice = await this.redis.get(`product:${item.productId}:price`);
-      if (cachedPrice && Number(cachedPrice) !== item.unitPrice) {
+      const cachedPrice = await this.cacheManager.get<number>(`product:${item.productId}:price`);
+      const actualPrice = cachedPrice ?? (await this.prisma.product.findUnique({
+        where: { id: item.productId }, select: { price: true }
+      }))?.price;
+      if (actualPrice && Number(actualPrice) !== item.unitPrice) {
         throw new BadRequestException('Giá sản phẩm đã thay đổi. Vui lòng refresh trang.');
       }
     }
@@ -282,13 +282,14 @@ private async createDeliveryLog(payment: Payment, request: Request) {
 // Deliver accounts to order
 private async deliverAccounts(order: Order) {
   for (const item of order.items) {
-    // 1. Lấy accounts đã reserve
+    // 1. Lấy AVAILABLE accounts trực tiếp (không qua RESERVED)
     const accounts = await this.prisma.productAccount.findMany({
       where: {
         productId: item.productId,
-        status: 'RESERVED',
+        status: 'AVAILABLE',
       },
       take: item.quantity,
+      orderBy: { createdAt: 'asc' },
     });
     
     // 2. Decrypt và lưu vào deliveredData
@@ -328,9 +329,9 @@ private async deliverAccounts(order: Order) {
 
 #### Bước 4: Xử lý khi thanh toán thất bại hoặc hủy
 ```typescript
-// Scheduled job - Release reserved accounts after 30 minutes
+// Scheduled job - Cancel expired unpaid orders after 30 minutes
 @Cron('*/5 * * * *') // Every 5 minutes
-async releaseExpiredReservations() {
+async cancelExpiredOrders() {
   const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
   
   // Find pending orders older than 30 minutes
@@ -342,19 +343,7 @@ async releaseExpiredReservations() {
   });
   
   for (const order of expiredOrders) {
-    // Release reserved accounts
-    await this.prisma.productAccount.updateMany({
-      where: { 
-        orderId: order.id,
-        status: 'RESERVED'
-      },
-      data: { 
-        status: 'AVAILABLE',
-        orderId: null
-      }
-    });
-    
-    // Cancel order
+    // Cancel order (no reserved accounts to release)
     await this.prisma.order.update({
       where: { id: order.id },
       data: { 
@@ -410,8 +399,8 @@ User cung cấp tài khoản game → Thanh toán → Staff xử lý trên Admin
    │               │                 │<────────────────│                  │
    │               │                 │                 │                  │
    │               │                 │ Update status   │                  │
-   │               │                 │ to PAID         │                  │
-   │               │                 │ (Pool Pending)  │                  │
+   │               │                 │ to PROCESSING   │                  │
+   │               │                 │ (Ready for staff│                  │
    │               │                 │                 │                  │
    │ Push notif    │<────────────────│                 │                  │
    │<──────────────│                 │                 │                  │
@@ -446,10 +435,10 @@ User cung cấp tài khoản game → Thanh toán → Staff xử lý trên Admin
 ```typescript
 // Backend - PaymentsService.handleTopupPaymentSuccess()
 async handleTopupPaymentSuccess(payment: Payment) {
-  // 1. Update request status to PAID (Ready for processing)
+  // 1. Update request status to PROCESSING (Ready for staff)
   await this.prisma.topupRequest.update({
     where: { id: payment.topupRequestId },
-    data: { status: 'PAID' } // Or keep PENDING if PAID is not separate
+    data: { status: 'PROCESSING' }
   });
   
   // 2. Notify staff/admin via Socket (Real-time update on Portal)
@@ -477,7 +466,7 @@ async handleTopupPaymentSuccess(payment: Payment) {
 // GET /api/v1/topup/admin/pending
 async getPendingRequests() {
   return this.prisma.topupRequest.findMany({
-    where: { status: 'PAID' }, // Get orders that are paid but not done
+    where: { status: 'PROCESSING' }, // Get orders that are paid and ready for staff
     orderBy: { createdAt: 'asc' }, // FIFO
     include: { service: true, user: true }
   });
@@ -1027,122 +1016,14 @@ async getDashboardStats() {
 
 ---
 
-## 💰 FLOW 7: Redis Price Verification (Chống gian lận giá)
+## 💰 FLOW 7: Price Verification (Chống gian lận giá)
 
 ### Mục đích
 - Frontend cache giá (Dexie) có thể bị stale
 - User có thể manipulate request
-- **BẮT BUỘC** verify giá từ Redis/DB trước khi tạo order
+- **BẮT BUỘC** verify giá từ cache/DB trước khi tạo order
 
-### Redis Key Structure
-
-```typescript
-// Key patterns
-product:{id}:price     → "500000"        // VND
-product:{id}:currency  → "VND"
-skin:{id}:price        → "1500000"
-skin:{id}:available    → "1"             // boolean as string
-topup:{serviceId}:options → JSON string  // pricing options array
-```
-
-### Price Sync Flow (Admin Update → Redis)
-
-```typescript
-// services/price-cache.service.ts
-@Injectable()
-export class PriceCacheService {
-  private readonly CACHE_TTL = 24 * 60 * 60; // 24 hours (optimal balance)
-  
-  constructor(
-    private readonly redis: Redis,
-    private readonly prisma: PrismaService,
-  ) {}
-  
-  // Sync khi admin update product
-  async syncProductPrice(productId: string): Promise<void> {
-    const product = await this.prisma.product.findUnique({
-      where: { id: productId },
-      select: { id: true, price: true, currency: true },
-    });
-    
-    if (!product) return;
-    
-    await Promise.all([
-      this.redis.set(
-        `product:${productId}:price`,
-        product.price.toString(),
-        'EX', this.CACHE_TTL
-      ),
-      this.redis.set(
-        `product:${productId}:currency`,
-        product.currency,
-        'EX', this.CACHE_TTL
-      ),
-    ]);
-  }
-  
-  // Sync khi admin update skin
-  async syncSkinPrice(skinId: string): Promise<void> {
-    const skin = await this.prisma.cs2Skin.findUnique({
-      where: { id: skinId },
-      select: { id: true, price: true, isAvailable: true },
-    });
-    
-    if (!skin) return;
-    
-    await Promise.all([
-      this.redis.set(
-        `skin:${skinId}:price`,
-        skin.price.toString(),
-        'EX', this.CACHE_TTL
-      ),
-      this.redis.set(
-        `skin:${skinId}:available`,
-        skin.isAvailable ? '1' : '0',
-        'EX', this.CACHE_TTL
-      ),
-    ]);
-  }
-  
-  // Sync khi admin update topup service
-  async syncTopupPricing(serviceId: string): Promise<void> {
-    const service = await this.prisma.gameTopupService.findUnique({
-      where: { id: serviceId },
-      select: { id: true, pricingOptions: true },
-    });
-    
-    if (!service) return;
-    
-    await this.redis.set(
-      `topup:${serviceId}:options`,
-      JSON.stringify(service.pricingOptions),
-      'EX', this.CACHE_TTL
-    );
-  }
-  
-  // Get price (Redis first, fallback to DB)
-  async getProductPrice(productId: string): Promise<number> {
-    // 1. Try Redis
-    const cached = await this.redis.get(`product:${productId}:price`);
-    if (cached) {
-      return Number(cached);
-    }
-    
-    // 2. Fallback to DB + cache
-    const product = await this.prisma.product.findUnique({
-      where: { id: productId },
-      select: { price: true },
-    });
-    
-    if (product) {
-      await this.syncProductPrice(productId);
-      return Number(product.price);
-    }
-    
-    throw new NotFoundException('Product not found');
-  }
-}
-```
+> **Note**: Price caching sử dụng NestJS `CacheModule` (không dùng Redis trực tiếp qua `PriceCacheService`). CacheModule quản lý in-memory cache với TTL, tự động invalidate khi admin cập nhật giá.
 
 ### Order Creation with Price Verification
 
@@ -1152,17 +1033,27 @@ export class PriceCacheService {
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly priceCache: PriceCacheService,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
   
   async createOrder(userId: string, dto: CreateOrderDto) {
-    // 1. ⚠️ VERIFY ALL PRICES FROM REDIS/DB
+    // 1. ⚠️ VERIFY ALL PRICES FROM CACHE/DB
     const verifiedItems = [];
     
     for (const item of dto.items) {
-      const actualPrice = await this.priceCache.getProductPrice(item.productId);
+      // Get price from CacheModule (in-memory) or fallback to DB
+      let actualPrice = await this.cacheManager.get<number>(`product:${item.productId}:price`);
       
-      // So sánh giá client gửi với giá thực
+      if (!actualPrice) {
+        const product = await this.prisma.product.findUnique({
+          where: { id: item.productId },
+          select: { price: true },
+        });
+        if (!product) throw new NotFoundException('Product not found');
+        actualPrice = Number(product.price);
+        await this.cacheManager.set(`product:${item.productId}:price`, actualPrice, 3600000); // 1h TTL
+      }
+      
       if (Number(item.unitPrice) !== actualPrice) {
         throw new BadRequestException({
           code: 'PRICE_CHANGED',
@@ -1177,7 +1068,7 @@ export class OrdersService {
       
       verifiedItems.push({
         ...item,
-        unitPrice: actualPrice, // Dùng giá từ server
+        unitPrice: actualPrice,
       });
     }
     
@@ -1836,11 +1727,11 @@ export class WithdrawService {
 
 | Scenario | Xử lý |
 |----------|-------|
-| Payment timeout (30 phút) | Cron job hủy order, release reserved accounts |
+| Payment timeout (30 phút) | Cron job hủy order |
 | Double webhook callback | Check payment status trước khi xử lý |
-| Race condition khi reserve | Dùng transaction + FOR UPDATE |
+| Race condition khi deliver | Dùng transaction + FOR UPDATE |
 | Excel sync fail | Retry 3 lần, log error, notify admin |
-| User hủy payment | Release reservation, update order status |
+| User hủy payment | Cancel order, update order status |
 | Admin nạp sai | Manual refund flow trong admin panel |
 | Trade offer expired | Admin retry, hoặc refund |
 

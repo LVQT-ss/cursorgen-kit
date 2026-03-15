@@ -42,10 +42,11 @@ version: '3.8'
 services:
   # 1. Database
   postgres:
+    container_name: dailyacc247-postgres
     image: postgres:16-alpine
     restart: always
     environment:
-      POSTGRES_DB: KeyHay
+      POSTGRES_DB: dailyacc247
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASS}
     volumes:
@@ -55,6 +56,7 @@ services:
 
   # 2. Redis
   redis:
+    container_name: dailyacc247-redis
     image: redis:7-alpine
     restart: always
     command: redis-server --save 60 1 --loglevel warning
@@ -63,11 +65,12 @@ services:
 
   # 3. Backend API
   api:
+    container_name: dailyacc247-api
     build: .
     restart: always
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://postgres:${DB_PASS}@postgres:5432/KeyHay
+      DATABASE_URL: postgresql://postgres:${DB_PASS}@postgres:5432/dailyacc247
       REDIS_HOST: redis
       # Các biến môi trường khác...
     ports:
@@ -81,6 +84,7 @@ services:
 
   # 4. Cloudflare Tunnel (The Magic 🪄)
   tunnel:
+    container_name: dailyacc247-tunnel
     image: cloudflare/cloudflared:latest
     restart: always
     command: tunnel run

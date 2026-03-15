@@ -9,13 +9,14 @@
 | 🎮 **Bán tài khoản game** | Acc LOL, Valorant, PUBG... | Tự động sau thanh toán |
 | 💰 **Nạp tiền game** | RP, UC, Kim cương... | Xử lý thủ công + Excel sync |
 | 💎 **Bán skin CS2** | Skin AK, AWP, Knife... | Trade Steam + Excel sync |
+| 🌐 **Service Projects (WEBAPP)** | Fix code, Web dev, Mobile app | Quản lý dự án với milestones |
 
 ### Tính năng bổ sung
-- 💬 **Chat support** với script tự động
+- 💬 **Chat support** với AI script tự động
+- 🔐 **Google OAuth** đăng nhập nhanh
 - 📝 **Blog** đa ngôn ngữ
 - 🌐 **i18n** (Tiếng Việt + English) cho SEO
 - 💳 **Thanh toán**: PayOS (VN) + PayPal (Quốc tế)
-- 📱 **PWA** cho trải nghiệm mobile
 
 ---
 
@@ -29,6 +30,8 @@
 | 4 | [04_Frontend_Architecture.md](./04_Frontend_Architecture.md) | Next.js structure, components, PWA |
 | 5 | [05_Business_Logic_Flows.md](./05_Business_Logic_Flows.md) | Chi tiết luồng nghiệp vụ từng tính năng |
 | 6 | [06_Cursor_Rules.md](./06_Cursor_Rules.md) | Hướng dẫn AI làm việc với dự án |
+| 7 | [07_Testing_Strategy.md](./07_Testing_Strategy.md) | Chiến lược test (unit, integration, e2e) |
+| 8 | [08_Deployment_Guide.md](./08_Deployment_Guide.md) | Hướng dẫn deploy (Docker, Cloudflare Tunnel, Vercel) |
 
 ---
 
@@ -44,12 +47,12 @@
 - **Real-time**: Socket.io 4.x
 
 ### Frontend
-- **Framework**: Next.js 14.x (App Router)
+- **Framework**: Next.js 16.x (App Router)
 - **Language**: TypeScript 5.x (Strict)
 - **State**: Zustand + TanStack Query
 - **Styling**: Tailwind CSS + shadcn/ui
 - **i18n**: next-intl 3.x
-- **PWA**: next-pwa
+- **Cache**: Dexie.js (IndexedDB)
 
 ---
 
@@ -77,7 +80,7 @@ Implement Auth module.
 ### Bước 4: Setup Frontend
 ```
 Đọc specs/04_Frontend_Architecture.md.
-Setup Next.js 14 với App Router và cấu hình PWA.
+Setup Next.js 16 với App Router.
 ```
 
 ### Bước 5: Implement Features

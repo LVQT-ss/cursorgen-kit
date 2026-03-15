@@ -6,12 +6,13 @@
 
 ## 🎯 Tổng quan
 
-**Framework**: Next.js 14 (App Router)
+**Framework**: Next.js 16.1.4 (App Router)
 **Features**:
 - Server-Side Rendering (SSR) cho SEO
 - Internationalization (i18n) với routing `/vi/`, `/en/`
-- Progressive Web App (PWA)
 - Responsive design (Mobile-first)
+
+> **Note**: PWA is not implemented in the current version.
 
 ---
 
@@ -81,8 +82,16 @@ Frontend/
 │   │   │   │   └── contact/     # Liên hệ
 │   │   │   │       └── page.tsx
 │   │   │   │
-│   │   │   ├── (user)/          # User protected routes
-│   │   │   │   ├── layout.tsx   # Auth check middleware
+│   │   │   ├── (main)/(...)/    # Dynamic domain routes
+│   │   │   │   ├── [domainSlug]/
+│   │   │   │   │   └── page.tsx                   # Domain landing
+│   │   │   │   │   └── [categorySlug]/
+│   │   │   │   │       └── page.tsx               # Category page
+│   │   │   │   │       └── [productSlug]/
+│   │   │   │   │           └── page.tsx           # Product detail
+│   │   │   │
+│   │   │   ├── (main)/(dashboard)/  # Dashboard layout group (user protected)
+│   │   │   │   ├── layout.tsx       # Auth check + dashboard sidebar
 │   │   │   │   │
 │   │   │   │   ├── profile/
 │   │   │   │   │   └── page.tsx
@@ -95,8 +104,23 @@ Frontend/
 │   │   │   │   ├── topup-history/
 │   │   │   │   │   └── page.tsx
 │   │   │   │   │
-│   │   │   │   └── notifications/
-│   │   │   │       └── page.tsx
+│   │   │   │   ├── notifications/
+│   │   │   │   │   └── page.tsx
+│   │   │   │   │
+│   │   │   │   ├── service-projects/      # WEBAPP service projects
+│   │   │   │   │   ├── page.tsx           # My projects list
+│   │   │   │   │   ├── new/
+│   │   │   │   │   │   └── page.tsx       # New project form
+│   │   │   │   │   └── [id]/
+│   │   │   │   │       └── page.tsx       # Project detail
+│   │   │   │   │
+│   │   │   │   ├── refund-reports/
+│   │   │   │   │   └── page.tsx
+│   │   │   │   │
+│   │   │   │   └── wallet/
+│   │   │   │       ├── page.tsx           # Wallet overview
+│   │   │   │       └── deposit/
+│   │   │   │           └── page.tsx       # Deposit page
 │   │   │   │
 │   │   │   └── admin/           # Admin protected routes
 │   │   │       ├── layout.tsx   # Admin layout + sidebar
@@ -2095,131 +2119,7 @@ export function ClientComponent() {
 
 ## 📱 PWA Configuration
 
-### Manifest
-
-```json
-// public/manifest.json
-
-{
-  "name": "KeyHay - Game Account & Skin Marketplace",
-  "short_name": "KeyHay",
-  "description": "Mua bán tài khoản game, nạp game, skin CS2 uy tín",
-  "start_url": "/vi",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#6366f1",
-  "icons": [
-    {
-      "src": "/icons/icon-72x72.png",
-      "sizes": "72x72",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-96x96.png",
-      "sizes": "96x96",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-128x128.png",
-      "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-144x144.png",
-      "sizes": "144x144",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-152x152.png",
-      "sizes": "152x152",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-384x384.png",
-      "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "categories": ["games", "shopping"],
-  "screenshots": [
-    {
-      "src": "/screenshots/home.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide"
-    },
-    {
-      "src": "/screenshots/mobile.png",
-      "sizes": "750x1334",
-      "type": "image/png",
-      "form_factor": "narrow"
-    }
-  ]
-}
-```
-
-### Next.js PWA Config
-
-```javascript
-// next.config.js
-
-const withPWA = require('next-pwa')({
-  dest: 'public',
-  register: true,
-  skipWaiting: true,
-  disable: process.env.NODE_ENV === 'development',
-  runtimeCaching: [
-    {
-      urlPattern: /^https:\/\/api\.KeyHay\.com\/api\/v1\/.*/i,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'api-cache',
-        expiration: {
-          maxEntries: 100,
-          maxAgeSeconds: 60 * 60, // 1 hour
-        },
-      },
-    },
-    {
-      urlPattern: /^https:\/\/cdn\.KeyHay\.com\/.*/i,
-      handler: 'CacheFirst',
-      options: {
-        cacheName: 'cdn-cache',
-        expiration: {
-          maxEntries: 200,
-          maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
-        },
-      },
-    },
-  ],
-});
-
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-  // ... other config
-};
-
-module.exports = withPWA(nextConfig);
-```
+> **⚠️ NOT IMPLEMENTED**: PWA is not implemented in the current version. This section is retained for future reference only.
 
 ---
 
