@@ -20,12 +20,14 @@ import { PrismaService } from "../../database/prisma.service";
       origin: string,
       callback: (err: Error | null, allow?: boolean) => void,
     ) => {
+      const envOrigins = process.env.ALLOWED_ORIGINS?.split(",") || [];
       const allowed = [
         "http://localhost:3000",
         "https://dailyacc247.com",
         "https://www.dailyacc247.com",
+        ...envOrigins,
       ];
-      if (!origin || allowed.includes(origin)) {
+      if (!origin || allowed.some((a) => a.trim() === origin)) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));

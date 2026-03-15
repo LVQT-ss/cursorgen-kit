@@ -7,7 +7,16 @@ import { toast } from 'sonner';
 import { notificationsApi } from '@/lib/api/notifications.api';
 import type { Notification } from '@/types';
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api/v1', '') || 'http://localhost:3001';
+function getSocketUrl(): string {
+    if (process.env.NEXT_PUBLIC_API_URL) {
+        return process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '');
+    }
+    if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        return `${window.location.protocol}//api.${window.location.hostname.replace('www.', '')}`;
+    }
+    return 'http://localhost:3001';
+}
+const SOCKET_URL = getSocketUrl();
 
 // Re-export Notification type for external use
 export type { Notification };

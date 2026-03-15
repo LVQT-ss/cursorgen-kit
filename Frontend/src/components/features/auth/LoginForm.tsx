@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/stores/auth.store';
@@ -19,9 +19,15 @@ import { GoogleLogin } from '@react-oauth/google';
 
 export function LoginForm() {
     const t = useTranslations('Auth');
-    const { login, googleLogin, isLoading } = useAuthStore();
+    const { login, googleLogin, isLoading, isAuthenticated } = useAuthStore();
     const router = useRouter();
     const [showPassword, setShowPassword] = useState(false);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            router.replace('/');
+        }
+    }, [isAuthenticated, router]);
 
     const form = useForm<LoginFormData>({
         resolver: zodResolver(LoginSchema),

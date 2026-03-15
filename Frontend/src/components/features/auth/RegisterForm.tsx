@@ -1,6 +1,7 @@
 'use client';
 
 
+import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,8 +18,14 @@ import Link from 'next/link';
 
 export function RegisterForm() {
     const t = useTranslations('Auth');
-    const { register, isLoading } = useAuthStore();
+    const { register, isLoading, isAuthenticated } = useAuthStore();
     const router = useRouter();
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            router.replace('/');
+        }
+    }, [isAuthenticated, router]);
 
     const form = useForm<RegisterFormData>({
         resolver: zodResolver(RegisterSchema),

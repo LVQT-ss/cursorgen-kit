@@ -5,7 +5,16 @@ import { io, Socket } from 'socket.io-client';
 import { chatApi, ChatMessage, ChatConversation } from '@/lib/api/chat.api';
 import { useAuthStore } from '@/stores/auth.store';
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api/v1', '') || 'http://localhost:3001';
+function getSocketUrl(): string {
+    if (process.env.NEXT_PUBLIC_API_URL) {
+        return process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '');
+    }
+    if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        return `${window.location.protocol}//api.${window.location.hostname.replace('www.', '')}`;
+    }
+    return 'http://localhost:3001';
+}
+const SOCKET_URL = getSocketUrl();
 
 interface UseChatOptions {
     autoConnect?: boolean;
