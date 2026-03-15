@@ -117,15 +117,26 @@ export class MailService {
     data: {
       orderNumber: string;
       locale?: string;
+      items?: Array<{
+        productName: string;
+        productSku: string;
+        accounts: Array<{
+          username: string;
+          password: string;
+          extraInfo?: string | null;
+        }>;
+      }>;
     },
   ): Promise<boolean> {
     const isVi = data.locale === "vi";
+    const brandName =
+      this.configService.get<string>("SMTP_FROM_NAME") || "DailyAcc247";
 
     return this.sendMail({
       to: email,
       subject: isVi
-        ? `[KeyHay] Đơn hàng ${data.orderNumber} đã hoàn thành`
-        : `[KeyHay] Order ${data.orderNumber} Completed`,
+        ? `[${brandName}] Đơn hàng ${data.orderNumber} đã giao — Tài khoản kèm theo`
+        : `[${brandName}] Order ${data.orderNumber} Delivered — Accounts Included`,
       html: this.getOrderCompletedTemplate(data, isVi),
     });
   }
@@ -154,6 +165,8 @@ export class MailService {
   // =============================================
 
   private getBaseTemplate(content: string, isVi: boolean): string {
+    const brandName =
+      this.configService.get<string>("SMTP_FROM_NAME") || "DailyAcc247";
     return `
 <!DOCTYPE html>
 <html>
@@ -175,14 +188,14 @@ export class MailService {
 <body>
   <div class="container">
     <div class="header">
-      <h1>🎮 KeyHay</h1>
+      <h1>🎮 ${brandName}</h1>
     </div>
     <div class="content">
       ${content}
     </div>
     <div class="footer">
-      <p>${isVi ? "Cảm ơn bạn đã mua sắm tại KeyHay!" : "Thank you for shopping at KeyHay!"}</p>
-      <p>© 2026 KeyHay. All rights reserved.</p>
+      <p>${isVi ? `Cảm ơn bạn đã mua sắm tại ${brandName}!` : `Thank you for shopping at ${brandName}!`}</p>
+      <p>© 2026 ${brandName}. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -247,28 +260,69 @@ export class MailService {
   }
 
   private getOrderCompletedTemplate(
-    data: { orderNumber: string },
+    data: {
+      orderNumber: string;
+      items?: Array<{
+        productName: string;
+        productSku: string;
+        accounts: Array<{
+          username: string;
+          password: string;
+          extraInfo?: string | null;
+        }>;
+      }>;
+    },
     isVi: boolean,
   ): string {
+    const frontendUrl =
+      this.configService.get<string>("FRONTEND_URL") || "https://dailyacc247.com";
+    const base = frontendUrl.replace(/\/$/, "");
+    const ordersUrl = `${base}/vi/orders`; // default locale
+
+    let itemsHtml = "";
+    if (data.items && data.items.length > 0) {
+      itemsHtml = data.items
+        .map(
+          (item) => `
+        <div style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 4px solid #6366f1;">
+          <p style="margin: 0 0 10px 0; font-weight: 600; color: #1e293b;">${item.productName}</p>
+          ${item.accounts
+            .map(
+              (acc, idx) => `
+            <div style="margin-top: 10px; padding: 12px; background: #fff; border-radius: 6px; font-family: monospace; font-size: 14px;">
+              ${item.accounts.length > 1 ? `<p style="margin: 0 0 8px 0; font-size: 12px; color: #64748b;">${isVi ? "Tài khoản" : "Account"} ${idx + 1}</p>` : ""}
+              <p style="margin: 4px 0;"><strong>${isVi ? "Tên đăng nhập" : "Username"}:</strong> ${acc.username}</p>
+              <p style="margin: 4px 0;"><strong>${isVi ? "Mật khẩu" : "Password"}:</strong> ${acc.password}</p>
+              ${acc.extraInfo ? `<p style="margin: 4px 0; font-size: 13px; color: #475569;"><strong>${isVi ? "Ghi chú" : "Note"}:</strong> ${acc.extraInfo}</p>` : ""}
+            </div>
+          `,
+            )
+            .join("")}
+        </div>
+      `,
+        )
+        .join("");
+    }
+
     const content = isVi
       ? `
-      <h2>🎉 Đơn hàng hoàn thành!</h2>
+      <h2>🎉 Đơn hàng đã được giao!</h2>
       <div class="highlight">
         <p>Mã đơn hàng: <span class="order-number">${data.orderNumber}</span></p>
       </div>
-      <p>Tài khoản của bạn đã sẵn sàng! Vui lòng đăng nhập và kiểm tra trong mục "Đơn hàng của tôi".</p>
-      <a href="https://KeyHay.com/orders" class="btn">Xem tài khoản</a>
+      ${itemsHtml || `<p>Tài khoản của bạn đã sẵn sàng. Vui lòng đăng nhập và kiểm tra trong mục "Đơn hàng của tôi".</p>`}
+      <a href="${ordersUrl}" class="btn">${isVi ? "Xem đơn hàng" : "View Order"}</a>
       <p style="margin-top: 20px; font-size: 14px; color: #666;">
-        Lưu ý: Vui lòng đổi mật khẩu ngay sau khi nhận tài khoản để đảm bảo an toàn.
+        ${isVi ? "Lưu ý: Vui lòng đổi mật khẩu ngay sau khi nhận tài khoản để đảm bảo an toàn." : "Note: Please change your password immediately after receiving the account for security."}
       </p>
     `
       : `
-      <h2>🎉 Order Completed!</h2>
+      <h2>🎉 Order Delivered!</h2>
       <div class="highlight">
         <p>Order Number: <span class="order-number">${data.orderNumber}</span></p>
       </div>
-      <p>Your accounts are ready! Please login and check "My Orders" section.</p>
-      <a href="https://KeyHay.com/orders" class="btn">View Accounts</a>
+      ${itemsHtml || `<p>Your accounts are ready. Please login and check "My Orders" section.</p>`}
+      <a href="${ordersUrl}" class="btn">View Order</a>
       <p style="margin-top: 20px; font-size: 14px; color: #666;">
         Note: Please change your password immediately after receiving the account for security.
       </p>

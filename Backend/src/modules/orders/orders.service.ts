@@ -242,48 +242,18 @@ export class OrdersService {
       userEmail: user?.email,
     });
 
-    // Send email: Order Created
-    if (user?.email) {
-      this.mailService
-        .sendOrderCreatedEmail(user.email, {
-          orderNumber: orderResult.order.orderNumber,
-          total: `${orderResult.order.total.toLocaleString()}đ`,
-          itemCount: orderResult.order.items.length,
-        })
-        .catch(console.error);
-    }
+    // Không gửi email khi tạo đơn — chỉ gửi khi tài khoản được giao (trong order-delivery.service)
 
-    // If Wallet, return immediately
+    // If Wallet, return immediately — giao hàng ngay, chỉ gửi 1 thông báo + 1 email (ORDER_COMPLETED)
     if (dto.paymentMethod === PaymentMethod.WALLET) {
-      // Trigger delivery DIRECTLY (không cần Redis/Queue)
-      // Async để không block response nhưng vẫn giao hàng ngay
+      // Trigger delivery DIRECTLY — deliverOrder sẽ emit ORDER_COMPLETED + sendOrderCompletedEmail
+      // Không emit ORDER_PAID / sendPaymentSuccessEmail để tránh trùng (2 thông báo + 2 email)
       this.triggerDelivery(orderResult.order).catch((err) => {
         console.error(
           `[OrdersService] Delivery failed for order ${orderResult.order.orderNumber}:`,
           err,
         );
       });
-
-      // Emit order.paid event (notification handled by listener)
-      this.eventEmitter.emit(AppEvents.ORDER_PAID, {
-        userId,
-        orderId: orderResult.order.id,
-        orderNumber: orderResult.order.orderNumber,
-        total: Number(orderResult.order.total),
-        paymentMethod: "WALLET",
-        userEmail: user?.email,
-      });
-
-      // Send email: Payment Success
-      if (user?.email) {
-        this.mailService
-          .sendPaymentSuccessEmail(user.email, {
-            orderNumber: orderResult.order.orderNumber,
-            total: `${orderResult.order.total.toLocaleString()}đ`,
-            paymentMethod: "Wallet",
-          })
-          .catch(console.error);
-      }
 
       return orderResult;
     }

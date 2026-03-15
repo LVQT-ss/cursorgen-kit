@@ -86,20 +86,7 @@ async function main() {
       walletBalance: 1500000,
     },
   });
-
-  const user2 = await prisma.user.upsert({
-    where: { email: 'user2@test.com' },
-    update: {},
-    create: {
-      email: 'user2@test.com',
-      passwordHash,
-      fullName: 'Tran Van Ban',
-      role: 'CUSTOMER',
-      status: 'BANNED',
-      walletBalance: 0,
-    },
-  });
-  console.log('✅ Test users created');
+  console.log('✅ Users created (admin, mod, user1) — production-ready');
 
   // Create Domain Types (Root categorization)
   const accountDomain = await prisma.domainType.upsert({
@@ -134,14 +121,14 @@ async function main() {
 
   const serviceDomain = await prisma.domainType.upsert({
     where: { code: 'SERVICE' },
-    update: { nameVi: 'Dịch Vụ Nạp', nameEn: 'Top-up Services', description: 'Nạp tiền game, Steam Wallet, cày thuê game chuyên nghiệp', sortOrder: 3 },
+    update: { nameVi: 'Dịch Vụ Nạp', nameEn: 'Top-up Services', description: 'Nạp tiền game, cày thuê game chuyên nghiệp', sortOrder: 3 },
     create: {
       code: 'SERVICE',
       slugVi: 'dich-vu',
       slugEn: 'services',
       nameVi: 'Dịch Vụ Nạp',
       nameEn: 'Top-up Services',
-      description: 'Nạp tiền game, Steam Wallet, cày thuê game chuyên nghiệp',
+      description: 'Nạp tiền game, cày thuê game chuyên nghiệp',
       icon: '⚡',
       sortOrder: 3,
     },
@@ -1323,61 +1310,7 @@ async function main() {
       instructionsEn: 'Enter Player ID (UID)',
       sortOrder: 5,
     },
-    // === Social Media Services ===
-    {
-      slugVi: 'tang-follow-facebook',
-      slugEn: 'facebook-follow',
-      nameVi: 'Tăng Follow Facebook',
-      nameEn: 'Facebook Follow Boost',
-      gameCode: 'FACEBOOK',
-      image: '',
-      inputType: 'LINK_ONLY',
-      categoryId: socialCategory.id,
-      pricingOptions: [
-        { id: 'fb1', name: '1.000 Follow (Việt)', price: 50000 },
-        { id: 'fb2', name: '5.000 Follow (Việt)', price: 220000 },
-        { id: 'fb3', name: '10.000 Follow (Việt)', price: 400000 },
-      ],
-      instructionsVi: 'Nhập Link Profile Facebook cần tăng.',
-      instructionsEn: 'Enter Facebook Profile URL.',
-      sortOrder: 10,
-    },
-    {
-      slugVi: 'tang-follow-tiktok',
-      slugEn: 'tiktok-follow',
-      nameVi: 'Tăng Follow TikTok',
-      nameEn: 'TikTok Follow Boost',
-      gameCode: 'TIKTOK',
-      image: '',
-      inputType: 'LINK_ONLY',
-      categoryId: socialCategory.id,
-      pricingOptions: [
-        { id: 'tt1', name: '100 Follow', price: 15000 },
-        { id: 'tt2', name: '1.000 Follow', price: 120000 },
-        { id: 'tt3', name: '10.000 Follow', price: 900000 },
-      ],
-      instructionsVi: 'Nhập Link Profile TikTok cần tăng.',
-      instructionsEn: 'Enter TikTok Profile URL.',
-      sortOrder: 11,
-    },
-    {
-      slugVi: 'tang-view-tiktok',
-      slugEn: 'tiktok-view',
-      nameVi: 'Tăng View TikTok',
-      nameEn: 'TikTok View Boost',
-      gameCode: 'TIKTOK_VIEW',
-      image: '',
-      inputType: 'LINK_ONLY',
-      categoryId: socialCategory.id,
-      pricingOptions: [
-        { id: 'tv1', name: '1.000 View', price: 1000 },
-        { id: 'tv2', name: '10.000 View', price: 9000 },
-        { id: 'tv3', name: '1.000.000 View', price: 800000 },
-      ],
-      instructionsVi: 'Nhập Link Video TikTok.',
-      instructionsEn: 'Enter TikTok Video URL.',
-      sortOrder: 12,
-    },
+    // FB, TikTok, IG, YouTube → xử lý trong block Social Media GameTopupServices (sau khi tạo categories)
     // === Boosting Services ===
     {
       slugVi: 'cay-thue-lien-minh',
@@ -2414,51 +2347,6 @@ async function main() {
   });
   console.log('✅ Sample orders created');
 
-  // Create 10 Dummy Users for Leaderboard
-  const dummyUsers = [];
-  for (let i = 1; i <= 10; i++) {
-    const balance = Math.floor(Math.random() * 10000000) + 100000;
-    const user = await prisma.user.upsert({
-      where: { email: `richuser${i}@test.com` },
-      update: { walletBalance: balance },
-      create: {
-        email: `richuser${i}@test.com`,
-        passwordHash,
-        fullName: `Rich User ${i}`,
-        role: 'CUSTOMER',
-        status: 'ACTIVE',
-        walletBalance: balance,
-      },
-    });
-    dummyUsers.push(user);
-
-    // Create random completed orders for this user
-    const orderCount = Math.floor(Math.random() * 5) + 1;
-    for (let j = 0; j < orderCount; j++) {
-      await prisma.order.create({
-        data: {
-          orderNumber: `ORD-RICH-${i}-${j}-${Date.now()}`,
-          userId: user.id,
-          status: 'COMPLETED',
-          subtotal: 100000,
-          total: 100000,
-          customerEmail: user.email,
-          items: {
-            create: {
-              productId: cocProduct.id,
-              unitPrice: 100000,
-              totalPrice: 100000,
-              quantity: 1,
-              productName: 'Dummy Product',
-              productSku: 'DUMMY-SKU'
-            }
-          }
-        }
-      });
-    }
-  }
-  console.log('✅ 10 Rich Users and Orders created for Leaderboard');
-
   // Create Topup Requests
   // Create Topup Requests
   const lolService = await prisma.gameTopupService.findFirst({ where: { slugEn: 'league-of-legends' } });
@@ -2555,7 +2443,7 @@ async function main() {
   }
   console.log('✅ Relocated Chegg, Quizizz, Notion Edu → education-accounts');
 
-  // ─── GIFTCARD DOMAIN: Deactivated — Steam Wallet moved to SERVICE ───
+  // ─── GIFTCARD DOMAIN: Deactivated — Steam Wallet Card chuyển sang Tài khoản (ACCOUNT) ───
   const giftcardDomain = await prisma.domainType.upsert({
     where: { code: 'GIFTCARD' },
     update: { isActive: false },
@@ -2571,11 +2459,11 @@ async function main() {
       isActive: false,
     },
   });
-  console.log('✅ GIFTCARD domain deactivated (Steam Wallet moved to SERVICE)');
+  console.log('✅ GIFTCARD domain deactivated (Steam Wallet Card → Tài khoản)');
 
-  // Gift Card Categories
+  // Gift Card Categories — Steam Wallet Card chuyển sang Tài khoản (ACCOUNT)
   const giftcardCategoryDefs = [
-    { slugVi: 'steam-wallet', slugEn: 'steam-wallet', nameVi: 'Steam Wallet Card', nameEn: 'Steam Wallet Card', descVi: 'Mã nạp ví Steam đa quốc gia — giao code tự động', descEn: 'Multi-region Steam Wallet codes — auto delivery', sortOrder: 1, domainId: serviceDomain.id },
+    { slugVi: 'steam-wallet', slugEn: 'steam-wallet', nameVi: 'Steam Wallet Card', nameEn: 'Steam Wallet Card', descVi: 'Mã nạp ví Steam đa quốc gia — giao code tự động', descEn: 'Multi-region Steam Wallet codes — auto delivery', sortOrder: 1, domainId: accountDomain.id },
     { slugVi: 'google-play-card', slugEn: 'google-play-card', nameVi: 'Google Play Card', nameEn: 'Google Play Card', descVi: 'Gift card Google Play — nạp app, game, đăng ký', descEn: 'Google Play gift cards — apps, games, subscriptions', sortOrder: 2, domainId: giftcardDomain.id },
     { slugVi: 'itunes-apple-card', slugEn: 'itunes-apple-card', nameVi: 'iTunes / Apple Card', nameEn: 'iTunes / Apple Card', descVi: 'Gift card iTunes/Apple — App Store, Apple Music, iCloud', descEn: 'iTunes/Apple gift cards — App Store, Music, iCloud', sortOrder: 3, domainId: giftcardDomain.id },
     { slugVi: 'xbox-playstation-card', slugEn: 'xbox-playstation-card', nameVi: 'Xbox / PlayStation Card', nameEn: 'Xbox / PlayStation Card', descVi: 'Gift card Xbox Live, PlayStation Store', descEn: 'Xbox Live, PlayStation Store gift cards', sortOrder: 4, domainId: giftcardDomain.id },
@@ -2595,7 +2483,7 @@ async function main() {
       },
     });
   }
-  console.log('✅ Gift Card categories created (Steam Wallet → SERVICE, others → hidden GIFTCARD)');
+  console.log('✅ Gift Card categories created (Steam Wallet → ACCOUNT/Tài khoản, others → hidden GIFTCARD)');
 
   // ─── Steam Wallet Card Products (from user reference image) ───
   const steamWalletProducts = [
@@ -2765,6 +2653,21 @@ async function main() {
     },
   });
 
+  const youtubeCategory = await prisma.category.upsert({
+    where: { slugVi: 'dich-vu-youtube' },
+    update: { domainTypeId: socialServiceDomain.id },
+    create: {
+      slugVi: 'dich-vu-youtube',
+      slugEn: 'youtube-services',
+      nameVi: 'Dịch Vụ YouTube',
+      nameEn: 'YouTube Services',
+      descriptionVi: 'Tăng Subscriber, Like, View YouTube. Tăng tương tác kênh.',
+      descriptionEn: 'Boost YouTube subscribers, likes, views. Channel engagement.',
+      sortOrder: 6,
+      domainTypeId: socialServiceDomain.id,
+    },
+  });
+
   const socialRecoveryCategory = await prisma.category.upsert({
     where: { slugVi: 'khang-tai-khoan-mxh' },
     update: { domainTypeId: socialServiceDomain.id },
@@ -2775,94 +2678,59 @@ async function main() {
       nameEn: 'Account Recovery & Appeal',
       descriptionVi: 'Lấy lại acc Facebook, kháng page, rip acc, kháng checkpoint — FB, TikTok, Instagram',
       descriptionEn: 'Facebook account recovery, page appeal, account takedown — FB, TikTok, Instagram',
-      sortOrder: 6,
+      sortOrder: 7,
       domainTypeId: socialServiceDomain.id,
     },
   });
-  console.log('✅ Social media categories created (FB, TikTok, IG, Recovery)');
+  console.log('✅ Social media categories created (FB, TikTok, IG, YouTube, Recovery)');
 
-  // ─── Social Media Service Products (Facebook) ───
-  const fbServices = [
-    { sku: 'FB-LIKE-PAGE', nameVi: 'Tăng Like Page Facebook', nameEn: 'Facebook Page Likes', price: 50000, features: ['Tăng Like Page', 'Like thật, profile Việt Nam', 'Số lượng tùy chọn'] },
-    { sku: 'FB-FOLLOW', nameVi: 'Tăng Follow Facebook cá nhân', nameEn: 'Facebook Personal Followers', price: 30000, features: ['Tăng Follow profile', 'Follow thật, ổn định'] },
-    { sku: 'FB-LIKE-POST', nameVi: 'Tăng Like bài viết Facebook', nameEn: 'Facebook Post Likes', price: 20000, features: ['Like bài viết', 'Like emotion tùy chọn'] },
-    { sku: 'FB-COMMENT', nameVi: 'Tăng Comment Facebook', nameEn: 'Facebook Comments', price: 50000, features: ['Comment bài viết', 'Nội dung tùy chỉnh'] },
-    { sku: 'FB-SHARE', nameVi: 'Tăng Share bài viết Facebook', nameEn: 'Facebook Post Shares', price: 30000, features: ['Share bài viết', 'Share public'] },
-    { sku: 'FB-MEMBER-GROUP', nameVi: 'Tăng Member Group Facebook', nameEn: 'Facebook Group Members', price: 40000, features: ['Thêm member vào group', 'Member thật, Việt Nam'] },
-    { sku: 'FB-RECOVERY', nameVi: 'Lấy lại tài khoản Facebook bị khóa', nameEn: 'Facebook Account Recovery', price: 500000, features: ['Lấy lại acc bị khóa/checkpoint', 'Xử lý thủ công chuyên nghiệp'] },
-    { sku: 'FB-RIP-ACC', nameVi: 'Rip acc Facebook', nameEn: 'Facebook Account Takedown', price: 300000, features: ['Rip tài khoản Facebook', 'Xử lý bởi chuyên gia'] },
-    { sku: 'FB-KHANG-PAGE', nameVi: 'Kháng Page Facebook bị hạn chế', nameEn: 'Facebook Page Appeal', price: 800000, features: ['Kháng page bị hạn chế/vô hiệu', 'Xử lý chuyên nghiệp'] },
+  // ─── Social Media GameTopupServices: FB, TikTok, IG, YouTube (Tăng Like + Tăng Follow mỗi nền) ───
+  const socialMediaServices = [
+    // Facebook
+    { slugVi: 'tang-follow-facebook', slugEn: 'facebook-follow', nameVi: 'Tăng Follow Facebook', nameEn: 'Facebook Follow Boost', gameCode: 'FACEBOOK', categoryId: socialCategory.id, pricingOptions: [{ id: 'fb1', name: '1.000 Follow (Việt)', price: 50000 }, { id: 'fb2', name: '5.000 Follow (Việt)', price: 220000 }, { id: 'fb3', name: '10.000 Follow (Việt)', price: 400000 }], instructionsVi: 'Nhập Link Profile Facebook cần tăng.', instructionsEn: 'Enter Facebook Profile URL.', sortOrder: 10 },
+    { slugVi: 'tang-like-facebook', slugEn: 'facebook-like', nameVi: 'Tăng Like Facebook', nameEn: 'Facebook Like Boost', gameCode: 'FACEBOOK_LIKE', categoryId: socialCategory.id, pricingOptions: [{ id: 'fbl1', name: '1.000 Like', price: 30000 }, { id: 'fbl2', name: '5.000 Like', price: 120000 }, { id: 'fbl3', name: '10.000 Like', price: 220000 }], instructionsVi: 'Nhập Link bài viết hoặc Page Facebook cần tăng Like.', instructionsEn: 'Enter Facebook post or Page URL.', sortOrder: 11 },
+    // TikTok
+    { slugVi: 'tang-follow-tiktok', slugEn: 'tiktok-follow', nameVi: 'Tăng Follow TikTok', nameEn: 'TikTok Follow Boost', gameCode: 'TIKTOK', categoryId: tiktokCategory.id, pricingOptions: [{ id: 'tt1', name: '100 Follow', price: 15000 }, { id: 'tt2', name: '1.000 Follow', price: 120000 }, { id: 'tt3', name: '10.000 Follow', price: 900000 }], instructionsVi: 'Nhập Link Profile TikTok cần tăng.', instructionsEn: 'Enter TikTok Profile URL.', sortOrder: 12 },
+    { slugVi: 'tang-like-tiktok', slugEn: 'tiktok-like', nameVi: 'Tăng Like TikTok', nameEn: 'TikTok Like Boost', gameCode: 'TIKTOK_LIKE', categoryId: tiktokCategory.id, pricingOptions: [{ id: 'ttl1', name: '1.000 Like', price: 10000 }, { id: 'ttl2', name: '10.000 Like', price: 80000 }, { id: 'ttl3', name: '100.000 Like', price: 600000 }], instructionsVi: 'Nhập Link Video TikTok cần tăng Like.', instructionsEn: 'Enter TikTok Video URL.', sortOrder: 13 },
+    { slugVi: 'tang-view-tiktok', slugEn: 'tiktok-view', nameVi: 'Tăng View TikTok', nameEn: 'TikTok View Boost', gameCode: 'TIKTOK_VIEW', categoryId: tiktokCategory.id, pricingOptions: [{ id: 'tv1', name: '1.000 View', price: 1000 }, { id: 'tv2', name: '10.000 View', price: 9000 }, { id: 'tv3', name: '1.000.000 View', price: 800000 }], instructionsVi: 'Nhập Link Video TikTok.', instructionsEn: 'Enter TikTok Video URL.', sortOrder: 14 },
+    // Instagram
+    { slugVi: 'tang-follow-instagram', slugEn: 'instagram-follow', nameVi: 'Tăng Follow Instagram', nameEn: 'Instagram Follow Boost', gameCode: 'INSTAGRAM', categoryId: instagramCategory.id, pricingOptions: [{ id: 'ig1', name: '100 Follow', price: 20000 }, { id: 'ig2', name: '1.000 Follow', price: 150000 }, { id: 'ig3', name: '10.000 Follow', price: 1200000 }], instructionsVi: 'Nhập Link Profile Instagram cần tăng.', instructionsEn: 'Enter Instagram Profile URL.', sortOrder: 15 },
+    { slugVi: 'tang-like-instagram', slugEn: 'instagram-like', nameVi: 'Tăng Like Instagram', nameEn: 'Instagram Like Boost', gameCode: 'INSTAGRAM_LIKE', categoryId: instagramCategory.id, pricingOptions: [{ id: 'igl1', name: '1.000 Like', price: 15000 }, { id: 'igl2', name: '10.000 Like', price: 100000 }, { id: 'igl3', name: '100.000 Like', price: 800000 }], instructionsVi: 'Nhập Link bài đăng Instagram cần tăng Like.', instructionsEn: 'Enter Instagram Post URL.', sortOrder: 16 },
+    { slugVi: 'tang-view-instagram', slugEn: 'instagram-view', nameVi: 'Tăng View Instagram', nameEn: 'Instagram View Boost', gameCode: 'INSTAGRAM_VIEW', categoryId: instagramCategory.id, pricingOptions: [{ id: 'igv1', name: '1.000 View', price: 8000 }, { id: 'igv2', name: '10.000 View', price: 60000 }, { id: 'igv3', name: '100.000 View', price: 500000 }], instructionsVi: 'Nhập Link Reels hoặc bài đăng Instagram.', instructionsEn: 'Enter Instagram Reels or Post URL.', sortOrder: 17 },
+    // YouTube
+    { slugVi: 'tang-subscriber-youtube', slugEn: 'youtube-subscriber', nameVi: 'Tăng Subscriber YouTube', nameEn: 'YouTube Subscriber Boost', gameCode: 'YOUTUBE', categoryId: youtubeCategory.id, pricingOptions: [{ id: 'yt1', name: '100 Sub', price: 25000 }, { id: 'yt2', name: '1.000 Sub', price: 200000 }, { id: 'yt3', name: '10.000 Sub', price: 1500000 }], instructionsVi: 'Nhập Link kênh YouTube cần tăng Subscriber.', instructionsEn: 'Enter YouTube Channel URL.', sortOrder: 18 },
+    { slugVi: 'tang-like-youtube', slugEn: 'youtube-like', nameVi: 'Tăng Like YouTube', nameEn: 'YouTube Like Boost', gameCode: 'YOUTUBE_LIKE', categoryId: youtubeCategory.id, pricingOptions: [{ id: 'ytl1', name: '1.000 Like', price: 20000 }, { id: 'ytl2', name: '10.000 Like', price: 150000 }, { id: 'ytl3', name: '100.000 Like', price: 1200000 }], instructionsVi: 'Nhập Link video YouTube cần tăng Like.', instructionsEn: 'Enter YouTube Video URL.', sortOrder: 19 },
+    { slugVi: 'tang-view-youtube', slugEn: 'youtube-view', nameVi: 'Tăng View YouTube', nameEn: 'YouTube View Boost', gameCode: 'YOUTUBE_VIEW', categoryId: youtubeCategory.id, pricingOptions: [{ id: 'ytv1', name: '1.000 View', price: 15000 }, { id: 'ytv2', name: '10.000 View', price: 100000 }, { id: 'ytv3', name: '1.000.000 View', price: 8000000 }], instructionsVi: 'Nhập Link video YouTube cần tăng View.', instructionsEn: 'Enter YouTube Video URL.', sortOrder: 20 },
   ];
 
-  for (const fb of fbServices) {
-    const slugVi = fb.nameVi.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g, '-').replace(/-+$/, '');
-    const slugEn = fb.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
-    const catId = ['FB-RECOVERY', 'FB-RIP-ACC', 'FB-KHANG-PAGE'].includes(fb.sku)
-      ? socialRecoveryCategory.id
-      : socialCategory.id;
-    await prisma.product.upsert({
-      where: { sku: fb.sku },
-      update: { price: fb.price, categoryId: catId },
+  for (const svc of socialMediaServices) {
+    await prisma.gameTopupService.upsert({
+      where: { slugEn: svc.slugEn },
+      update: {
+        nameVi: svc.nameVi, nameEn: svc.nameEn,
+        pricingOptions: svc.pricingOptions as any,
+        categoryId: svc.categoryId,
+        instructionsVi: svc.instructionsVi,
+        instructionsEn: svc.instructionsEn,
+        sortOrder: svc.sortOrder,
+      },
       create: {
-        sku: fb.sku, slugVi, slugEn, nameVi: fb.nameVi, nameEn: fb.nameEn,
-        descriptionVi: fb.features.join('. ') + '.',
-        descriptionEn: fb.features.join('. ') + '.',
-        price: fb.price, type: 'GAME_ACCOUNT',
-        categoryId: catId, status: 'ACTIVE', stockCount: 99,
-        thumbnail: '', planType: 'service', planNameVi: 'Dịch vụ', planNameEn: 'Service',
-        gameInfo: { features: fb.features },
+        slugVi: svc.slugVi, slugEn: svc.slugEn,
+        nameVi: svc.nameVi, nameEn: svc.nameEn,
+        gameCode: svc.gameCode, image: '',
+        inputType: 'LINK_ONLY',
+        pricingOptions: svc.pricingOptions as any,
+        instructionsVi: svc.instructionsVi, instructionsEn: svc.instructionsEn,
+        categoryId: svc.categoryId,
+        isActive: true,
+        sortOrder: svc.sortOrder,
       },
     });
   }
+  console.log('✅ Social media GameTopupServices created (FB Like + TT/IG/YT Follow, Like, View)');
 
-  // TikTok services
-  const ttServices = [
-    { sku: 'TT-FOLLOW', nameVi: 'Tăng Follow TikTok', nameEn: 'TikTok Followers', price: 30000, features: ['Tăng Follow TikTok', 'Follow thật, ổn định'] },
-    { sku: 'TT-LIKE', nameVi: 'Tăng Like TikTok', nameEn: 'TikTok Likes', price: 20000, features: ['Like video TikTok', 'Like thật'] },
-    { sku: 'TT-VIEW', nameVi: 'Tăng View TikTok', nameEn: 'TikTok Views', price: 10000, features: ['Tăng view video', 'View thật'] },
-    { sku: 'TT-COMMENT', nameVi: 'Tăng Comment TikTok', nameEn: 'TikTok Comments', price: 50000, features: ['Comment video', 'Nội dung tùy chỉnh'] },
-  ];
-  for (const tt of ttServices) {
-    const slugVi = tt.nameVi.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g, '-').replace(/-+$/, '');
-    const slugEn = tt.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
-    await prisma.product.upsert({
-      where: { sku: tt.sku },
-      update: { price: tt.price, categoryId: tiktokCategory.id },
-      create: {
-        sku: tt.sku, slugVi, slugEn, nameVi: tt.nameVi, nameEn: tt.nameEn,
-        descriptionVi: tt.features.join('. ') + '.', descriptionEn: tt.features.join('. ') + '.',
-        price: tt.price, type: 'GAME_ACCOUNT',
-        categoryId: tiktokCategory.id, status: 'ACTIVE', stockCount: 99,
-        thumbnail: '', planType: 'service', planNameVi: 'Dịch vụ', planNameEn: 'Service',
-        gameInfo: { features: tt.features },
-      },
-    });
-  }
-
-  // Instagram services
-  const igServices = [
-    { sku: 'IG-FOLLOW', nameVi: 'Tăng Follow Instagram', nameEn: 'Instagram Followers', price: 30000, features: ['Tăng Follow Instagram', 'Follow thật, ổn định'] },
-    { sku: 'IG-LIKE', nameVi: 'Tăng Like Instagram', nameEn: 'Instagram Likes', price: 20000, features: ['Like bài đăng Instagram', 'Like thật'] },
-    { sku: 'IG-VIEW', nameVi: 'Tăng View Reels Instagram', nameEn: 'Instagram Reels Views', price: 10000, features: ['Tăng view Reels', 'View thật'] },
-    { sku: 'IG-COMMENT', nameVi: 'Tăng Comment Instagram', nameEn: 'Instagram Comments', price: 50000, features: ['Comment bài đăng', 'Nội dung tùy chỉnh'] },
-  ];
-  for (const ig of igServices) {
-    const slugVi = ig.nameVi.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F\u1E00-\u1EFF]+/g, '-').replace(/-+$/, '');
-    const slugEn = ig.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
-    await prisma.product.upsert({
-      where: { sku: ig.sku },
-      update: { price: ig.price, categoryId: instagramCategory.id },
-      create: {
-        sku: ig.sku, slugVi, slugEn, nameVi: ig.nameVi, nameEn: ig.nameEn,
-        descriptionVi: ig.features.join('. ') + '.', descriptionEn: ig.features.join('. ') + '.',
-        price: ig.price, type: 'GAME_ACCOUNT',
-        categoryId: instagramCategory.id, status: 'ACTIVE', stockCount: 99,
-        thumbnail: '', planType: 'service', planNameVi: 'Dịch vụ', planNameEn: 'Service',
-        gameInfo: { features: ig.features },
-      },
-    });
-  }
-  console.log('✅ Social media service products created (FB 9 + TT 4 + IG 4)');
+  // NOTE: Dịch vụ MXH (FB, TT, IG) dùng GameTopupService — user nhập link + chọn gói.
+  // Không tạo Product cho các dịch vụ này (đã xóa fbServices, ttServices, igServices).
 
   // ─── CS2 Boosting Services ───
   const cs2BoostingServices = [

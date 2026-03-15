@@ -159,15 +159,44 @@ export class OrderDeliveryService {
       orderNumber: order.orderNumber,
     });
 
-    // Send email: Order Completed
+    // Send email: Chỉ khi đã giao — kèm tài khoản, mật khẩu, ghi chú
     try {
-      const user = await this.prisma.user.findUnique({
-        where: { id: order.userId },
-        select: { email: true },
-      });
-      if (user?.email) {
+      const [user, deliveredOrder] = await Promise.all([
+        this.prisma.user.findUnique({
+          where: { id: order.userId },
+          select: { email: true },
+        }),
+        this.prisma.order.findUnique({
+          where: { id: order.id },
+          include: {
+            items: {
+              include: { product: { select: { nameVi: true, nameEn: true } } },
+            },
+          },
+        }),
+      ]);
+
+      if (user?.email && deliveredOrder) {
+        const items = deliveredOrder.items
+          .filter((item: any) => item.deliveredData && Array.isArray(item.deliveredData))
+          .map((item: any) => {
+            const accounts = (item.deliveredData as any[]).map((acc: any) => ({
+              username: acc.username || "",
+              password: acc.password || "",
+              extraInfo: acc.extraInfo || null,
+            }));
+            const productName =
+              (item.product as any)?.nameVi || (item.product as any)?.nameEn || item.productName;
+            return {
+              productName,
+              productSku: item.productSku,
+              accounts,
+            };
+          });
+
         await this.mailService.sendOrderCompletedEmail(user.email, {
           orderNumber: order.orderNumber,
+          items: items.length > 0 ? items : undefined,
         });
       }
     } catch (err) {

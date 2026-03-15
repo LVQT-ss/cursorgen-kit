@@ -597,32 +597,34 @@ export default function CategoryPage() {
                         </>
                   ) : (
                         <>
-                              {/* Search Bar — real-time product search */}
-                              <motion.div
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.1 }}
-                                    className="relative mb-4"
-                              >
-                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                                    <input
-                                          type="text"
-                                          value={productSearch}
-                                          onChange={(e) => setProductSearch(e.target.value)}
-                                          placeholder={locale === 'vi' ? 'Tìm sản phẩm...' : 'Search products...'}
-                                          className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all text-sm sm:text-base"
-                                    />
-                                    {productSearch && (
-                                          <button
-                                                onClick={() => setProductSearch('')}
-                                                className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                                          >
-                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                </svg>
-                                          </button>
-                                    )}
-                              </motion.div>
+                              {/* Search Bar — chỉ hiển thị khi có products (ACCOUNT, DIGITAL_SERVICE, SKIN) */}
+                              {(domainCode !== 'SERVICE' && domainCode !== 'SOCIAL_SERVICE') && (
+                                    <motion.div
+                                          initial={{ opacity: 0, y: 10 }}
+                                          animate={{ opacity: 1, y: 0 }}
+                                          transition={{ delay: 0.1 }}
+                                          className="relative mb-4"
+                                    >
+                                          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                                          <input
+                                                type="text"
+                                                value={productSearch}
+                                                onChange={(e) => setProductSearch(e.target.value)}
+                                                placeholder={locale === 'vi' ? 'Tìm sản phẩm...' : 'Search products...'}
+                                                className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all text-sm sm:text-base"
+                                          />
+                                          {productSearch && (
+                                                <button
+                                                      onClick={() => setProductSearch('')}
+                                                      className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                                >
+                                                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                      </svg>
+                                                </button>
+                                          )}
+                                    </motion.div>
+                              )}
 
                               {/* Header */}
                               <motion.div
@@ -775,7 +777,7 @@ export default function CategoryPage() {
                                                 <ProductGrid products={productList} isLoading={productsLoading} />
                                           )}
 
-                                          {/* SERVICE domain: Show services */}
+                                          {/* SERVICE domain: Chỉ hiển thị services (user nhập link + chọn gói), không dùng Product card */}
                                           {(domainCode === 'SERVICE' || domainCode === 'SOCIAL_SERVICE') && (
                                                 <>
                                                       {(servicesLoading || (services || []).length > 0) && (
@@ -816,13 +818,7 @@ export default function CategoryPage() {
                                                             </div>
                                                       )}
 
-                                                      {(productsLoading || productList.length > 0) && (
-                                                            <div className="mt-6">
-                                                                  <ProductGrid products={productList} isLoading={productsLoading} />
-                                                            </div>
-                                                      )}
-
-                                                      {!servicesLoading && !productsLoading && (services || []).length === 0 && productList.length === 0 && (
+                                                      {!servicesLoading && (services || []).length === 0 && (
                                                             <div className="text-center py-12 text-muted-foreground">
                                                                   No services available in this category yet.
                                                             </div>
