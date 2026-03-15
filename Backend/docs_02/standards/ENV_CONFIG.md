@@ -17,7 +17,7 @@ API_PREFIX=api/v1
 # ============================================
 # DATABASE (PostgreSQL)
 # ============================================
-DATABASE_URL="postgresql://user:password@localhost:5432/KeyHay?schema=public"
+DATABASE_URL="postgresql://postgres:password@localhost:5432/dailyacc247?schema=public"
 
 # ============================================
 # REDIS
@@ -46,7 +46,7 @@ ENCRYPTION_KEY=your-32-character-encryption-key
 PAYOS_CLIENT_ID=your-client-id
 PAYOS_API_KEY=your-api-key
 PAYOS_CHECKSUM_KEY=your-checksum-key
-PAYOS_WEBHOOK_URL=https://api.KeyHay.com/api/v1/payments/payos/webhook
+PAYOS_WEBHOOK_URL=https://api.dailyacc247.com/api/v1/payments/payos/webhook
 
 # ============================================
 # PAYPAL
@@ -63,21 +63,17 @@ PAYPAL_WEBHOOK_ID=your-webhook-id
 R2_ACCOUNT_ID=your-account-id
 R2_ACCESS_KEY_ID=your-access-key
 R2_SECRET_ACCESS_KEY=your-secret-key
-R2_BUCKET_NAME=KeyHay
-R2_PUBLIC_URL=https://cdn.KeyHay.com
+R2_BUCKET_NAME=dailyacc247
+R2_PUBLIC_URL=https://cdn.dailyacc247.com
 
 # ============================================
-# EMAIL (Resend hoặc SMTP)
+# EMAIL (SMTP)
 # ============================================
-# Option 1: Resend
-RESEND_API_KEY=re_xxxxx
-
-# Option 2: SMTP
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
-SMTP_FROM="KeyHay <noreply@KeyHay.com>"
+SMTP_FROM_NAME="DailyAcc247"
 
 # ============================================
 # GOOGLE SHEETS (Excel Sync)
@@ -88,10 +84,20 @@ TOPUP_SPREADSHEET_ID=your-topup-sheet-id
 SKINS_SPREADSHEET_ID=your-skins-sheet-id
 
 # ============================================
+# GOOGLE OAUTH (Client-side Sign-In)
+# ============================================
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+
+# ============================================
+# AI (Gemini)
+# ============================================
+GEMINI_API_KEY=your-gemini-api-key
+
+# ============================================
 # FRONTEND URL (CORS)
 # ============================================
 FRONTEND_URL=http://localhost:3000
-ALLOWED_ORIGINS=http://localhost:3000,https://KeyHay.com
+ALLOWED_ORIGINS=http://localhost:3000,https://dailyacc247.com
 
 # ============================================
 # SENTRY (Error Monitoring)
@@ -104,6 +110,59 @@ SENTRY_DSN=https://xxx@sentry.io/xxx
 RATE_LIMIT_TTL=60
 RATE_LIMIT_MAX=100
 ```
+
+---
+
+## 📊 Full Env Var Reference (from `src/config/env.validation.ts`)
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `NODE_ENV` | No | `development` | `development` / `staging` / `production` / `test` |
+| `PORT` | No | `3001` | Server port |
+| `API_PREFIX` | No | `api/v1` | API route prefix |
+| `DATABASE_URL` | **Yes** | — | PostgreSQL connection string |
+| `REDIS_HOST` | No | `localhost` | Redis host |
+| `REDIS_PORT` | No | `6379` | Redis port |
+| `REDIS_PASSWORD` | No | — | Redis password (optional) |
+| `REDIS_DB` | No | `0` | Redis database number |
+| `JWT_SECRET` | **Yes** | — | Min 32 chars |
+| `JWT_ACCESS_EXPIRY` | No | `15m` | Access token lifetime |
+| `JWT_REFRESH_SECRET` | **Yes** | — | Min 32 chars, must differ from JWT_SECRET |
+| `JWT_REFRESH_EXPIRY` | No | `7d` | Refresh token lifetime |
+| `ENCRYPTION_KEY` | **Yes** | — | Exactly 32 chars for AES-256 |
+| `PAYOS_CLIENT_ID` | **Yes** | — | PayOS client ID |
+| `PAYOS_API_KEY` | **Yes** | — | PayOS API key |
+| `PAYOS_CHECKSUM_KEY` | **Yes** | — | PayOS checksum key |
+| `PAYOS_WEBHOOK_URL` | **Yes** | — | PayOS webhook callback URL |
+| `PAYPAL_CLIENT_ID` | **Yes** | — | PayPal client ID |
+| `PAYPAL_CLIENT_SECRET` | **Yes** | — | PayPal client secret |
+| `PAYPAL_MODE` | No | `sandbox` | `sandbox` or `live` |
+| `PAYPAL_WEBHOOK_ID` | No | — | PayPal webhook ID for verification |
+| `R2_ACCOUNT_ID` | No | — | Cloudflare R2 account ID |
+| `R2_ACCESS_KEY_ID` | No | — | R2 access key |
+| `R2_SECRET_ACCESS_KEY` | No | — | R2 secret key |
+| `R2_BUCKET_NAME` | No | `KeyHay` | R2 bucket name |
+| `R2_PUBLIC_URL` | No | — | R2 CDN public URL |
+| `RESEND_API_KEY` | No | — | Resend email API key (alternative to SMTP) |
+| `SMTP_HOST` | No | — | SMTP server host |
+| `SMTP_PORT` | No | — | SMTP server port |
+| `SMTP_USER` | No | — | SMTP username / from email |
+| `SMTP_PASS` | No | — | SMTP password |
+| `SMTP_FROM` | No | — | Validated by env schema but unused by mail service; see `SMTP_FROM_NAME` |
+| `SMTP_FROM_NAME` | No | `DailyAcc247` | Display name for outgoing emails (read directly by `MailService`) |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | No | — | Google Sheets service account |
+| `GOOGLE_PRIVATE_KEY` | No | — | Google Sheets private key |
+| `TOPUP_SPREADSHEET_ID` | No | — | Topup spreadsheet ID |
+| `SKINS_SPREADSHEET_ID` | No | — | Skins spreadsheet ID |
+| `GOOGLE_CLIENT_ID` | No | — | Google OAuth client ID for Sign-In |
+| `GEMINI_API_KEY` | No | — | Google Gemini AI API key |
+| `FRONTEND_URL` | No | `http://localhost:3000` | Frontend URL for CORS and email links |
+| `ALLOWED_ORIGINS` | No | `http://localhost:3000` | Comma-separated CORS origins |
+| `SENTRY_DSN` | No | — | Sentry error monitoring DSN |
+| `RATE_LIMIT_TTL` | No | `60` | Rate limit window (seconds) |
+| `RATE_LIMIT_MAX` | No | `100` | Max requests per window |
+
+> **Note on SMTP_FROM vs SMTP_FROM_NAME:** `env.validation.ts` validates `SMTP_FROM` (optional string) and `configuration.ts` maps it to `email.smtp.from`. However, `MailService` reads `SMTP_FROM_NAME` directly from `ConfigService` as the sender display name and uses `SMTP_USER` as the from email address. The actual `.env.example` uses `SMTP_FROM_NAME`. For production, set `SMTP_FROM_NAME` to control the email sender name.
 
 ---
 
@@ -120,6 +179,7 @@ RATE_LIMIT_MAX=100
 | `PAYPAL_CLIENT_SECRET` | 🔴 Critical | Never commit |
 | `PAYOS_API_KEY` | 🔴 Critical | Never commit |
 | `GOOGLE_PRIVATE_KEY` | 🔴 Critical | Service account key |
+| `GEMINI_API_KEY` | 🟡 Sensitive | AI API key |
 
 ### Best Practices
 
@@ -150,7 +210,7 @@ cp .env .env.example
 
 ```bash
 NODE_ENV=development
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/KeyHay_dev"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/dailyacc247?schema=public"
 PAYPAL_MODE=sandbox
 ```
 
@@ -158,7 +218,7 @@ PAYPAL_MODE=sandbox
 
 ```bash
 NODE_ENV=staging
-DATABASE_URL="postgresql://user:pass@staging-db:5432/KeyHay_staging"
+DATABASE_URL="postgresql://user:pass@staging-db:5432/dailyacc247_staging?schema=public"
 PAYPAL_MODE=sandbox
 ```
 
@@ -166,7 +226,7 @@ PAYPAL_MODE=sandbox
 
 ```bash
 NODE_ENV=production
-DATABASE_URL="postgresql://user:pass@prod-db:5432/KeyHay"
+DATABASE_URL="postgresql://user:pass@prod-db:5432/dailyacc247?schema=public"
 PAYPAL_MODE=live
 ```
 
@@ -175,33 +235,67 @@ PAYPAL_MODE=live
 ## 🔧 Config Module Usage
 
 ```typescript
-// config/configuration.ts
+// config/configuration.ts — actual structure (abridged)
 export default () => ({
-  port: parseInt(process.env.PORT, 10) || 3001,
-  database: {
-    url: process.env.DATABASE_URL,
+  port: env.PORT,
+  apiPrefix: env.API_PREFIX,
+  nodeEnv: env.NODE_ENV,
+  database: { url: env.DATABASE_URL },
+  redis: {
+    host: env.REDIS_HOST,
+    port: env.REDIS_PORT,
+    password: env.REDIS_PASSWORD,
+    db: env.REDIS_DB,
   },
   jwt: {
-    secret: process.env.JWT_SECRET,
-    accessExpiry: process.env.JWT_ACCESS_EXPIRY || '15m',
-    refreshSecret: process.env.JWT_REFRESH_SECRET,
-    refreshExpiry: process.env.JWT_REFRESH_EXPIRY || '7d',
+    secret: env.JWT_SECRET,
+    accessExpiry: env.JWT_ACCESS_EXPIRY,
+    refreshSecret: env.JWT_REFRESH_SECRET,
+    refreshExpiry: env.JWT_REFRESH_EXPIRY,
   },
-  redis: {
-    host: process.env.REDIS_HOST || 'localhost',
-    port: parseInt(process.env.REDIS_PORT, 10) || 6379,
-    password: process.env.REDIS_PASSWORD,
-  },
+  encryption: { key: env.ENCRYPTION_KEY },
   payos: {
-    clientId: process.env.PAYOS_CLIENT_ID,
-    apiKey: process.env.PAYOS_API_KEY,
-    checksumKey: process.env.PAYOS_CHECKSUM_KEY,
+    clientId: env.PAYOS_CLIENT_ID,
+    apiKey: env.PAYOS_API_KEY,
+    checksumKey: env.PAYOS_CHECKSUM_KEY,
+    webhookUrl: env.PAYOS_WEBHOOK_URL,
   },
   paypal: {
-    clientId: process.env.PAYPAL_CLIENT_ID,
-    clientSecret: process.env.PAYPAL_CLIENT_SECRET,
-    mode: process.env.PAYPAL_MODE || 'sandbox',
+    clientId: env.PAYPAL_CLIENT_ID,
+    clientSecret: env.PAYPAL_CLIENT_SECRET,
+    mode: env.PAYPAL_MODE,
+    webhookId: env.PAYPAL_WEBHOOK_ID,
   },
+  r2: {
+    accountId: env.R2_ACCOUNT_ID,
+    accessKeyId: env.R2_ACCESS_KEY_ID,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+    bucketName: env.R2_BUCKET_NAME,
+    publicUrl: env.R2_PUBLIC_URL,
+  },
+  email: {
+    resendApiKey: env.RESEND_API_KEY,
+    smtp: {
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      user: env.SMTP_USER,
+      pass: env.SMTP_PASS,
+      from: env.SMTP_FROM,
+    },
+  },
+  googleSheets: {
+    serviceAccountEmail: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+    privateKey: env.GOOGLE_PRIVATE_KEY,
+    topupSpreadsheetId: env.TOPUP_SPREADSHEET_ID,
+    skinsSpreadsheetId: env.SKINS_SPREADSHEET_ID,
+  },
+  frontend: {
+    url: env.FRONTEND_URL,
+    allowedOrigins: env.ALLOWED_ORIGINS.split(','),
+  },
+  sentry: { dsn: env.SENTRY_DSN },
+  rateLimit: { ttl: env.RATE_LIMIT_TTL, max: env.RATE_LIMIT_MAX },
+  ai: { geminiApiKey: env.GEMINI_API_KEY },
 });
 
 // Usage in service
@@ -248,4 +342,4 @@ Khi chạy nhiều instance locally, có thể gặp lỗi **File Locking** vớ
 
 ---
 
-*Last updated: 2026-01-23*
+*Last updated: 2026-03-15*
