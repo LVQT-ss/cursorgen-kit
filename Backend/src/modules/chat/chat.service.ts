@@ -49,36 +49,20 @@ export class ChatService {
       messages: { orderBy: { createdAt: "desc" as const }, take: 1 },
     };
 
-    // 1. Find existing conversation (any status)
-    let conv = await this.prisma.chatConversation.findFirst({
+    const conv = await this.prisma.chatConversation.findFirst({
       where: { userId },
       orderBy: { updatedAt: "desc" },
       include,
     });
 
     if (!conv) {
-      // 2. Create new if none exists
-      conv = await this.prisma.chatConversation.create({
+      return this.prisma.chatConversation.create({
         data: { userId, status: "OPEN", type: "GENERAL" },
         include,
       });
-      return conv;
     }
 
-    // 3. Auto-reopen if CLOSED/RESOLVED (user came back)
-    if (conv.status === "CLOSED" || conv.status === "RESOLVED") {
-      conv = await this.prisma.chatConversation.update({
-        where: { id: conv.id },
-        data: {
-          status: "OPEN",
-          resolvedAt: null,
-          resolvedById: null,
-          assignedToId: null,
-        },
-        include,
-      });
-    }
-
+    // Return as-is — sendMessage() handles reopen + welcome guide
     return conv;
   }
 
@@ -185,16 +169,15 @@ export class ChatService {
 
     // 1. Find or create conversation (single-thread)
     let conversationId = dto.conversationId;
+    let isFirstAfterOpen = false;
 
     if (conversationId) {
-      // Verify ownership
       const conv = await this.prisma.chatConversation.findFirst({
         where: { id: conversationId, userId },
       });
       if (!conv) {
         throw new Error("Conversation not found or access denied");
       }
-      // Auto-reopen if closed/resolved
       if (conv.status === "CLOSED" || conv.status === "RESOLVED") {
         await this.prisma.chatConversation.update({
           where: { id: conv.id },
@@ -205,11 +188,14 @@ export class ChatService {
             assignedToId: null,
           },
         });
+        isFirstAfterOpen = true;
       }
     } else {
-      // No conversationId — get or create single conversation
       const conv = await this.getOrCreateConversation(userId);
       conversationId = conv.id;
+      if (!conv.messages?.length) {
+        isFirstAfterOpen = true;
+      }
     }
 
     // 2. Create message
@@ -227,8 +213,8 @@ export class ChatService {
     const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
     chatGateway.sendMessageToRoom(conversationId, message);
 
-    // 3. Auto-reply: keyword first → AI fallback
-    this.handleAutoReply(conversationId, userId, dto.content);
+    // 3. Auto-reply (welcome guide for first message, AI/keyword for subsequent)
+    this.handleAutoReply(conversationId, userId, dto.content, isFirstAfterOpen);
 
     // 4. Update conversation
     await this.prisma.chatConversation.update({
@@ -246,8 +232,35 @@ export class ChatService {
       content: dto.content,
     });
 
+    // Notify admin room via WebSocket so admin chat page refreshes in real-time
+    chatGateway.notifyAdminConversationUpdate({
+      conversationId,
+      type: "NEW_MESSAGE",
+    });
+
     return message;
   }
+
+  private static readonly LANGUAGE_PICKER_TEXT =
+    "🌐 Vui lòng chọn ngôn ngữ / Please select your language:";
+
+  private static readonly WELCOME_GUIDE_VI =
+    `Xin chào! 👋 Em là trợ lý AI của KeyHay. Em có thể giúp bạn:\n\n` +
+    `🛒 **Mua tài khoản** — Nhắn tên game, ví dụ: "Mua acc Genshin"\n` +
+    `🔍 **Tìm sản phẩm** — "Tìm acc Honkai Star Rail"\n` +
+    `💰 **Nạp tiền vào ví** — Nhắn "nạp tiền"\n` +
+    `❓ **Hỏi đáp / Tư vấn** — Hỏi bất cứ điều gì\n` +
+    `👨‍💼 **Gặp nhân viên** — Nhắn "gặp admin"\n\n` +
+    `Bạn cần hỗ trợ gì? 😊`;
+
+  private static readonly WELCOME_GUIDE_EN =
+    `Hello! 👋 I'm KeyHay's AI assistant. I can help you with:\n\n` +
+    `🛒 **Buy accounts** — Type the game name, e.g. "Buy Genshin account"\n` +
+    `🔍 **Find products** — "Find Honkai Star Rail account"\n` +
+    `💰 **Top up wallet** — Type "top up"\n` +
+    `❓ **Q&A / Consultation** — Ask me anything\n` +
+    `👨‍💼 **Talk to staff** — Type "talk to staff"\n\n` +
+    `How can I help you? 😊`;
 
   /**
    * Smart auto-reply: AI first (when available), keyword scripts as fallback.
@@ -257,8 +270,43 @@ export class ChatService {
     conversationId: string,
     userId: string,
     content: string,
+    isFirstAfterOpen = false,
   ) {
-    // Phase 4: Skip auto-reply when admin has taken over OR conversation is escalated
+    const chatGateway = this.moduleRef.get(ChatGateway, { strict: false });
+
+    // First message in new/reopened conversation → send language picker
+    if (isFirstAfterOpen) {
+      const pickerMsg = await this.prisma.chatMessage.create({
+        data: {
+          conversationId,
+          senderId: "AI",
+          senderType: "SYSTEM",
+          content: ChatService.LANGUAGE_PICKER_TEXT,
+          contentType: "ACTION_BUTTONS",
+          attachments: {
+            buttons: [
+              {
+                label: "🇻🇳 Tiếng Việt",
+                action: "SELECT_LANGUAGE",
+                variant: "primary",
+                data: { locale: "vi" },
+              },
+              {
+                label: "🇬🇧 English",
+                action: "SELECT_LANGUAGE",
+                variant: "primary",
+                data: { locale: "en" },
+              },
+            ],
+            disabled: false,
+          },
+        },
+      });
+      chatGateway.sendMessageToRoom(conversationId, pickerMsg);
+      return;
+    }
+
+    // Skip auto-reply when admin has taken over OR conversation is escalated
     const conv = await this.prisma.chatConversation.findUnique({
       where: { id: conversationId },
       select: { assignedToId: true, status: true, contextData: true },
@@ -894,8 +942,40 @@ export class ChatService {
         return { success: true, action: "OPEN_DEPOSIT" };
       }
 
+      case "SELECT_LANGUAGE": {
+        const locale = data?.locale === "en" ? "en" : "vi";
+
+        // Store locale in contextData
+        await this.prisma.chatConversation.update({
+          where: { id: conversationId },
+          data: {
+            contextData: {
+              ...((conv.contextData as any) || {}),
+              locale,
+            },
+          },
+        });
+
+        // Send welcome guide in selected language
+        const guide =
+          locale === "en"
+            ? ChatService.WELCOME_GUIDE_EN
+            : ChatService.WELCOME_GUIDE_VI;
+
+        const welcomeMsg = await this.prisma.chatMessage.create({
+          data: {
+            conversationId,
+            senderId: "AI",
+            senderType: "SYSTEM",
+            content: guide,
+            contentType: "TEXT",
+          },
+        });
+        chatGateway.sendMessageToRoom(conversationId, welcomeMsg);
+        return welcomeMsg;
+      }
+
       case "DISMISS": {
-        // User clicked "Để sau" — clear pending order
         const ctxData = conv.contextData as any;
         if (ctxData?.pendingOrder) {
           await this.clearPendingOrder(conversationId, ctxData);
@@ -976,9 +1056,7 @@ export class ChatService {
         return btnMsg;
       }
 
-      case "DISMISS":
       default: {
-        // Do nothing — button already disabled
         return { success: true };
       }
     }

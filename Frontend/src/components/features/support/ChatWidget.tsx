@@ -159,35 +159,32 @@ export default function ChatWidget() {
     const [actionLoading, setActionLoading] = useState<string | null>(null);
     const { openDialog: openDepositDialog } = usePendingDepositStore();
 
+    const [disabledButtons, setDisabledButtons] = useState<Set<string>>(new Set());
+
+    const disableButtonMessage = (msgId: string) => {
+        setDisabledButtons(prev => new Set(prev).add(msgId));
+    };
+
     const handleActionButton = async (msgId: string, action: string, data?: any) => {
         if (!conversation || actionLoading) return;
 
-        // Client-side actions (no API call needed)
         if (action === 'OPEN_DEPOSIT') {
             openDepositDialog();
-            // Also call API to mark buttons as handled
-            try {
-                await chatApi.chatAction(conversation.id, action, data, msgId);
-            } catch {
-                // Ignore — deposit dialog already opened
-            }
+            disableButtonMessage(msgId);
+            try { await chatApi.chatAction(conversation.id, action, data, msgId); } catch {}
             return;
         }
 
         if (action === 'DISMISS') {
-            // Just mark buttons as handled
-            try {
-                await chatApi.chatAction(conversation.id, action, data, msgId);
-            } catch {
-                // Ignore
-            }
+            disableButtonMessage(msgId);
+            try { await chatApi.chatAction(conversation.id, action, data, msgId); } catch {}
             return;
         }
 
-        // Server-side actions (CONFIRM_ORDER, CANCEL_ORDER, etc.)
         setActionLoading(msgId + action);
         try {
             await chatApi.chatAction(conversation.id, action, data, msgId);
+            disableButtonMessage(msgId);
         } catch (error) {
             console.error('Action failed:', error);
         } finally {
@@ -341,34 +338,41 @@ export default function ChatWidget() {
                                                         {msg.senderType === 'SYSTEM' ? '🤖 Bot' : '👤 Hỗ trợ'}
                                                     </div>
                                                 )}
-                                                {msg.content}
+                                                <div className="whitespace-pre-wrap" dangerouslySetInnerHTML={{
+                                                    __html: msg.content
+                                                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                                                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                                                }} />
 
                                                 {/* Action Buttons */}
-                                                {msg.contentType === 'ACTION_BUTTONS' && msg.attachments?.buttons && (
-                                                    <div className="flex flex-wrap gap-2 mt-2">
-                                                        {msg.attachments.buttons.map((btn, idx) => (
-                                                            <Button
-                                                                key={idx}
-                                                                size="sm"
-                                                                variant={btn.variant === 'primary' ? 'default' : 'outline'}
-                                                                className={cn(
-                                                                    'text-xs h-7 px-3',
-                                                                    msg.attachments?.disabled && 'opacity-50 cursor-not-allowed'
-                                                                )}
-                                                                disabled={!!msg.attachments?.disabled || actionLoading === msg.id + btn.action}
-                                                                onClick={() => handleActionButton(msg.id, btn.action, btn.data)}
-                                                            >
-                                                                {actionLoading === msg.id + btn.action ? (
-                                                                    <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                                                                ) : null}
-                                                                {btn.label}
-                                                            </Button>
-                                                        ))}
-                                                        {msg.attachments?.disabled && (
-                                                            <span className="text-[10px] opacity-50 w-full">✔ Đã xử lý</span>
-                                                        )}
-                                                    </div>
-                                                )}
+                                                {msg.contentType === 'ACTION_BUTTONS' && msg.attachments?.buttons && (() => {
+                                                    const isDisabled = !!msg.attachments?.disabled || disabledButtons.has(msg.id);
+                                                    return (
+                                                        <div className="flex flex-wrap gap-2 mt-2">
+                                                            {msg.attachments.buttons.map((btn, idx) => (
+                                                                <Button
+                                                                    key={idx}
+                                                                    size="sm"
+                                                                    variant={btn.variant === 'primary' ? 'default' : 'outline'}
+                                                                    className={cn(
+                                                                        'text-xs h-7 px-3',
+                                                                        isDisabled && 'opacity-50 cursor-not-allowed'
+                                                                    )}
+                                                                    disabled={isDisabled || actionLoading === msg.id + btn.action}
+                                                                    onClick={() => handleActionButton(msg.id, btn.action, btn.data)}
+                                                                >
+                                                                    {actionLoading === msg.id + btn.action ? (
+                                                                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                                                    ) : null}
+                                                                    {btn.label}
+                                                                </Button>
+                                                            ))}
+                                                            {isDisabled && (
+                                                                <span className="text-[10px] opacity-50 w-full">✔ Đã xử lý</span>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })()}
 
                                                 <div className={cn(
                                                     "text-[10px] mt-1 opacity-70 flex items-center gap-1",

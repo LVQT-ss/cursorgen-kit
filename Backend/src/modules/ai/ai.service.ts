@@ -50,27 +50,29 @@ export class AIService {
     userId: string,
     userMessage: string,
   ): Promise<AIReplyResult | null> {
-    // 1. Check if AI is available
     if (!this.isAvailable) {
       return null;
     }
 
-    // 2. Rate limiting
     if (this.isRateLimited(userId)) {
       this.logger.warn(`AI rate limit hit for user ${userId}`);
       return null;
     }
 
     try {
-      // 2b. Get conversation context (topic)
       const conversation = await this.prisma.chatConversation.findUnique({
         where: { id: conversationId },
         select: { contextData: true },
       });
-      const topic = (conversation?.contextData as any)?.topic || null;
+      const contextData = conversation?.contextData as any;
+      const topic = contextData?.topic || null;
+      const locale = contextData?.locale || null;
 
-      // 3. Build system prompt with product catalog
-      const systemPrompt = await this.buildContextualPrompt(userMessage, topic);
+      const systemPrompt = await this.buildContextualPrompt(
+        userMessage,
+        topic,
+        locale,
+      );
 
       // 4. Get conversation history (last 6 messages)
       const history = await this.getConversationHistory(conversationId);
@@ -111,30 +113,36 @@ export class AIService {
   private async buildContextualPrompt(
     userMessage: string,
     topic?: string | null,
+    locale?: string | null,
   ): Promise<string> {
-    // Get product catalog (cached 5 min)
     const catalog = await this.getProductCatalog(userMessage);
 
     let topicInstruction = "";
     if (topic === "PRODUCT_INQUIRY") {
       topicInstruction =
-        "\n\n## Chủ đề: SẢN PHẨM & DỊCH VỤ\nKhách đang hỏi về sản phẩm/dịch vụ. Ưu tiên: gợi ý sản phẩm, so sánh giá, kiểm tra tồn kho. Trả lời ngắn gọn.";
+        "\n\n## Topic: PRODUCTS\nCustomer asking about products. Prioritize: suggest products, compare prices. Keep it short.";
     } else if (topic === "PAYMENT_REFUND") {
       topicInstruction =
-        "\n\n## Chủ đề: THANH TOÁN & HOÀN TIỀN\nKhách đang hỏi về thanh toán hoặc hoàn tiền. Ưu tiên: hướng dẫn thanh toán, kiểm tra đơn hàng, quy trình hoàn tiền. Nếu vấn đề phức tạp → ESCALATE.";
+        "\n\n## Topic: PAYMENT & REFUND\nCustomer asking about payment/refund. Prioritize: payment guide, order check, refund process. Complex issues → ESCALATE.";
     } else if (topic === "OTHER") {
       topicInstruction =
-        "\n\n## Chủ đề: VẤN ĐỀ KHÁC\nKhách có vấn đề ngoài sản phẩm/thanh toán. Cố gắng hỗ trợ, nếu không rõ → ESCALATE cho nhân viên.";
+        "\n\n## Topic: OTHER\nCustomer has other issues. Try to help, if unclear → ESCALATE.";
     }
+
+    const localeInstruction = locale
+      ? `\n\n## MANDATORY LANGUAGE: Reply ONLY in ${locale === "en" ? "English" : "Vietnamese"}. The customer selected this language.`
+      : "";
 
     return (
       buildSystemPrompt({
         storeName: "KeyHay",
         storeDescription:
-          "KeyHay là cửa hàng bán tài khoản game, nạp tiền game, skin CS2, và dịch vụ web/app. Thanh toán qua PayOS (VNĐ), PayPal (USD), hoặc ví trên website.",
+          "KeyHay sells game accounts, game top-up, CS2 skins, and web/app services. Payment via PayOS (VNĐ), PayPal (USD), or website wallet.",
         productCatalog: catalog,
         faq: DEFAULT_FAQ,
-      }) + topicInstruction
+      }) +
+      topicInstruction +
+      localeInstruction
     );
   }
 
@@ -255,7 +263,6 @@ export class AIService {
    */
   private parseAIResponse(raw: string): AIReplyResult {
     try {
-      // Try to extract JSON from response (may have markdown code blocks)
       let jsonStr = raw;
       const jsonMatch = raw.match(/```json?\s*([\s\S]*?)```/);
       if (jsonMatch) {
@@ -278,15 +285,47 @@ export class AIService {
         confidence:
           typeof parsed.confidence === "number" ? parsed.confidence : 0.5,
       };
-    } catch (error) {
+    } catch {
       this.logger.warn(
-        `Failed to parse AI response as JSON: ${raw.substring(0, 200)}`,
+        `Failed to parse AI JSON, attempting regex extraction: ${raw.substring(0, 100)}`,
       );
-      // Treat raw text as a plain message
+
+      // Truncated JSON fallback: extract "message" field via regex
+      const msgMatch = raw.match(/"message"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+      if (msgMatch) {
+        const extracted = msgMatch[1]
+          .replace(/\\n/g, "\n")
+          .replace(/\\"/g, '"')
+          .replace(/\\\\/g, "\\");
+
+        // Try to extract action type too
+        const actionMatch = raw.match(/"type"\s*:\s*"(\w+)"/);
+        const productIdMatch = raw.match(/"productId"\s*:\s*"([^"]+)"/);
+
+        return {
+          message: extracted,
+          action: {
+            type: (actionMatch?.[1] as any) || "NONE",
+            productId: productIdMatch?.[1],
+          },
+          confidence: 0.7,
+        };
+      }
+
+      // Last resort: strip JSON syntax and return as plain text
+      const plainText = raw
+        .replace(/[{}"\\]/g, "")
+        .replace(/message\s*:/gi, "")
+        .replace(/action\s*:.*$/s, "")
+        .trim();
+
       return {
-        message: raw.length > 0 ? raw : "Xin lỗi, em không hiểu câu hỏi.",
+        message:
+          plainText.length > 10
+            ? plainText
+            : "Xin lỗi, em gặp lỗi khi xử lý. Bạn thử nhắn lại nhé!",
         action: { type: "NONE" },
-        confidence: 0.3,
+        confidence: 0.5,
       };
     }
   }

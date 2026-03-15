@@ -154,6 +154,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server.to(roomId).emit("chat:message", message);
   }
 
+  // Notify admin room about conversation changes (new message, new conversation, etc.)
+  notifyAdminConversationUpdate(data: {
+    conversationId: string;
+    type: string;
+  }) {
+    this.server.to("admin").emit("chat:conversationUpdate", data);
+  }
+
   sendNotificationToUser(userId: string, payload: any) {
     this.server.to(`user:${userId}`).emit("notification:new", payload);
   }

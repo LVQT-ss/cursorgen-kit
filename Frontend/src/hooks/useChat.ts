@@ -62,6 +62,12 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
         setIsLoading(false);
     }, []);
 
+    // Track conversation ID in a ref so socket handlers always have current value
+    const conversationIdRef = useRef<string | null>(null);
+    useEffect(() => {
+        conversationIdRef.current = conversation?.id || null;
+    }, [conversation?.id]);
+
     // Socket connection
     useEffect(() => {
         if (!autoConnect || !accessToken) return;
@@ -80,6 +86,7 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
         });
 
         socket.on('chat:message', (message: ChatMessage) => {
+            if (conversationIdRef.current && message.conversationId !== conversationIdRef.current) return;
             setMessages(prev => {
                 if (prev.find(m => m.id === message.id)) return prev;
                 return [...prev, message];
@@ -98,12 +105,12 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
         };
     }, [autoConnect, accessToken]);
 
-    // Join room when conversation changes
+    // Join/re-join room when conversation changes OR socket reconnects
     useEffect(() => {
-        if (socketRef.current && conversation?.id) {
+        if (socketRef.current && conversation?.id && isConnected) {
             socketRef.current.emit('joinRoom', conversation.id);
         }
-    }, [conversation?.id]);
+    }, [conversation?.id, isConnected]);
 
     // Load messages for a conversation
     const loadMessages = useCallback(async (conversationId: string) => {
@@ -156,13 +163,18 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
         }
     }, [conversation?.id, hasMoreMessages, isLoading]);
 
-    // Send a message
+    // Send a message — add to local state from HTTP response immediately
     const sendMessage = useCallback(async (content: string) => {
         if (!content.trim()) return;
         try {
-            await chatApi.sendMessage({
+            const newMessage = await chatApi.sendMessage({
                 conversationId: conversation?.id,
                 content,
+            });
+            // Add to local state immediately; dedup prevents double if socket also delivers
+            setMessages(prev => {
+                if (prev.find(m => m.id === newMessage.id)) return prev;
+                return [...prev, newMessage];
             });
         } catch (error) {
             console.error('[Chat] Failed to send message:', error);
@@ -209,6 +221,24 @@ export function useAdminChat(): UseAdminChatReturn {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [escalations, setEscalations] = useState<Array<{ conversationId: string; userId: string; reason: string }>>([]);
 
+    // Track active conversation ID in a ref so socket handlers have current value
+    const activeConvIdRef = useRef<string | null>(null);
+    const prevConvIdRef = useRef<string | null>(null);
+    useEffect(() => {
+        activeConvIdRef.current = activeConversation?.id || null;
+    }, [activeConversation?.id]);
+
+    // Debounce helper to prevent flooding API on rapid socket events
+    const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const refreshConversations = useCallback(() => {
+        if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = setTimeout(() => {
+            chatApi.getAllConversations().then(result => {
+                setConversations(Array.isArray(result) ? result : []);
+            }).catch(console.error);
+        }, 500);
+    }, []);
+
     // Socket
     useEffect(() => {
         if (!accessToken) return;
@@ -221,21 +251,33 @@ export function useAdminChat(): UseAdminChatReturn {
         socket.on('connect', () => {
             setIsConnected(true);
             socket.emit('joinRoom', 'admin');
+            // Re-join active conversation room on reconnect
+            if (activeConvIdRef.current) {
+                socket.emit('joinRoom', activeConvIdRef.current);
+            }
         });
 
         socket.on('disconnect', () => {
             setIsConnected(false);
         });
 
+        // Only add messages that belong to the currently viewed conversation
         socket.on('chat:message', (message: ChatMessage) => {
+            if (!activeConvIdRef.current || message.conversationId !== activeConvIdRef.current) return;
             setMessages(prev => {
                 if (prev.find(m => m.id === message.id)) return prev;
                 return [...prev, message];
             });
         });
 
+        // Real-time conversation list updates (new user messages, new conversations)
+        socket.on('chat:conversationUpdate', () => {
+            refreshConversations();
+        });
+
         socket.on('chat:escalation', (data: { conversationId: string; userId: string; reason: string }) => {
             setEscalations(prev => [...prev, data]);
+            refreshConversations();
         });
 
         socketRef.current = socket;
@@ -243,8 +285,9 @@ export function useAdminChat(): UseAdminChatReturn {
         return () => {
             socket.disconnect();
             socketRef.current = null;
+            if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
         };
-    }, [accessToken]);
+    }, [accessToken, refreshConversations]);
 
     // Load conversations
     const loadConversations = useCallback(async () => {
@@ -256,24 +299,35 @@ export function useAdminChat(): UseAdminChatReturn {
         }
     }, []);
 
-    // Load messages
+    // Load messages — leave old room, join new room
     const loadMessages = useCallback(async (conversationId: string) => {
         try {
+            // Leave previous conversation room
+            if (socketRef.current && prevConvIdRef.current && prevConvIdRef.current !== conversationId) {
+                socketRef.current.emit('leaveRoom', prevConvIdRef.current);
+            }
+
             const result = await chatApi.getMessages(conversationId);
             setMessages(result.messages || []);
 
+            // Join new conversation room
             if (socketRef.current) {
                 socketRef.current.emit('joinRoom', conversationId);
             }
+            prevConvIdRef.current = conversationId;
         } catch (error) {
             console.error('[AdminChat] Failed to load messages:', error);
         }
     }, []);
 
-    // Send reply
+    // Send reply — add to local state from HTTP response immediately
     const sendReply = useCallback(async (conversationId: string, content: string) => {
         try {
-            await chatApi.adminReply({ conversationId, content });
+            const newMessage = await chatApi.adminReply({ conversationId, content });
+            setMessages(prev => {
+                if (prev.find(m => m.id === newMessage.id)) return prev;
+                return [...prev, newMessage];
+            });
         } catch (error) {
             console.error('[AdminChat] Failed to send reply:', error);
             throw error;
