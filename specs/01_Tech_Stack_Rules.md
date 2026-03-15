@@ -14,9 +14,9 @@
 **Đặc điểm chính**:
 - Đa ngôn ngữ (Tiếng Việt + English) để SEO tốt
 - Đa phương thức thanh toán (PayOS nội địa + PayPal quốc tế)
-- PWA Support cho trải nghiệm mobile
 - Real-time chat support với script tự động
-- Tích hợp Excel Online để sync đơn hàng
+- Version-based sync module (getVersions/getFullDump)
+- Google OAuth support
 
 ---
 
@@ -31,7 +31,8 @@
 | Database | **PostgreSQL** | 16.x | ACID, JSON support, full-text search |
 | Cache | **Redis** | 7.x | Session, rate-limit, price verification, real-time |
 | Queue | **BullMQ** | 5.x | Background jobs, webhook processing |
-| Auth | **JWT + Refresh Token** | - | Stateless, scalable |
+| Auth | **JWT + Refresh Token + Google OAuth** | - | Stateless, scalable, passport + @react-oauth/google |
+| Logging | **nestjs-pino** | 4.x | Structured JSON logging |
 | File Storage | **Cloudflare R2** | - | S3-compatible, cheap, fast CDN |
 | Real-time | **Socket.io** | 4.x | Chat feature, notifications |
 | API Docs | **Swagger/OpenAPI** | 3.x | Auto-generated từ decorators |
@@ -39,16 +40,15 @@
 ### Frontend
 | Thành phần | Công nghệ | Phiên bản | Lý do chọn |
 |------------|-----------|-----------|------------|
-| Framework | **Next.js** | 14.x (App Router) | SSR/SSG for SEO, PWA support |
+| Framework | **Next.js** | 16.1.4 (App Router) | SSR/SSG for SEO |
 | Language | **TypeScript** | 5.x | Strict mode ON |
-| State Management | **Zustand** | 4.x | Lightweight, simple |
+| State Management | **Zustand** | 5.x | Lightweight, simple |
 | Server State | **TanStack Query** | 5.x | Caching, background refetch |
 | Local Database | **Dexie.js** | 4.x | IndexedDB wrapper, offline cache |
-| Styling | **Tailwind CSS** | 3.x | Utility-first, responsive |
+| Styling | **Tailwind CSS** | 4.x | Utility-first, responsive |
 | UI Components | **shadcn/ui** | latest | Accessible, customizable |
 | Forms | **React Hook Form + Zod** | - | Performance, validation |
-| i18n | **next-intl** | 3.x | SEO-friendly routing |
-| PWA | **next-pwa** | - | Service worker, offline |
+| i18n | **next-intl** | 4.x | SEO-friendly routing |
 | HTTP Client | **Axios** | 1.x | Interceptors, error handling |
 | Icons | **Lucide React** | - | Consistent, tree-shakable |
 
@@ -60,7 +60,7 @@
 | Hosting | VPS (Contabo/Vultr) hoặc Vercel (FE) |
 | Monitoring | Sentry (errors), Uptime Kuma |
 | Email | Resend hoặc Nodemailer |
-| **Rate Limiting** | **Redis + Sliding Window** | Prevent abuse, protect resources |
+| **Rate Limiting** | **@nestjs/throttler + Redis** | Prevent abuse, protect resources |
 | **Cart Storage** | **LocalStorage** | Simple, persistent, reliable |
 | **Search/Filter** | **Smart Client-side** | Fuzzy search, auto-complete, personalization |
 | **Data Sync** | **Version-based Caching** | TTL 24h, version check, minimal load |
@@ -87,223 +87,43 @@
 | **Payment attempts** | 5/minute | 1 minute | Fraud prevention |
 | **File uploads** | 10/minute | 1 minute | Resource protection |
 
-### Redis-Based Implementation
+### Implementation with @nestjs/throttler
 
-#### Sliding Window Algorithm
+Rate limiting is implemented using `@nestjs/throttler` with `ThrottlerGuard` and a custom `RedisThrottlerStorageService` for distributed rate limiting across multiple instances.
+
 ```typescript
-// rate-limiter.service.ts
-@Injectable()
-export class RateLimiterService {
-  constructor(private readonly redis: Redis) {}
-
-  async checkLimit(
-    key: string,
-    limit: number,
-    windowMs: number
-  ): Promise<{ allowed: boolean; remaining: number; resetTime: number }> {
-
-    const now = Date.now();
-    const windowStart = now - windowMs;
-
-    // Remove old requests outside window
-    await this.redis.zremrangebyscore(key, 0, windowStart);
-
-    // Count current requests in window
-    const requestCount = await this.redis.zcard(key);
-
-    if (requestCount >= limit) {
-      // Get reset time (next request time)
-      const oldestRequest = await this.redis.zrange(key, 0, 0, 'WITHSCORES');
-      const resetTime = parseInt(oldestRequest[1]) + windowMs;
-
-      return {
-        allowed: false,
-        remaining: 0,
-        resetTime
-      };
-    }
-
-    // Add current request
-    await this.redis.zadd(key, now, `${now}-${Math.random()}`);
-
-    // Set expiration for cleanup
-    await this.redis.expire(key, Math.ceil(windowMs / 1000) * 2);
-
-    return {
-      allowed: true,
-      remaining: limit - requestCount - 1,
-      resetTime: now + windowMs
-    };
-  }
-}
-```
-
-#### Key Generation Strategy
-```typescript
-// rate-limit.guard.ts
-@Injectable()
-export class RateLimitGuard implements CanActivate {
-  constructor(private readonly rateLimiter: RateLimiterService) {}
-
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
-    const { method, url } = request;
-    const user = request.user;
-    const ip = request.ip;
-
-    // Generate key based on user/role + endpoint
-    const key = this.generateKey(user, ip, method, url);
-
-    // Get limit based on endpoint type
-    const limit = this.getLimitForEndpoint(method, url, user);
-
-    const result = await this.rateLimiter.checkLimit(key, limit.limit, limit.window);
-
-    if (!result.allowed) {
-      throw new HttpException({
-        success: false,
-        message: 'Rate limit exceeded',
-        errorCode: 'RATE_LIMIT_EXCEEDED',
-        retryAfter: Math.ceil((result.resetTime - Date.now()) / 1000),
-        limit: limit.limit,
-        window: limit.window
-      }, HttpStatus.TOO_MANY_REQUESTS);
-    }
-
-    // Add headers for client
-    request.res.setHeader('X-RateLimit-Limit', limit.limit);
-    request.res.setHeader('X-RateLimit-Remaining', result.remaining);
-    request.res.setHeader('X-RateLimit-Reset', result.resetTime);
-
-    return true;
-  }
-
-  private generateKey(user: any, ip: string, method: string, url: string): string {
-    // User-specific key for authenticated requests
-    if (user) {
-      return `rate:${user.id}:${method}:${url}`;
-    }
-
-    // IP-based key for anonymous requests
-    return `rate:ip:${ip}:${method}:${url}`;
-  }
-
-  private getLimitForEndpoint(method: string, url: string, user: any) {
-    // Payment endpoints - strict limits
-    if (url.includes('/payments/')) {
-      return { limit: 50, window: 60 * 60 * 1000 }; // 50/hour
-    }
-
-    // Authentication endpoints
-    if (url.includes('/auth/')) {
-      return { limit: 10, window: 60 * 60 * 1000 }; // 10/hour per IP
-    }
-
-    // Admin endpoints
-    if (url.includes('/admin/') && user?.role === 'ADMIN') {
-      return { limit: 5000, window: 60 * 60 * 1000 }; // 5000/hour
-    }
-
-    // User endpoints
-    if (user) {
-      return { limit: 1000, window: 60 * 60 * 1000 }; // 1000/hour
-    }
-
-    // Public endpoints
-    return { limit: 100, window: 60 * 60 * 1000 }; // 100/hour
-  }
-}
+// app.module.ts - ThrottlerModule configuration
+ThrottlerModule.forRootAsync({
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => ({
+    throttlers: [
+      { name: 'short', ttl: 60000, limit: 20 },    // 20/minute burst
+      { name: 'medium', ttl: 3600000, limit: 1000 }, // 1000/hour user
+    ],
+    storage: new RedisThrottlerStorageService(config.get('REDIS_URL')),
+  }),
+})
 ```
 
 ### Usage in Controllers
 
 ```typescript
-// app.controller.ts
+// Apply globally via APP_GUARD or per-controller
 @Controller()
-@UseGuards(RateLimitGuard)
+@UseGuards(ThrottlerGuard)
 export class AppController {
   // All endpoints automatically rate limited
 }
 
-// Specific override for critical endpoints
-@Post('/payments/paypal/webhook')
-@UseGuards(RateLimitGuard)
-@RateLimitOverride({ limit: 1000, window: 60 * 1000 }) // 1000/minute
-async handlePayPalWebhook() {
-  // Webhook processing
-}
-```
+// Override for specific endpoints
+@Throttle({ short: { ttl: 60000, limit: 5 } }) // 5/minute for payments
+@Post('/payments/payos')
+async createPayment() { ... }
 
-### Monitoring & Alerting
-
-```typescript
-// rate-limit.monitor.service.ts
-@Injectable()
-export class RateLimitMonitorService {
-  constructor(private readonly redis: Redis) {}
-
-  @Cron('*/5 * * * *') // Every 5 minutes
-  async checkRateLimitHealth() {
-    const keys = await this.redis.keys('rate:*');
-
-    let totalRequests = 0;
-    let blockedRequests = 0;
-
-    for (const key of keys) {
-      const count = await this.redis.zcard(key);
-      totalRequests += count;
-
-      // Check if key has been blocked recently
-      const recentBlocks = await this.redis.zcount(key, Date.now() - 60000, Date.now());
-      if (recentBlocks > 10) { // More than 10 blocks in last minute
-        blockedRequests += recentBlocks;
-      }
-    }
-
-    // Alert if high block rate
-    if (blockedRequests > totalRequests * 0.1) { // >10% blocked
-      await this.alertHighBlockRate(blockedRequests, totalRequests);
-    }
-  }
-}
-```
-
-### Client-Side Handling
-
-```typescript
-// Frontend - rate-limit.interceptor.ts
-@Injectable()
-export class RateLimitInterceptor implements HttpInterceptor {
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    return next.handle(req).pipe(
-      catchError((error: HttpErrorResponse) => {
-        if (error.status === 429) {
-          // Rate limit exceeded
-          const retryAfter = error.error.retryAfter;
-
-          // Show user-friendly message
-          this.toastService.showError(
-            `Too many requests. Please wait ${retryAfter} seconds.`
-          );
-
-          // Auto-retry after delay for non-critical requests
-          if (this.isRetryableRequest(req)) {
-            return timer(retryAfter * 1000).pipe(
-              switchMap(() => this.http.request(req))
-            );
-          }
-        }
-
-        return throwError(error);
-      })
-    );
-  }
-
-  private isRetryableRequest(req: HttpRequest<any>): boolean {
-    // Don't retry mutations (POST, PUT, DELETE)
-    return req.method === 'GET';
-  }
-}
+// Skip throttling for webhooks
+@SkipThrottle()
+@Post('/payments/payos/webhook')
+async handleWebhook() { ... }
 ```
 
 ---
@@ -346,8 +166,20 @@ Backend/
 │   │   ├── skins/               # CS2 skin trading
 │   │   ├── chat/                # Support chat (Socket.io)
 │   │   ├── blog/                # Blog/Articles
-│   │   ├── excel-sync/          # Excel Online integration
-│   │   └── notifications/       # Email, Push notifications
+│   │   ├── sync/                # Version-based sync (getVersions/getFullDump)
+│   │   ├── domain-types/        # Domain type management
+│   │   ├── deposit-promotions/  # Deposit promotion management
+│   │   ├── activity-log/        # Admin activity logging
+│   │   ├── translation/         # Translation service
+│   │   ├── storage/             # File storage (Cloudflare R2)
+│   │   ├── import/              # Data import (Steam, Gacha games)
+│   │   ├── settings/            # System settings
+│   │   ├── reactions/           # Product likes & comments
+│   │   ├── health/              # Health checks
+│   │   ├── ai/                  # AI features (Gemini)
+│   │   ├── service-projects/    # Custom service projects
+│   │   ├── stats/               # Analytics & statistics
+│   │   └── notification/        # Email, Push notifications
 │   │
 │   ├── database/                # Prisma
 │   │   ├── prisma.module.ts
@@ -368,16 +200,14 @@ Backend/
 └── package.json
 ```
 
-### Frontend (Next.js 14 - App Router)
+### Frontend (Next.js 16 - App Router)
 ```
 Frontend/
 ├── public/
 │   ├── locales/                 # i18n JSON files
 │   │   ├── vi/
 │   │   └── en/
-│   ├── manifest.json            # PWA manifest
-│   ├── sw.js                    # Service worker
-│   └── icons/                   # PWA icons
+│   └── icons/
 │
 ├── src/
 │   ├── app/                     # App Router
@@ -633,27 +463,6 @@ import type { User } from '@prisma/client';
   }
 }
 ```
-
----
-
-## 📱 PWA Requirements
-
-### Manifest
-```json
-{
-  "name": "KeyHay - Game Account & Skin Marketplace",
-  "short_name": "KeyHay",
-  "start_url": "/",
-  "display": "standalone",
-  "theme_color": "#6366f1",
-  "background_color": "#0f172a"
-}
-```
-
-### Service Worker Strategy
-- **Static assets**: Cache First
-- **API calls**: Network First with fallback
-- **Images**: Stale While Revalidate
 
 ---
 
@@ -1090,7 +899,6 @@ export class MigrationHealthService {
 - **Lazy Load**: Load only when needed
 - **Prefetch**: Load likely next data
 - **Background Sync**: Sync in background
-- **Offline First**: PWA offline capabilities
 
 ### 1. Advanced Caching Strategy
 

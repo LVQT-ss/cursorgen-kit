@@ -199,6 +199,36 @@ Làm mới access token.
 
 ---
 
+### POST /auth/google
+Đăng nhập bằng Google OAuth.
+
+**Request Body:**
+```json
+{
+  "credential": "eyJhbGciOi...(Google ID token)"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "clx123...",
+      "email": "user@gmail.com",
+      "fullName": "Nguyễn Văn A",
+      "role": "CUSTOMER"
+    },
+    "accessToken": "eyJhbGciOi...",
+    "refreshToken": "eyJhbGciOi..."
+  },
+  "message": "Đăng nhập Google thành công"
+}
+```
+
+---
+
 ### GET /auth/me
 Lấy thông tin user hiện tại.
 
@@ -266,7 +296,7 @@ Lấy danh sách loại domain.
 }
 ```
 
-### GET /domain-types/:code
+### GET /domain-types/code/:code
 Lấy domain type theo code.
 
 **Response (200):**
@@ -470,7 +500,7 @@ Lấy danh sách sản phẩm (tài khoản game).
 
 ---
 
-### GET /products/:slug
+### GET /products/slug/:slug
 Lấy chi tiết sản phẩm. Endpoint chấp nhận cả slugVi hoặc slugEn.
 
 **Response (200):**
@@ -977,7 +1007,7 @@ Lấy chi tiết đơn hàng.
 
 ## 💳 Payment APIs
 
-### POST /payments/payos/create
+### POST /payments/payos
 Tạo payment link PayOS.
 
 **Headers:** `Authorization: Bearer <access_token>`
@@ -1028,7 +1058,7 @@ Webhook nhận callback từ PayOS. (Internal, không expose)
 
 ---
 
-### POST /payments/paypal/create
+### POST /payments/paypal
 Tạo PayPal order.
 
 **Headers:** `Authorization: Bearer <access_token>`
@@ -1202,14 +1232,15 @@ Lấy tin nhắn trong cuộc hội thoại.
 
 ---
 
-### POST /chat/conversations/:id/messages
-Gửi tin nhắn mới.
+### POST /chat/messages
+Gửi tin nhắn mới (conversationId in body).
 
 **Headers:** `Authorization: Bearer <access_token>`
 
 **Request Body:**
 ```json
 {
+  "conversationId": "conv1",
   "content": "Đơn hàng của tôi sao rồi?",
   "contentType": "TEXT"
 }
@@ -1396,7 +1427,7 @@ Endpoint lightweight để check unread count (dùng cho badge/icon).
 
 ---
 
-### PUT /notifications/:id/read
+### PATCH /notifications/:id/read
 Đánh dấu đã đọc.
 
 **Headers:** `Authorization: Bearer <access_token>`
@@ -1416,7 +1447,7 @@ Endpoint lightweight để check unread count (dùng cho badge/icon).
 
 ---
 
-### PUT /notifications/read-all
+### PATCH /notifications/read-all
 Đánh dấu tất cả đã đọc.
 
 **Headers:** `Authorization: Bearer <access_token>`
@@ -1436,7 +1467,7 @@ Endpoint lightweight để check unread count (dùng cho badge/icon).
 
 ## 👤 User Profile APIs
 
-### PUT /users/profile
+### PATCH /users/profile
 Cập nhật thông tin cá nhân.
 
 **Headers:** `Authorization: Bearer <access_token>`
@@ -1564,8 +1595,8 @@ Lấy lịch sử giao dịch ví.
 
 ---
 
-### POST /wallet/withdraw
-Tạo yêu cầu rút tiền (tối đa 50% số dư, cần admin duyệt).
+### POST /withdraw
+Tạo yêu cầu rút tiền (tối đa 50% số dư, cần admin duyệt). (Separate withdraw controller)
 
 **Headers:** `Authorization: Bearer <access_token>`
 
@@ -1609,8 +1640,8 @@ Tạo yêu cầu rút tiền (tối đa 50% số dư, cần admin duyệt).
 
 ---
 
-### GET /wallet/withdraw-requests
-Lấy lịch sử yêu cầu rút tiền.
+### GET /withdraw
+Lấy lịch sử yêu cầu rút tiền. (Separate withdraw controller)
 
 **Headers:** `Authorization: Bearer <access_token>`
 
@@ -1809,8 +1840,8 @@ Lấy danh sách đơn đã thanh toán chờ giao.
 
 ---
 
-### GET /admin/withdraw-requests
-Lấy danh sách yêu cầu rút tiền.
+### GET /withdraw/admin/all
+Lấy danh sách yêu cầu rút tiền (Admin). (Separate withdraw controller)
 
 **Query Parameters:**
 | Param | Type | Description |
@@ -1840,7 +1871,7 @@ Lấy danh sách yêu cầu rút tiền.
 
 ---
 
-### PUT /admin/withdraw-requests/:id/approve
+### POST /withdraw/admin/:id/approve
 Duyệt yêu cầu rút tiền.
 
 **Response (200):**
@@ -1858,7 +1889,7 @@ Duyệt yêu cầu rút tiền.
 
 ---
 
-### PUT /admin/withdraw-requests/:id/reject
+### POST /withdraw/admin/:id/reject
 Từ chối yêu cầu rút tiền.
 
 **Request Body:**
@@ -2367,7 +2398,7 @@ Từ chối yêu cầu hoàn tiền (STAFF only).
 ## 🏆 Leaderboard
 
 ### GET /leaderboard/wallet
-Top users theo số dư ví
+Top users theo số dư ví. (Only endpoint currently implemented)
 
 **Response (200):**
 ```json
@@ -2388,72 +2419,7 @@ Top users theo số dư ví
 }
 ```
 
-### GET /leaderboard/spending
-Top users theo tổng chi tiêu
-
-**Response (200):**
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "rank": 1,
-      "user": {
-        "id": "user2",
-        "fullName": "Trần Thị B"
-      },
-      "totalSpent": 25000000,
-      "totalOrders": 45
-    }
-  ],
-  "message": "Success"
-}
-```
-
-### GET /leaderboard/purchase
-Top users theo số đơn hàng
-
-**Response (200):**
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "rank": 1,
-      "user": {
-        "id": "user3",
-        "fullName": "Lê Văn C"
-      },
-      "totalOrders": 67,
-      "totalSpent": 18000000
-    }
-  ],
-  "message": "Success"
-}
-```
-
-### GET /leaderboard/me
-Xếp hạng của user hiện tại
-
-**Headers:** `Authorization: Bearer <access_token>`
-
-**Response (200):**
-```json
-{
-  "success": true,
-  "data": {
-    "walletRank": 15,
-    "spendingRank": 8,
-    "purchaseRank": 12,
-    "stats": {
-      "walletBalance": 1200000,
-      "totalSpent": 8500000,
-      "totalOrders": 23
-    }
-  },
-  "message": "Success"
-}
-```
+> **Note:** Endpoints `/leaderboard/spending`, `/leaderboard/purchase`, and `/leaderboard/me` are planned but not yet implemented.
 
 ---
 
@@ -2703,5 +2669,308 @@ Lấy chi tiết một bản ghi log.
 
 ---
 
-*Document version: 1.1*
-*Last updated: 2026-02-02*
+## 🔄 Sync APIs
+
+### GET /sync/versions
+Lấy version hash của tất cả các bảng để frontend check xem có cần fetch data mới không.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "products": { "version": "1706012345678", "lastUpdated": "2026-01-23T10:30:00Z" },
+    "categories": { "version": "1706012345678", "lastUpdated": "2026-01-22T08:00:00Z" },
+    "skins": { "version": "1706012345678", "lastUpdated": "2026-01-21T12:00:00Z" },
+    "topupServices": { "version": "1706012345678", "lastUpdated": "2026-01-20T10:00:00Z" }
+  },
+  "message": "Success"
+}
+```
+
+### GET /sync/full-dump
+Lấy toàn bộ data cần thiết cho frontend cache (products, categories, skins, topup services).
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "products": [...],
+    "categories": [...],
+    "skins": [...],
+    "topupServices": [...]
+  },
+  "message": "Success"
+}
+```
+
+---
+
+## 🎁 Deposit Promotions APIs
+
+### GET /deposit-promotions/active
+Lấy danh sách deposit promotions đang active.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "promo1",
+      "title": "Nạp 500k tặng 50k",
+      "bonusPercent": 10,
+      "minDeposit": 500000,
+      "isActive": true
+    }
+  ],
+  "message": "Success"
+}
+```
+
+### GET /deposit-promotions (Admin)
+Lấy tất cả deposit promotions.
+
+### GET /deposit-promotions/:id (Admin)
+Lấy chi tiết promotion.
+
+### POST /deposit-promotions (Admin)
+Tạo deposit promotion mới.
+
+### PATCH /deposit-promotions/:id (Admin)
+Cập nhật deposit promotion.
+
+### DELETE /deposit-promotions/:id (Admin)
+Xóa deposit promotion.
+
+---
+
+## 🛠 Service Projects APIs
+
+### POST /service-projects
+Tạo service project request mới (user).
+
+### GET /service-projects
+Lấy danh sách service projects của user.
+
+### GET /service-projects/:id
+Lấy chi tiết service project.
+
+### POST /service-projects/:id/messages
+Gửi tin nhắn trong service project.
+
+### PATCH /service-projects/:id/approve
+Approve quote (user).
+
+### PATCH /service-projects/:id/revision
+Request revision (user).
+
+### POST /service-projects/:id/pay-deposit
+Thanh toán deposit.
+
+### POST /service-projects/:id/pay-final
+Thanh toán final.
+
+### PATCH /service-projects/:id/rate
+Đánh giá service project.
+
+### Admin endpoints:
+- `GET /service-projects/admin/all` - Lấy tất cả projects
+- `GET /service-projects/admin/stats` - Thống kê
+- `GET /service-projects/admin/:id` - Chi tiết
+- `PATCH /service-projects/admin/:id/quote` - Gửi báo giá
+- `PATCH /service-projects/admin/:id/status` - Cập nhật trạng thái
+- `PATCH /service-projects/admin/:id/progress` - Cập nhật tiến độ
+- `PATCH /service-projects/admin/:id/delivery` - Giao hàng
+- `POST /service-projects/admin/:id/messages` - Gửi tin nhắn
+- `PATCH /service-projects/admin/:id/cancel` - Hủy project
+
+---
+
+## 📊 Stats APIs (Admin)
+
+### GET /stats/dashboard
+Lấy thống kê tổng quan dashboard.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+### GET /stats/analytics/revenue
+Lấy dữ liệu doanh thu cho biểu đồ.
+
+### GET /stats/analytics/products
+Phân tích sản phẩm.
+
+### GET /stats/analytics/customers
+Phân tích khách hàng.
+
+---
+
+## 📝 Activity Log APIs (Admin)
+
+### GET /admin/activity-logs
+Lấy danh sách nhật ký hoạt động admin.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+**Query Parameters:**
+| Param | Type | Description |
+|-------|------|-------------|
+| page | number | Trang hiện tại |
+| limit | number | Số bản ghi/trang |
+| adminId | string | Lọc theo admin |
+| action | string | CREATE, UPDATE, DELETE, READ, EXPORT |
+| resourceType | string | USER, PRODUCT, ORDER, PAYMENT, etc. |
+| startDate | string | ISO date |
+| endDate | string | ISO date |
+
+### GET /admin/activity-logs/:id
+Lấy chi tiết một bản ghi log.
+
+---
+
+## 📁 Storage APIs (Admin)
+
+### POST /storage/upload
+Upload single file.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+### POST /storage/upload/multiple
+Upload multiple files.
+
+### DELETE /storage/:key
+Xóa file.
+
+### GET /storage/list
+Lấy danh sách files.
+
+### GET /storage/status
+Lấy thông tin storage status.
+
+---
+
+## 🌐 Translation APIs (Admin)
+
+### POST /translate/text
+Dịch text.
+
+**Authentication:** Bearer Token (Admin/Super Admin)
+
+### POST /translate/products
+Dịch thông tin sản phẩm.
+
+### POST /translate/blog-posts
+Dịch bài viết blog.
+
+---
+
+## 📥 Import APIs (Admin)
+
+### POST /import/steam-games
+Import games từ Steam.
+
+### POST /import/steam-games/popular
+Import popular Steam games.
+
+### POST /import/gacha-games
+Import gacha games.
+
+### POST /import/all
+Import tất cả sources.
+
+### POST /import/sync-steam-prices
+Sync giá từ Steam.
+
+### POST /import/refresh-game-info
+Refresh thông tin game.
+
+### GET /import/stats
+Lấy thống kê import.
+
+### POST /import/generate-default-plans
+Tạo default plans cho products.
+
+### POST /import/reroll-accounts
+Reroll accounts cho products.
+
+---
+
+## ⚙️ Settings APIs
+
+### GET /settings/public
+Lấy settings công khai (không cần auth).
+
+### GET /settings (Admin)
+Lấy tất cả settings.
+
+### GET /settings/:key (Admin)
+Lấy setting theo key.
+
+### POST /settings (Admin)
+Tạo setting mới.
+
+### PATCH /settings/:key (Admin)
+Cập nhật setting.
+
+### POST /settings/bulk (Admin)
+Cập nhật nhiều settings.
+
+### DELETE /settings/:key (Admin)
+Xóa setting.
+
+### POST /settings/seed (Admin)
+Seed default settings.
+
+---
+
+## 👍 Reactions APIs (Products)
+
+### POST /products/:productId/like
+Like/unlike sản phẩm.
+
+### GET /products/:productId/likes
+Lấy danh sách likes.
+
+### POST /products/:productId/comments
+Tạo comment.
+
+### GET /products/:productId/comments
+Lấy danh sách comments.
+
+### PATCH /products/:productId/comments/:commentId
+Cập nhật comment.
+
+### DELETE /products/:productId/comments/:commentId
+Xóa comment.
+
+### Admin endpoints:
+- `GET /admin/comments` - Lấy tất cả comments
+- `PATCH /admin/comments/:id` - Cập nhật comment
+- `DELETE /admin/comments/:id` - Xóa comment
+
+### User endpoints:
+- `GET /users/me/likes` - Lấy danh sách sản phẩm đã like
+
+---
+
+## 🏥 Health API
+
+### GET /health
+Health check endpoint.
+
+**Response (200):**
+```json
+{
+  "status": "ok",
+  "info": {
+    "database": { "status": "up" },
+    "redis": { "status": "up" }
+  }
+}
+```
+
+---
+
+*Document version: 1.2*
+*Last updated: 2026-03-15*
