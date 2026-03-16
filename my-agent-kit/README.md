@@ -1,266 +1,259 @@
-# My Agent Kit — Bo skill 3 lop cho AI Coding Agent
+# My Agent Kit — Bộ skill 3 lớp cho AI Coding Agent
 
-## Kit nay co gi?
+## Kit này có gì?
 
 ```
 my-agent-kit/
 │
-├── global/                              LOP 1: Dung cho MOI project
+├── global/                              LỚP 1: Dùng cho MỌI project
 │   ├── skills/ (13 files)
-│   │   ├── safe-commit.md               Commit an toan + checklist
-│   │   ├── pre-commit-check.md          Quality gate bat buoc truoc commit
-│   │   ├── auto-fix.md                  Tu sua lint/type errors (max 3 lan)
-│   │   ├── lint-typecheck.md            Chay lint + typecheck
-│   │   ├── progress-log.md              Ghi PROGRESS.md sau moi buoc
-│   │   ├── decision-log.md              Phan tich pros/cons ghi DECISIONS.md
-│   │   ├── write-tests.md              Viet test + tim edge cases + tu fix
-│   │   ├── error-handling.md            Xu ly loi Backend + Frontend
-│   │   ├── security-checklist.md        Kiem tra bao mat truoc commit
-│   │   ├── self-review.md              Agent tu review code truoc commit
-│   │   ├── git-strategy.md              Branch naming + commit conventions
-│   │   ├── refactoring.md              Khi nao va cach refactor
-│   │   └── performance.md              N+1 queries, pagination, caching
+│   │   ├── safe-commit.md               Commit an toàn + checklist
+│   │   ├── pre-commit-check.md          Cổng chất lượng bắt buộc trước commit
+│   │   ├── auto-fix.md                  Tự sửa lỗi lint/type (tối đa 3 lần)
+│   │   ├── lint-typecheck.md            Chạy lint + typecheck
+│   │   ├── progress-log.md              Ghi PROGRESS.md sau mỗi bước
+│   │   ├── decision-log.md              Phân tích pros/cons → ghi DECISIONS.md
+│   │   ├── write-tests.md              Viết test + tìm edge cases + tự fix
+│   │   ├── error-handling.md            Xử lý lỗi Backend + Frontend
+│   │   ├── security-checklist.md        Kiểm tra bảo mật trước commit
+│   │   ├── self-review.md              Agent tự review code trước commit
+│   │   ├── git-strategy.md              Quy tắc đặt tên branch + commit
+│   │   ├── refactoring.md              Khi nào và cách refactor
+│   │   └── performance.md              N+1 queries, phân trang, caching
 │   ├── rules/
-│   │   └── never-do.md                  16 dieu KHONG BAO GIO lam
+│   │   └── never-do.md                  16 điều KHÔNG BAO GIỜ được làm
 │   └── templates/
-│       ├── PROGRESS.md.template         Template tracking tien do
-│       └── DECISIONS.md.template        Template ghi quyet dinh ky thuat
+│       ├── PROGRESS.md.template         Mẫu theo dõi tiến độ
+│       └── DECISIONS.md.template        Mẫu ghi quyết định kỹ thuật
 │
-├── stacks/nestjs-nextjs/                LOP 2: Stack co dinh (NestJS + Next.js)
+├── stacks/nestjs-nextjs/                LỚP 2: Stack cố định (NestJS + Next.js)
 │   ├── skills/ (11 files)
-│   │   ├── start-dev.md                 Khoi dong Docker + Backend + Frontend
-│   │   ├── add-api-endpoint.md          Tao NestJS module + controller + service + DTO
-│   │   ├── add-page.md                  Tao Next.js page (admin hoac customer)
+│   │   ├── start-dev.md                 Khởi động Docker + Backend + Frontend
+│   │   ├── add-api-endpoint.md          Tạo NestJS module + controller + service + DTO
+│   │   ├── add-page.md                  Tạo trang Next.js (admin hoặc customer)
 │   │   ├── database-migration.md        Prisma migrate + generate + seed
-│   │   ├── connect-api.md              Ket noi Frontend <-> Backend (React Query)
-│   │   ├── docker-setup.md              Tao Dockerfile + docker-compose + verify
-│   │   ├── run-tests.md                 Chay Jest + build + smoke test
-│   │   ├── seed-data.md                 Tao/cap nhat seed data cho test
-│   │   ├── deploy.md                    Deploy production + health check + rollback
-│   │   ├── admin-ui.md                  shadcn patterns (DataTable, Dialog, Form)
-│   │   └── theme-switching.md           Cach doi "ao" giu "ruot"
-│   ├── ui-themes/ (6 files — chon 1 cho moi project)
-│   │   ├── minimalism.md               Clean, white space, thin borders (Apple, Linear)
-│   │   ├── glassmorphism.md             Frosted glass, blur, transparent (iOS style)
-│   │   ├── skeuomorphism.md             3D buttons, textures, realistic (old iOS)
-│   │   ├── neo-brutalism.md             Bold borders, neon colors, raw (Gumroad)
-│   │   ├── claymorphism.md              Soft, puffy, pastel, rounded (clay style)
-│   │   └── 3d-immersive.md              Perspective, parallax, tilt (Stripe)
+│   │   ├── connect-api.md              Kết nối Frontend ↔ Backend (React Query)
+│   │   ├── docker-setup.md              Tạo Dockerfile + docker-compose + kiểm tra
+│   │   ├── run-tests.md                 Chạy Jest + build + smoke test
+│   │   ├── seed-data.md                 Tạo/cập nhật dữ liệu mẫu cho test
+│   │   ├── deploy.md                    Deploy production + kiểm tra + rollback
+│   │   ├── admin-ui.md                  Mẫu shadcn (DataTable, Dialog, Form)
+│   │   └── theme-switching.md           Cách đổi "áo" giữ nguyên "ruột"
+│   ├── ui-themes/ (6 files — chọn 1 cho mỗi project)
+│   │   ├── minimalism.md               Sạch sẽ, nhiều khoảng trắng (Apple, Linear)
+│   │   ├── glassmorphism.md             Kính mờ, trong suốt, blur (kiểu iOS)
+│   │   ├── skeuomorphism.md             Nút 3D, chất liệu thật (iOS cũ)
+│   │   ├── neo-brutalism.md             Viền đậm, màu neon, thô (Gumroad)
+│   │   ├── claymorphism.md              Mềm mại, phồng, màu pastel (kiểu đất sét)
+│   │   └── 3d-immersive.md              Phối cảnh, parallax, nghiêng (Stripe)
 │   └── templates/ (4 files)
-│       ├── AGENTS.md.template           Template AGENTS.md cho project moi
-│       ├── docker-compose.yml.template  PostgreSQL + Redis dev setup
+│       ├── AGENTS.md.template           Mẫu AGENTS.md cho project mới
+│       ├── docker-compose.yml.template  PostgreSQL + Redis cho dev
 │       ├── Dockerfile.template          Multi-stage build cho Backend
-│       └── .env.example.template        Tat ca env vars can thiet
+│       └── .env.example.template        Tất cả biến môi trường cần thiết
 │
-└── projects/                            LOP 3: Rieng tung project (ban tu viet)
+└── projects/                            LỚP 3: Riêng từng project (bạn tự viết)
 ```
 
 ---
 
-## Cach dung — Buoc 1: Setup project moi
+## Cách dùng — Bước 1: Tạo project mới
 
-### 1.1 Tao repo + copy skills vao
+### 1.1 Tạo repo và copy skills vào
 
 ```bash
 mkdir MyProject && cd MyProject
 git init
 mkdir -p .cursor/skills/global .cursor/skills/stack .cursor/skills/rules specs
 
-# Copy skills (khong sua)
+# Copy skills (không sửa)
 cp my-agent-kit/global/skills/*                    .cursor/skills/global/
 cp my-agent-kit/global/rules/*                     .cursor/skills/rules/
 cp my-agent-kit/stacks/nestjs-nextjs/skills/*      .cursor/skills/stack/
 
-# Chon 1 UI theme (vi du: neo-brutalism)
+# Chọn 1 giao diện (ví dụ: neo-brutalism)
 cp my-agent-kit/stacks/nestjs-nextjs/ui-themes/neo-brutalism.md  .cursor/skills/ui-theme.md
 
-# Copy templates
+# Copy mẫu
 cp my-agent-kit/global/templates/PROGRESS.md.template     PROGRESS.md
 cp my-agent-kit/global/templates/DECISIONS.md.template     DECISIONS.md
 cp my-agent-kit/stacks/nestjs-nextjs/templates/AGENTS.md.template  AGENTS.md
 ```
 
-### 1.2 Sua AGENTS.md
+### 1.2 Sửa AGENTS.md
 
-Mo `AGENTS.md`, thay cac placeholder:
+Mở `AGENTS.md`, thay các chỗ trống:
 
-```
-{PROJECT_NAME}  → ten project (vi du: BANHNGON)
-{DESCRIPTION}   → mo ta 1 dong (vi du: He thong quan ly dat hang B2B xuong banh)
-{ROLES}         → danh sach roles (vi du: OWNER, FACTORY_STAFF, SHOP_OWNER, SHOP_STAFF)
-```
+- `{PROJECT_NAME}` → tên project (ví dụ: BANHNGON)
+- `{DESCRIPTION}` → mô tả 1 dòng (ví dụ: Hệ thống quản lý đặt hàng B2B xưởng bánh)
+- `{ROLES}` → danh sách vai trò (ví dụ: OWNER, FACTORY_STAFF, SHOP_OWNER, SHOP_STAFF)
 
-### 1.3 Viet MASTER_PROMPT.md (FILE QUAN TRONG NHAT)
+### 1.3 Viết MASTER_PROMPT.md (file quan trọng nhất)
 
-Tao file `MASTER_PROMPT.md` gom:
+Đây là file mô tả toàn bộ sản phẩm. Gồm:
 
 ```markdown
-# {TEN PROJECT} — Master Prompt
+# {Tên Project} — Master Prompt
 
-## Tong quan san pham
-Mo ta project lam gi, ai dung, giai quyet van de gi.
+## Tổng quan sản phẩm
+Mô tả project làm gì, ai dùng, giải quyết vấn đề gì.
 
-## Tech Stack
-(Giu nguyen: NestJS + Next.js + PostgreSQL + Redis + Tailwind + shadcn admin)
-
-## RBAC — Roles va quyen
-Bang chi tiet: Role nao duoc lam gi.
+## RBAC — Vai trò và quyền
+Bảng chi tiết: vai trò nào được làm gì.
 
 ## Database Schema — Prisma
-Toan bo models + enums + relations.
+Toàn bộ models + enums + quan hệ.
 
-## Tat ca trang can build
-Danh sach tung trang, prefix URL, mo ta.
+## Tất cả trang cần build
+Danh sách từng trang, đường dẫn URL, mô tả.
 
-## Business Logic
-Cac luong nghiep vu quan trong (dat hang, thanh toan, v.v.)
+## Logic nghiệp vụ
+Các luồng xử lý quan trọng (đặt hàng, thanh toán, v.v.)
 
 ## API Endpoints
-Tat ca endpoints, grouped theo module.
+Tất cả endpoints, nhóm theo module.
 
-## Seed Data
-Du lieu mau de test (moi role 1 user, moi trang thai 1 record).
+## Dữ liệu mẫu (Seed)
+Dữ liệu để test (mỗi vai trò 1 tài khoản, mỗi trạng thái 1 bản ghi).
 
-## Thu tu build
-Phase 1 → Phase 2 → ... (agent lam theo thu tu nay)
+## Thứ tự build
+Phase 1 → Phase 2 → ... (agent làm theo thứ tự này)
 
-## UI Style
-Mau sac, font, component style (hoac tro den ui-theme.md)
+## Phong cách giao diện
+Màu sắc, font chữ, kiểu component (hoặc trỏ đến ui-theme.md)
 ```
 
-Xem mau: `BANHNGON-Kit/MASTER_PROMPT.md`
+Xem mẫu tham khảo: `BANHNGON-Kit/MASTER_PROMPT.md`
 
-### 1.4 Viet specs/
+### 1.4 Viết specs/
 
-Tao 2 file trong `specs/`:
+Tạo 2 file trong `specs/`:
 
-**specs/rbac-permissions.md** — Bang quyen chi tiet:
+**specs/rbac-permissions.md** — Bảng quyền chi tiết:
 ```
-| Resource / Action | ROLE_1 | ROLE_2 | ROLE_3 |
+| Hành động / Tài nguyên | VAI_TRÒ_1 | VAI_TRÒ_2 | VAI_TRÒ_3 |
 |---|---|---|---|
-| Xem san pham      | ✅     | ✅     | ❌     |
-| Tao san pham      | ✅     | ❌     | ❌     |
+| Xem sản phẩm           | ✅         | ✅         | ❌         |
+| Tạo sản phẩm           | ✅         | ❌         | ❌         |
 ```
 
-**specs/business-flows.md** — Luong nghiep vu:
+**specs/business-flows.md** — Luồng nghiệp vụ:
 ```
-Flow 1: Dat hang
-  Buoc 1 → Buoc 2 → Kiem tra X → Neu OK → Buoc 3 → ...
-  Edge case: Neu Y xay ra → xu ly Z
+Luồng 1: Đặt hàng
+  Bước 1 → Bước 2 → Kiểm tra X → Nếu OK → Bước 3 → ...
+  Trường hợp đặc biệt: Nếu Y xảy ra → xử lý Z
 ```
 
-Xem mau: `BANHNGON-Kit/specs/`
+Xem mẫu tham khảo: `BANHNGON-Kit/specs/`
 
 ---
 
-## Cach dung — Buoc 2: Bat dau build
+## Cách dùng — Bước 2: Bắt đầu build
 
-### Paste MASTER_PROMPT.md vao AI agent
+Mở Cursor (hoặc Codex, Claude, Gemini), dán nội dung `MASTER_PROMPT.md` và nói:
 
-Mo Cursor (hoac Codex, Claude, Gemini), paste noi dung `MASTER_PROMPT.md` va noi:
+> "Build Phase 1 theo MASTER_PROMPT. Đọc AGENTS.md và skills trước khi bắt đầu."
 
-> "Build Phase 1 theo MASTER_PROMPT. Doc AGENTS.md va skills truoc khi bat dau."
-
-Agent se:
-1. Doc AGENTS.md → biet rules + skills
-2. Doc MASTER_PROMPT.md → biet can build gi
-3. Doc specs/ → biet RBAC + flows
-4. Bat dau build theo thu tu Phase 1 → 2 → 3...
+Agent sẽ:
+1. Đọc AGENTS.md → biết quy tắc + danh sách skills
+2. Đọc MASTER_PROMPT.md → biết cần build gì
+3. Đọc specs/ → biết phân quyền + luồng nghiệp vụ
+4. Bắt đầu build theo thứ tự Phase 1 → 2 → 3...
 
 ---
 
-## Cach dung — Buoc 3: Trong luc phat trien
+## Cách dùng — Bước 3: Trong lúc phát triển
 
-Agent tu dong lam theo skills:
+Agent tự động đọc skills phù hợp với từng việc:
 
 ```
-Viet code    → doc stack/add-api-endpoint.md
-Viet xong    → doc global/self-review.md         (tu review)
-Review xong  → doc global/write-tests.md          (viet test)
-Test pass    → doc global/pre-commit-check.md     (quality gate)
-Gate pass    → doc global/safe-commit.md           (commit)
-Commit xong  → doc global/progress-log.md          (cap nhat PROGRESS.md)
-Gap quyet dinh kho → doc global/decision-log.md   (phan tich → ghi DECISIONS.md)
-Loi lint/type      → doc global/auto-fix.md        (tu sua)
-Loi security       → doc global/security-checklist.md
-Can refactor       → doc global/refactoring.md
+Viết code mới     → đọc stack/add-api-endpoint.md     (theo đúng pattern)
+Viết xong         → đọc global/self-review.md          (tự review code)
+Review xong       → đọc global/write-tests.md           (viết test + edge cases)
+Test pass         → đọc global/pre-commit-check.md      (chạy cổng chất lượng)
+Qua cổng          → đọc global/safe-commit.md            (commit an toàn)
+Commit xong       → đọc global/progress-log.md           (cập nhật PROGRESS.md)
+Gặp quyết định    → đọc global/decision-log.md           (phân tích → ghi DECISIONS.md)
+Lỗi lint/type     → đọc global/auto-fix.md               (tự sửa, tối đa 3 lần)
+Liên quan bảo mật → đọc global/security-checklist.md
+Cần refactor      → đọc global/refactoring.md
 ```
 
 ---
 
-## Cach dung — Buoc 4: Khi agent bi ngat giua chung
+## Cách dùng — Bước 4: Khi agent bị ngắt giữa chừng
 
-Agent moi vao → doc `PROGRESS.md` → biet:
-- Da lam toi dau (✅ Completed)
-- Dang lam gi (🔄 In Progress)
-- Tiep theo lam gi (📋 Next Up)
-- Loi da biet (⚠️ Known Issues)
+Agent mới vào → đọc `PROGRESS.md` → biết ngay:
+- ✅ Đã hoàn thành những gì (kèm mã commit)
+- 🔄 Đang làm dở việc gì
+- 📋 Tiếp theo làm gì
+- ⚠️ Lỗi đã biết cần tránh
 
-→ Tiep tuc tu cho dang do, KHONG lam lai tu dau.
-
----
-
-## Cach dung — Buoc 5: Khi bat dau project MOI khac
-
-```
-1. Tao repo moi
-2. Copy lai global/ + stack/ + chon UI theme    ← GIONG HET, khong sua
-3. Viet AGENTS.md moi                            ← Sua ten + roles
-4. Viet MASTER_PROMPT.md moi                     ← Viet moi hoan toan
-5. Viet specs/ moi                               ← Viet moi hoan toan
-6. Paste prompt → build
-```
-
-Chi mat 2-3 gio setup thay vi 1 ngay.
+→ Tiếp tục từ chỗ dang dở, KHÔNG làm lại từ đầu.
 
 ---
 
-## Cau truc project SAU KHI setup xong
+## Cách dùng — Bước 5: Khi bắt đầu project MỚI khác
+
+```
+1. Tạo repo mới
+2. Copy lại global/ + stack/ + chọn giao diện    ← GIỐNG HỆT, không sửa
+3. Viết AGENTS.md mới                              ← Sửa tên + vai trò
+4. Viết MASTER_PROMPT.md mới                       ← Viết mới hoàn toàn
+5. Viết specs/ mới                                 ← Viết mới hoàn toàn
+6. Dán prompt → build
+```
+
+Chỉ mất 2-3 giờ chuẩn bị thay vì 1 ngày.
+
+---
+
+## Cấu trúc project SAU KHI setup xong
 
 ```
 MyProject/
-├── AGENTS.md                    ← Sua tu template
-├── MASTER_PROMPT.md             ← Viet moi
-├── PROGRESS.md                  ← Agent tu cap nhat
-├── DECISIONS.md                 ← Agent tu cap nhat
+├── AGENTS.md                    ← Sửa từ mẫu
+├── MASTER_PROMPT.md             ← Viết mới
+├── PROGRESS.md                  ← Agent tự cập nhật
+├── DECISIONS.md                 ← Agent tự cập nhật
 ├── specs/
-│   ├── rbac-permissions.md      ← Viet moi
-│   └── business-flows.md       ← Viet moi
+│   ├── rbac-permissions.md      ← Viết mới
+│   └── business-flows.md       ← Viết mới
 ├── .cursor/
 │   └── skills/
-│       ├── global/  (13 files)  ← Copy tu kit, KHONG sua
-│       ├── stack/   (11 files)  ← Copy tu kit, KHONG sua
-│       ├── rules/   (1 file)    ← Copy tu kit, KHONG sua
-│       └── ui-theme.md          ← Copy 1 trong 6 themes
-├── Backend/                     ← Agent tao khi build
-│   ├── docker-compose.yml       ← Copy tu template, sua ten DB
-│   ├── Dockerfile               ← Copy tu template
-│   ├── .env.example             ← Copy tu template, sua ten DB
+│       ├── global/  (13 files)  ← Copy từ kit, KHÔNG sửa
+│       ├── stack/   (11 files)  ← Copy từ kit, KHÔNG sửa
+│       ├── rules/   (1 file)    ← Copy từ kit, KHÔNG sửa
+│       └── ui-theme.md          ← Copy 1 trong 6 giao diện
+├── Backend/                     ← Agent tạo khi build
+│   ├── docker-compose.yml
+│   ├── Dockerfile
+│   ├── .env.example
 │   ├── prisma/
 │   └── src/modules/
-└── Frontend/                    ← Agent tao khi build
+└── Frontend/                    ← Agent tạo khi build
     └── src/
         ├── app/
-        │   ├── (admin)/         ← Luon shadcn/ui
-        │   └── (customer)/      ← Theo UI theme da chon
+        │   ├── (admin)/         ← Luôn dùng shadcn/ui
+        │   └── (customer)/      ← Theo giao diện đã chọn
         └── components/
 ```
 
 ---
 
-## Tom tat
+## Tóm tắt
 
-| Ban lam gi | Agent lam gi |
+| Bạn làm gì | Agent làm gì |
 |-----------|-------------|
-| Copy skills tu kit vao project | Doc skills va follow |
-| Viet MASTER_PROMPT.md | Build theo prompt |
-| Viet specs/ (RBAC + flows) | Implement dung RBAC + flows |
-| Chon UI theme | Apply theme cho customer pages |
-| | Tu ghi PROGRESS.md |
-| | Tu ghi DECISIONS.md |
-| | Tu viet tests |
-| | Tu review code |
-| | Tu fix lint/type errors |
-| | Tu commit an toan |
+| Copy skills từ kit vào project | Đọc skills và làm theo |
+| Viết MASTER_PROMPT.md | Build theo prompt |
+| Viết specs/ (phân quyền + luồng) | Implement đúng phân quyền + luồng |
+| Chọn giao diện | Áp dụng giao diện cho trang khách hàng |
+| | Tự ghi tiến độ vào PROGRESS.md |
+| | Tự ghi quyết định vào DECISIONS.md |
+| | Tự viết tests |
+| | Tự review code |
+| | Tự sửa lỗi lint/type |
+| | Tự commit an toàn |
 
-**Ban viet 4 files. Agent lam phaan con lai.**
+**Bạn viết 4 files. Agent làm phần còn lại.**
