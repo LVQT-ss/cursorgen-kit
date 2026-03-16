@@ -1,0 +1,48 @@
+# {PROJECT_NAME}
+
+{DESCRIPTION}
+
+## Roles
+{ROLES}
+
+## Rules
+- Follow ALL skills in order. Do NOT skip steps.
+- Run `pre-commit-check` before every commit.
+- NEVER commit with failing tests or lint errors.
+- NEVER use `any` type. NEVER use `@ts-ignore`.
+- NEVER commit `.env`, secrets, or `console.log`.
+- Ask before deleting data or changing DB schema.
+
+## Skills — Global (apply to every task)
+- `safe-commit` — commit workflow with conventional messages
+- `pre-commit-check` — quality gate before commit
+- `auto-fix` — fix lint/type errors automatically
+
+## Skills — Stack (NestJS + Next.js)
+- `start-dev` — start dev environment (Docker + Backend + Frontend)
+- `add-api-endpoint` — create NestJS endpoint with DTOs, RBAC, pagination
+- `add-page` — create Next.js page (Admin: shadcn, Customer: theme)
+- `database-migration` — Prisma schema changes + migration
+- `connect-api` — typed API layer with React Query
+- `docker-setup` — Docker compose for dev and production
+- `run-tests` — run all test suites with pass/fail report
+- `seed-data` — create comprehensive seed data
+- `deploy` — deploy with safety checks and rollback
+- `admin-ui` — admin pages with shadcn/ui patterns
+- `theme-switching` — swap customer UI themes
+
+## Specs
+See `specs/` folder for:
+- `rbac.md` — role-based access control matrix
+- `schema.md` — database schema and relations
+- `flows.md` — key user flows and business logic
+
+## NEVER
+- Deploy without running full test suite
+- Edit migration files after they've been applied
+- Use `db push` on production
+- Skip seed data when adding new models
+- Mix shadcn components into customer-facing pages
+- Commit hardcoded credentials or real user data
+- Use `git push --force`
+- Batch unrelated changes in one commit
