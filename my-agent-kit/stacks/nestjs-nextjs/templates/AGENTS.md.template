@@ -2,47 +2,58 @@
 
 {DESCRIPTION}
 
-## Roles
+## Vai trò
 {ROLES}
 
-## Rules
-- Follow ALL skills in order. Do NOT skip steps.
-- Run `pre-commit-check` before every commit.
-- NEVER commit with failing tests or lint errors.
-- NEVER use `any` type. NEVER use `@ts-ignore`.
-- NEVER commit `.env`, secrets, or `console.log`.
-- Ask before deleting data or changing DB schema.
+## Quy tắc
+- Đọc skill phù hợp TRƯỚC khi làm bất kỳ task nào
+- Chạy `pre-commit-check` trước MỌI commit
+- KHÔNG BAO GIỜ commit khi test hoặc lint fail
+- KHÔNG dùng `any` type, KHÔNG dùng `@ts-ignore`
+- KHÔNG commit `.env`, secrets, hoặc `console.log`
+- Hỏi trước khi xóa dữ liệu hoặc sửa schema
+- Cập nhật PROGRESS.md sau mỗi bước hoàn thành
+- Ghi DECISIONS.md khi gặp quyết định kỹ thuật (>1 cách làm)
 
-## Skills — Global (apply to every task)
-- `safe-commit` — commit workflow with conventional messages
-- `pre-commit-check` — quality gate before commit
-- `auto-fix` — fix lint/type errors automatically
+## Skills — Chung (áp dụng mọi task)
+- `global/safe-commit` — Quy trình commit an toàn
+- `global/pre-commit-check` — Cổng chất lượng trước commit
+- `global/auto-fix` — Tự sửa lỗi lint/type (tối đa 3 lần)
+- `global/progress-log` — Ghi tiến độ vào PROGRESS.md
+- `global/decision-log` — Phân tích pros/cons → ghi DECISIONS.md
+- `global/write-tests` — Viết test + edge cases
+- `global/self-review` — Tự review code trước commit
+- `global/error-handling` — Xử lý lỗi Backend + Frontend
+- `global/security-checklist` — Kiểm tra bảo mật
+- `global/performance` — Tối ưu hiệu năng
+- `global/refactoring` — Khi nào và cách refactor
+- `global/git-strategy` — Quy tắc branch + commit
+- `rules/never-do` — 16 điều KHÔNG BAO GIỜ làm
 
 ## Skills — Stack (NestJS + Next.js)
-- `start-dev` — start dev environment (Docker + Backend + Frontend)
-- `add-api-endpoint` — create NestJS endpoint with DTOs, RBAC, pagination
-- `add-page` — create Next.js page (Admin: shadcn, Customer: theme)
-- `database-migration` — Prisma schema changes + migration
-- `connect-api` — typed API layer with React Query
-- `docker-setup` — Docker compose for dev and production
-- `run-tests` — run all test suites with pass/fail report
-- `seed-data` — create comprehensive seed data
-- `deploy` — deploy with safety checks and rollback
-- `admin-ui` — admin pages with shadcn/ui patterns
-- `theme-switching` — swap customer UI themes
+- `stack/start-dev` — Khởi động Docker + Backend + Frontend
+- `stack/add-api-endpoint` — Tạo endpoint NestJS với DTO, RBAC, phân trang
+- `stack/add-page` — Tạo trang Next.js (Admin: shadcn, Khách: theme)
+- `stack/database-migration` — Sửa schema Prisma + migration
+- `stack/connect-api` — Tầng API typed với React Query
+- `stack/docker-setup` — Docker compose cho dev và production
+- `stack/run-tests` — Chạy tất cả tests
+- `stack/seed-data` — Tạo dữ liệu mẫu
+- `stack/deploy` — Deploy với kiểm tra + rollback
+- `stack/admin-ui` — Trang admin dùng shadcn/ui
+- `stack/theme-switching` — Đổi giao diện khách hàng
+- `ui-theme` — Hướng dẫn giao diện đã chọn cho project này
 
 ## Specs
-See `specs/` folder for:
-- `rbac.md` — role-based access control matrix
-- `schema.md` — database schema and relations
-- `flows.md` — key user flows and business logic
+Xem `MASTER_PROMPT.md` — chứa toàn bộ: RBAC, schema, trang, API, luồng nghiệp vụ, dữ liệu mẫu.
 
-## NEVER
-- Deploy without running full test suite
-- Edit migration files after they've been applied
-- Use `db push` on production
-- Skip seed data when adding new models
-- Mix shadcn components into customer-facing pages
-- Commit hardcoded credentials or real user data
-- Use `git push --force`
-- Batch unrelated changes in one commit
+## KHÔNG BAO GIỜ
+- Deploy mà chưa chạy test
+- Sửa file migration đã tạo
+- Dùng `db push` trên production
+- Quên seed data khi thêm model mới
+- Trộn component shadcn vào trang khách hàng
+- Commit mật khẩu hoặc dữ liệu thật
+- Dùng `git push --force`
+- Gộp nhiều thay đổi không liên quan vào 1 commit
+- Bỏ qua bước cập nhật PROGRESS.md

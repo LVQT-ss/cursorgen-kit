@@ -144,7 +144,20 @@ Luồng 1: Đặt hàng
   Trường hợp đặc biệt: Nếu Y xảy ra → xử lý Z
 ```
 
-Xem mẫu tham khảo: `BANHNGON-Kit/specs/`
+Xem mẫu tham khảo đầy đủ: `projects/webtemplate-store/MASTER_PROMPT.md` (website bán template)
+
+---
+
+## File mẫu tham khảo
+
+Trong `projects/webtemplate-store/` có 2 file mẫu hoàn chỉnh cho project bán template website:
+
+| File | Nội dung |
+|------|----------|
+| `projects/webtemplate-store/AGENTS.md` | Mẫu AGENTS.md với 3 vai trò (ADMIN, STAFF, CUSTOMER) |
+| `projects/webtemplate-store/MASTER_PROMPT.md` | Mẫu đầy đủ: schema 14 models, 26 trang, 40+ API endpoints, 8 luồng nghiệp vụ, seed data, 6 phase build |
+
+Khi tạo project mới, mở 2 file này ra tham khảo cấu trúc và cách viết.
 
 ---
 
